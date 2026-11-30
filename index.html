@@ -179,17 +179,6 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--g50);display:f
 .ni .fav:hover{transform:scale(1.3);}
 .ni .fav.on{opacity:.95;}
 #navFavCat .nav-cat-t{color:#fbbf24;}
-.sb-mini{width:64px!important;min-width:64px!important;}
-.sb-mini .sb-logo img{display:none;}
-.sb-mini .sb-perfil{justify-content:center;padding:12px 0 4px;}
-.sb-mini .sb-perfil>div:last-child{display:none;}
-.sb-mini .nav-busca,.sb-mini .nav-cat-h,.sb-mini .nib,.sb-mini .fav,.sb-mini .sb-credit span{display:none!important;}
-.sb-mini .nav-cat-b{max-height:none!important;}
-.sb-mini .ni{justify-content:center;padding:9px 0;margin-right:0;border-radius:0;}
-.sb-mini .ni span:not(.ni-ic){display:none;}
-.sb-mini .upload-btn .btn-up span{display:none;}
-.sb-recolher{margin:6px 10px;padding:7px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:transparent;color:var(--sbs);font-size:.62rem;font-weight:700;cursor:pointer;width:calc(100% - 20px);transition:color .15s,border-color .15s;}
-.sb-recolher:hover{color:var(--sbta);border-color:var(--b5);}
 .sb-foot{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.06);}
 .btn-up{width:100%;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:var(--sbt);font-size:.71rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;}
 .btn-up:hover{background:rgba(255,255,255,.12);color:#fff;}
@@ -747,44 +736,153 @@ td{padding:6px 9px;font-size:.73rem;color:var(--g700);}
 @media(max-width:420px){
   [style*="grid-template-columns:repeat(5,1fr)"],[style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:repeat(2,1fr)!important;}
 }
-/* ===== Menu em vidro (azul ServCamp) — só visual: nenhum item, permissão ou favorito muda ===== */
-aside.sb#sidebar{width:232px;min-width:232px;border-right:1px solid rgba(255,255,255,.1);
-  background:radial-gradient(120% 55% at 100% 100%,rgba(46,143,239,.5) 0%,rgba(46,143,239,0) 62%),radial-gradient(100% 40% at 0% 0%,rgba(46,143,239,.32) 0%,rgba(46,143,239,0) 66%),linear-gradient(180deg,#0d2a4d 0%,#0a1a33 55%,#071425 100%);}
-aside.sb#sidebar .sb-logo{display:flex;justify-content:center;padding:16px 12px 6px;border-bottom:0;}
-aside.sb#sidebar .sb-logo img{width:150px;height:auto;display:block;}
-aside.sb#sidebar .sb-perfil{margin:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);}
-aside.sb#sidebar .sb-perfil-c,aside.sb#sidebar .nav-cat-t,aside.sb#sidebar .nav-cat-ar{color:#8fb4de;}
-aside.sb#sidebar #navRoot .ni{border:1px solid transparent;border-radius:14px;margin:2px 10px;padding:9px 12px;gap:10px;color:#c5d6ea;}
-aside.sb#sidebar #navRoot .ni:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.08);color:#fff;transform:none;}
-aside.sb#sidebar #navRoot .ni.active{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.25);color:#fff;font-weight:600;}
-aside.sb#sidebar .sb-recolher{border-radius:14px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);}
-aside.sb#sidebar .sb-foot,aside.sb#sidebar .sb-credit{border-top-color:rgba(255,255,255,.12);}
-aside.sb#sidebar.sb-mini .sb-perfil{margin:10px 8px;padding:8px 0;}
-/* Cartão do usuário: mesmo tamanho de antes, mas com texto claro sobre fundo sólido (antes: letra azul-escura sobre fundo transparente) */
-aside.sb#sidebar .sb-perfil{display:grid;padding:9px 12px;grid-template-columns:38px 1fr;column-gap:10px;row-gap:0;align-items:center;background:#16385f;border:1px solid #3b679c;box-shadow:0 4px 12px rgba(0,0,0,.28);}
-aside.sb#sidebar .sb-perfil>div:last-child{display:contents;}
-aside.sb#sidebar .sb-perfil-av{grid-row:1/4;grid-column:1;}
-aside.sb#sidebar .sb-perfil-n,aside.sb#sidebar .sb-perfil-c,aside.sb#sidebar .sb-perfil-on,aside.sb#sidebar .sb-of{grid-column:2;}
-aside.sb#sidebar .sb-perfil-n{font-size:.8rem;color:#fff;}
-aside.sb#sidebar .sb-perfil-c{font-size:.66rem;color:#d3e2f4;}
-aside.sb#sidebar .sb-perfil-on{font-size:.66rem;color:#86efac;}
-aside.sb#sidebar .sb-perfil-senha{grid-column:1/-1;display:block;margin:0;padding:1px 6px;border-radius:5px;font-size:.72rem;font-weight:600;line-height:1.25;color:#e8f0fb;}
-aside.sb#sidebar .sb-perfil-n+.sb-perfil-c+.sb-perfil-on~.sb-perfil-senha:first-of-type,aside.sb#sidebar .sb-perfil-on~a.sb-perfil-senha:first-of-type{margin-top:6px;}
-aside.sb#sidebar .sb-perfil-senha:hover,aside.sb#sidebar .sb-perfil-senha:focus-visible{background:rgba(255,255,255,.16);color:#fff;text-decoration:none;outline:none;}
-aside.sb#sidebar .sb-perfil-senha:focus-visible{box-shadow:0 0 0 2px #7cc0ff;}
-@media(max-width:768px){aside.sb#sidebar .sb-perfil-senha{padding:7px 8px;font-size:.8125rem;}}
-aside.sb#sidebar.sb-mini #navRoot .ni{margin:2px 8px;padding:9px 0;}
-@media(max-width:768px){aside.sb#sidebar{width:240px;min-width:240px;}}
+/* ===== Barra lateral · Luz Rasante (27/11, escolhida pelo Raphael em docs/barra-lateral-orbita-variacoes.html) =====
+   Trilho com as categorias + painel com uma categoria por vez. Nada tem contorno: o módulo aberto é iluminado por um feixe.
+   O menu continua sendo o mesmo #navRoot (.nav-cat/.ni): permissões, favoritos, busca e navTo não mudaram. */
+@font-face{font-family:"Plus Jakarta Sans";src:url("/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+aside.sb#sidebar{--dur:.56s;--ease:cubic-bezier(.32,.72,0,1);position:relative;z-index:30;flex-direction:row;width:324px;min-width:324px;height:100vh;overflow:visible;background:none;border:0;color:#8fa2c4;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+aside.sb#sidebar svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* céu: fundo uniforme com estrelas que flutuam sozinhas (não reagem ao mouse) */
+.sb-ceu{position:absolute;top:0;bottom:0;left:0;width:324px;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(120% 60% at 50% 35%,rgba(56,120,255,.05),transparent 75%),linear-gradient(180deg,#081231 0%,#060e25 50%,#050b1d 100%);clip-path:inset(0);transition:clip-path var(--dur) var(--ease)}
+.sb-ceu canvas{position:absolute;inset:0;width:100%;height:100%}
+/* topo: emblema inteiro + nome SERVIX; recolhida, fica só o nome, encolhido no trilho */
+.sb-marca{position:absolute;left:0;top:0;width:324px;height:92px;z-index:4;pointer-events:none}
+.sb-emb{position:absolute;left:10px;top:16px;width:96px;height:59px;filter:drop-shadow(0 6px 16px rgba(20,70,200,.35));transition:opacity .3s ease .18s,transform var(--dur) var(--ease)}
+.sb-nome{position:absolute;left:116px;top:31px;width:171px;height:30px;transform-origin:0 50%;filter:drop-shadow(0 4px 14px rgba(30,90,220,.35));transition:transform var(--dur) var(--ease)}
+/* trilho: a categoria acende como uma lâmpada; a costura de luz na lateral mostra de onde a lista se abre */
+.sb-trilho{position:relative;z-index:2;width:76px;flex:none;display:flex;flex-direction:column;align-items:center;padding:92px 0 14px}
+.sb-trilho::after{content:"";position:absolute;right:0;top:calc(var(--rc,200px) - 50px);width:1px;height:100px;pointer-events:none;background:linear-gradient(rgba(170,215,255,0),rgba(170,215,255,.95) 50%,rgba(170,215,255,0));transition:top .5s cubic-bezier(.22,1,.36,1)}
+.sb-dks{position:relative;margin-top:4px;display:flex;flex-direction:column;align-items:center}
+.sb-dk{position:relative;z-index:2;width:44px;height:44px;margin:3px 0;padding:0;border:0;border-radius:12px;background:none;color:#6c80a4;display:grid;place-items:center;cursor:pointer;transition:color .2s,background .2s}
+.sb-dk:hover{color:#dbe6fb}
+.sb-dk[aria-current]{color:#eaf4ff}
+.sb-dk.prev{color:#fff;background:rgba(255,255,255,.07)}
+.sb-rmark{position:absolute;z-index:1;left:50%;top:0;width:70px;height:70px;margin:-10px 0 0 -35px;pointer-events:none;background:radial-gradient(closest-side,rgba(120,180,255,.28),transparent);transform:translateY(var(--ry,0));transition:transform .5s cubic-bezier(.34,1.3,.64,1)}
+.sb-sp{flex:1}
+aside.sb#sidebar .sb-perfil-av{width:34px;height:34px;margin-bottom:6px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;background:rgba(255,255,255,.08);color:#dbe6f8}
+.sb-sairm{width:34px;height:30px;margin:2.5px 0;border-radius:9px;color:#7d90b2;display:grid;place-items:center;visibility:hidden;opacity:0;transition:opacity .2s}
+.sb-recolher{width:34px;height:30px;padding:0;border:0;border-radius:9px;background:none;color:#5f7397;display:grid;place-items:center;cursor:pointer}
+.sb-recolher:hover{color:#dbe6fb}
+.sb-recolher svg{transition:transform var(--dur) var(--ease)}
+.sb-sairm:hover,.sb-sair:hover{color:#ffb4b4;background:rgba(255,120,120,.07)}
+aside.sb#sidebar .sb-sairm svg,aside.sb#sidebar .sb-sair svg,aside.sb#sidebar .btn-up svg{width:17px;height:17px}
+.sb-dk:focus-visible,.sb-recolher:focus-visible,.sb-sairm:focus-visible,.sb-sair:focus-visible{outline:none;box-shadow:0 0 0 2px #7cc4ff}
+/* painel: aviso de medidas, busca, a lista da categoria e o rodapé */
+.sb-painel{position:relative;z-index:2;width:248px;flex:none;display:flex;flex-direction:column;min-height:0;padding-top:84px;clip-path:inset(0);transition:clip-path var(--dur) var(--ease)}
+.sb-painel>*{transition:opacity .3s ease .16s,transform var(--dur) var(--ease) .08s}
+aside.sb#sidebar .md-lembra{display:flex;align-items:center;gap:10px;width:auto;margin:8px 14px 0;padding:7px 10px 7px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);color:#c9d6ec;font-family:inherit;font-size:.72rem;font-weight:500;line-height:1.3;cursor:pointer;text-align:left;transition:background .25s,color .25s}
+aside.sb#sidebar .md-lembra:hover{background:rgba(255,255,255,.07);color:#fff}
+aside.sb#sidebar .md-lembra b{position:relative;flex:none;width:22px;min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.62rem;font-weight:800;color:#0c1a36;background:radial-gradient(circle at 34% 24%,#fff 0%,#e9eef6 20%,#a9b4c6 52%,#eef2f8 74%,#8a96a9 100%);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -1px 1px rgba(0,0,0,.25)}
+aside.sb#sidebar .md-lembra b::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 1.5px #0a1430}
+aside.sb#sidebar .md-lembra span{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside.sb#sidebar .nav-busca{padding:0;margin:16px 14px 12px}
+aside.sb#sidebar .nav-busca input{width:100%;height:38px;padding:0 12px 0 38px;border:0;border-radius:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d90b2' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3'/%3E%3C/svg%3E") 12px 50%/16px no-repeat;color:#e6ecf5;font-family:inherit;font-size:.8rem;outline:none;transition:background-color .2s}
+aside.sb#sidebar .nav-busca input::placeholder{color:#7d90b2}
+aside.sb#sidebar .nav-busca input:hover,aside.sb#sidebar .nav-busca input:focus{background-color:rgba(130,190,255,.08)}
+aside.sb#sidebar .nav-busca input:focus-visible{box-shadow:0 0 0 2px #7cc4ff}
+/* uma categoria por vez: as listas ficam empilhadas no mesmo lugar e só a escolhida aparece (a troca é animada pelo script) */
+aside.sb#sidebar #navRoot{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 12px 12px;scrollbar-width:none;display:grid;align-content:start}
+aside.sb#sidebar #navRoot::-webkit-scrollbar{display:none}
+aside.sb#sidebar #navRoot>.nav-cat{grid-area:1/1;min-width:0;margin:0}
+aside.sb#sidebar.sb-buscando #navRoot{display:block}
+aside.sb#sidebar.sb-buscando #navRoot>.nav-cat{opacity:1!important;transform:none!important}
+aside.sb#sidebar.sb-buscando .sb-feixe{display:none}
+aside.sb#sidebar .nav-cat-h{display:flex;align-items:center;gap:10px;padding:10px 8px;cursor:default}
+aside.sb#sidebar .tt-ic{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:#0c1a36;background:radial-gradient(circle at 34% 24%,#fff 0%,#e9eef6 20%,#a9b4c6 52%,#eef2f8 74%,#8a96a9 100%);box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 -1px 2px rgba(0,0,0,.25)}
+aside.sb#sidebar .tt-ic svg{width:15px;height:15px}
+aside.sb#sidebar .nav-cat-t,aside.sb#sidebar #navFavCat .nav-cat-t{flex:1;min-width:0;font-size:1.15rem;font-weight:650;letter-spacing:-.015em;text-transform:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside.sb#sidebar .nav-cat-ct{font-size:.72rem;color:#5f7397;font-variant-numeric:tabular-nums;white-space:nowrap}
+aside.sb#sidebar .nav-cat-b{position:relative;max-height:none;overflow:visible}
+aside.sb#sidebar #navRoot .ni{position:relative;z-index:1;display:flex;align-items:center;gap:12px;height:38px;margin:0;padding:0 10px 0 12px;border:0;border-radius:10px;background:none;box-shadow:none;color:#93a5c6;font-size:.84rem;font-weight:500;white-space:nowrap;transform:none;transition:color .2s}
+aside.sb#sidebar #navRoot .ni:hover{color:#e3ecfc;background:none}
+aside.sb#sidebar #navRoot .ni.active{color:#fff;font-weight:600;background:none;box-shadow:none}
+aside.sb#sidebar #navRoot .ni.active .ni-ic{color:#d7ebff}
+aside.sb#sidebar #navRoot .ni-alert{color:#fca5a5!important}
+aside.sb#sidebar #navRoot .ni-alert:hover,aside.sb#sidebar #navRoot .ni-alert.active{color:#fff!important;background:none!important}
+aside.sb#sidebar .ni-ic{display:grid;place-items:center;width:19px;flex:none}
+aside.sb#sidebar #navRoot .ni>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis}
+aside.sb#sidebar .nib{position:static;flex:none;transform:none;margin-left:-4px;padding:0;border-radius:0;background:none;color:#7cc4ff;font-size:.62rem;font-weight:600;letter-spacing:.02em;text-transform:lowercase;opacity:.9}
+aside.sb#sidebar .nib-exec{color:#c4b5fd}
+/* estrela dos favoritos por cima da ponta direita (só no passar do mouse): não rouba espaço do nome do módulo */
+aside.sb#sidebar #navRoot .ni .fav{position:absolute;right:6px;top:50%;margin:0;padding:0 2px;font-size:.82rem;line-height:1;color:#5f7397;opacity:0;transform:translateY(-50%);transition:opacity .15s,color .15s}
+aside.sb#sidebar #navRoot .ni:hover .fav{opacity:1}
+aside.sb#sidebar #navRoot .ni .fav.on{opacity:1;color:#fbbf24}
+aside.sb#sidebar #navRoot .ni .fav:hover{color:#fbbf24;transform:translateY(-50%)}
+/* feixe de luz no módulo aberto: nasce do transparente (sem borda seca) e se dissolve para a direita */
+.sb-feixe{position:absolute;left:0;right:0;top:0;height:38px;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(140,195,255,.42) 16%,rgba(140,195,255,.16) 50%,transparent 90%);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);will-change:transform}
+.sb-feixe[hidden]{display:none}
+/* rodapé: Excel (só admin), cartão do usuário com a sequência e Sair */
+.sb-pe{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 14px 14px}
+aside.sb#sidebar .sb-foot{margin:0;padding:0;border:0}
+aside.sb#sidebar .btn-up{display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;border:0;border-radius:9px;background:none;color:#7d90b2;font-size:.8rem;font-weight:500}
+aside.sb#sidebar .btn-up:hover{color:#e6ecf5;background:rgba(255,255,255,.05)}
+aside.sb#sidebar .sb-perfil{display:block;margin:0;padding:12px 14px;border:0;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:none}
+aside.sb#sidebar .sb-perfil-n{font-size:.84rem;font-weight:600;color:#eef3ff;line-height:1.2}
+aside.sb#sidebar .sb-perfil-c{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:.7rem;color:#6f84a8;white-space:nowrap;overflow:hidden}
+aside.sb#sidebar #sbPerfilCargo{overflow:hidden;text-overflow:ellipsis}
+aside.sb#sidebar #sbPerfilCargo:not(:empty)::after{content:" ·"}
+aside.sb#sidebar .sb-perfil-on{display:flex;align-items:center;gap:5px;flex:none;font-size:inherit;font-weight:400;color:inherit}
+aside.sb#sidebar .sb-perfil-on::before{width:6px;height:6px;background:#34d399;animation:none}
+aside.sb#sidebar .sb-of{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;row-gap:2px;margin-top:10px;padding:0;border:0;background:none;font-size:.72rem;color:#c9d6ec;white-space:nowrap}
+aside.sb#sidebar .sb-of[hidden]{display:none}
+aside.sb#sidebar .sb-of-n{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#c9d6ec}
+aside.sb#sidebar .sb-of-n b{font-size:.8rem;font-weight:700;color:#fff}
+aside.sb#sidebar .sb-of-s{margin-left:auto;font-size:.64rem;color:#6f84a8}
+aside.sb#sidebar .sb-of.ok .sb-of-s{color:#34d399;font-weight:600}
+aside.sb#sidebar .sb-of:not(.on) .fogo{filter:grayscale(1);opacity:.55}
+/* foguinho da sequência: --int (0 a 1) sobe por igual até o 7º dia; o corpo pulsa só para cima, línguas de fogo se soltam e o miolo cintila */
+.fogo{--int:.5;position:relative;flex:none;display:inline-grid;place-items:center;width:16px;height:16px}
+aside.sb#sidebar .fogo svg{width:16px;height:16px;overflow:visible;stroke:none;transform-origin:50% 92%;transform:scale(calc(.85 + var(--int)*.4));filter:drop-shadow(0 0 calc(.5px + var(--int)*5px) rgba(251,146,60,calc(.15 + var(--int)*.65)))}
+.fogo .f1,.fogo .f2,.fogo .lingua{transform-box:fill-box;transform-origin:50% 100%}
+.fogo .f1{fill:color-mix(in srgb,#f97316 calc(var(--int)*100%),#a16207);animation:sbQueima calc(1.25s - var(--int)*.3s) ease-in-out infinite}
+.fogo .f2{fill:color-mix(in srgb,#fef08a calc(var(--int)*100%),#d97706);animation:sbBrasa calc(.8s - var(--int)*.2s) ease-in-out infinite}
+.fogo .lingua{fill:color-mix(in srgb,#fb923c calc(var(--int)*100%),#b45309);opacity:0;animation:sbLingua calc(1.15s - var(--int)*.3s) cubic-bezier(.3,.6,.5,1) infinite}
+.fogo .l1{--vis:1}
+.fogo .l2{--vis:calc(.55 + var(--int)*.45);animation-duration:calc(1.4s - var(--int)*.35s);animation-delay:-.45s}
+.fogo .l3{--vis:calc(.3 + var(--int)*.7);animation-duration:calc(1.65s - var(--int)*.4s);animation-delay:-.95s}
+@keyframes sbQueima{0%,100%{scale:1 1}16%{scale:.95 calc(1.14 + var(--int)*.12)}30%{scale:1.04 .92}47%{scale:.93 calc(1.2 + var(--int)*.14)}62%{scale:1.03 .95}80%{scale:.96 calc(1.1 + var(--int)*.1)}}
+@keyframes sbBrasa{0%,100%{scale:1 .9;opacity:.8}22%{scale:.86 calc(1.18 + var(--int)*.14);opacity:1}45%{scale:1 .94;opacity:.85}70%{scale:.84 calc(1.26 + var(--int)*.14);opacity:1}}
+@keyframes sbLingua{0%{opacity:0;transform:translateY(3px) scale(.7)}18%{opacity:var(--vis);transform:translateY(0) scale(1,1.1)}100%{opacity:0;transform:translateY(calc(-6px - var(--int)*5px)) scale(.2,.6)}}
+.faisca{position:absolute;left:50%;bottom:62%;width:2px;height:2px;margin-left:-1px;border-radius:50%;background:#fdba74;box-shadow:0 0 3px #fb923c;opacity:0;animation:sbFaisca calc(1.9s - var(--int)*.6s) ease-out infinite}
+.faisca.fb{margin-left:2px;animation-delay:.7s}
+/* faísca só a partir da metade da intensidade (abaixo disso a opacidade fica negativa = invisível) */
+@keyframes sbFaisca{0%{opacity:0;transform:translate(0,0)}25%{opacity:calc((var(--int) - .5)*2)}100%{opacity:0;transform:translate(-3px,-13px)}}
+.sb-sair-l{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sb-sair{height:30px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:9px;color:#7d90b2;font-size:.8rem;text-decoration:none}
+aside.sb#sidebar .sb-credit{padding:0 4px 0 0;border:0;font-size:.58rem;color:rgba(255,255,255,.22);white-space:nowrap}
+aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
+/* recolhida (computador): fica o trilho; passar o mouse num ícone abre a lista por cima da página, sem empurrar nada */
+@media(min-width:769px){
+  aside.sb#sidebar.sb-mini{width:76px;min-width:76px}
+  .sb-mini .sb-ceu{clip-path:inset(0 248px 0 0)}
+  .sb-mini.sb-peek .sb-ceu{clip-path:inset(0 0 0 0 round 0 20px 20px 0)}
+  .sb-mini .sb-emb{opacity:0;transform:scale(.7);transition:opacity .14s ease,transform .3s ease}
+  .sb-mini .sb-nome{transform:translateX(-110px) scale(.374)}
+  .sb-mini .sb-painel{position:absolute;left:76px;top:0;bottom:0;clip-path:inset(0 100% 0 0);pointer-events:none}
+  .sb-mini.sb-peek .sb-painel{clip-path:inset(0 -60px 0 0);pointer-events:auto}
+  .sb-mini:not(.sb-peek) .sb-painel>*{opacity:0;transform:translateX(-18px);transition:opacity .16s ease,transform .3s ease}
+  .sb-mini.sb-peek::after{content:"";position:absolute;left:76px;top:0;bottom:0;width:248px;border-radius:0 20px 20px 0;box-shadow:30px 0 60px rgba(2,6,20,.45);pointer-events:none}
+  .sb-mini .sb-sairm{visibility:visible;opacity:1}
+  .sb-mini .sb-recolher svg{transform:rotate(180deg)}
+  /* aviso de medidas com a barra recolhida: ponto âmbar no ícone de Gestão */
+  .sb-mini:has(#md-lembra) .sb-dk[data-cat="gestao"]::after{content:"";position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 2px #060c1d}
+  aside.sb#sidebar.sb-mini .md-lembra span{display:block}
+  aside.sb#sidebar.sb-mini .sb-of:not([hidden]){display:flex}
+}
+@media(max-width:768px){
+  aside.sb#sidebar{position:fixed;left:-340px;top:0;width:324px;min-width:324px;height:100vh;height:100dvh;z-index:1001;transition:left .25s ease}
+  aside.sb#sidebar.open{left:0}
+  .sb-recolher{visibility:hidden} /* no celular a barra abre e fecha pelo ☰; recolher não se aplica */
+}
+@media(prefers-reduced-motion:reduce){aside.sb#sidebar *,aside.sb#sidebar *::before,aside.sb#sidebar *::after{animation:none!important;transition:none!important}}
 /* Barra de título do app instalado (computador). Só vale quando o Chrome/Edge abre o app no modo
    "window-controls-overlay" (html.wco); no navegador comum e no celular nada muda.
-   - Tela de login: o nome SERVIX da arte no alto, sobre o fundo do login.
+   - Nenhum logo nem nome no topo (pedido do Raphael, 27/11): nem no login, nem dentro do sistema.
    - Dentro do sistema: nenhuma faixa. O topo fica livre (só uma área invisível para arrastar a janela)
      e os botões minimizar/maximizar/fechar ganham um fundo azul escuro para não sumirem sobre a página clara.
    - Janela estreita (<=768px, leiaute de celular): faixa azul escura de verdade, para não cobrir o menu. */
 #wco-bar,#wco-caps{display:none;}
 html.wco #wco-bar{display:flex;position:fixed;top:0;left:0;width:100%;height:env(titlebar-area-height,33px);z-index:2147483000;align-items:center;padding:0 16px;-webkit-app-region:drag;app-region:drag;user-select:none;}
-html.wco #wco-bar img{height:calc(100% - 6px);width:auto;display:block;pointer-events:none;}
-html.wco body:not(:has(#loginOverlay:not(.hidden))) #wco-bar img{display:none;}
 html.wco body:not(:has(#loginOverlay:not(.hidden))) #wco-caps{display:block;position:fixed;top:0;right:0;width:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,calc(100vw - 138px)));height:env(titlebar-area-height,33px);background:#0d1f35;z-index:2147483000;pointer-events:none;}
 html.wco body:has(#intro-overlay) #wco-bar,html.wco body:has(#intro-overlay) #wco-caps{display:none!important;}
 /* o cabeçalho da página deixa livre o canto onde ficam os botões da janela */
@@ -796,9 +894,10 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
 }
 </style>
 <link rel="stylesheet" href="/assets/faltas-email/faltas-email.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js" defer></script>
 </head>
 <body>
-<div id="wco-bar" aria-hidden="true"><img src="/assets/login/servix-nome.webp?v=1" alt="" width="720" height="126"></div>
+<div id="wco-bar" aria-hidden="true"></div>
 <div id="wco-caps" aria-hidden="true"></div>
 <div id="intro-overlay" style="display:none">
   <video id="introVid" muted playsinline preload="auto" disablepictureinpicture>
@@ -856,25 +955,22 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   <div style="width:32px"></div>
 </div>
 <div class="mob-overlay" id="mobOverlay" onclick="toggleSb()"></div>
-<aside class="sb" id="sidebar">
-  <div class="sb-logo">
-    <img src="/assets/login/logo.webp?v=8" alt="SERVIX" width="150" height="115">
+<aside class="sb" id="sidebar" aria-label="Menu">
+  <div class="sb-ceu" aria-hidden="true"><canvas id="sbCeu"></canvas></div>
+  <div class="sb-marca" aria-hidden="true">
+    <img class="sb-emb" src="/assets/login/servix-emblema-1x.webp" srcset="/assets/login/servix-emblema-1x.webp 1x, /assets/login/servix-emblema-2x.webp 2x, /assets/login/servix-emblema-3x.webp 3x, /assets/login/servix-emblema-4x.webp 4x" width="96" height="59" alt="">
+    <img class="sb-nome" src="/assets/login/servix-nome-30.webp" srcset="/assets/login/servix-nome-30.webp 1x, /assets/login/servix-nome-60.webp 2x, /assets/login/servix-nome-90.webp 3x, /assets/login/servix-nome-120.webp 4x" width="171" height="30" alt="">
   </div>
-  <div class="sb-perfil" id="sbPerfil" style="display:none">
-    <div class="sb-perfil-av" id="sbPerfilAv">?</div>
-    <div>
-      <div class="sb-perfil-n" id="sbPerfilNome">—</div>
-      <div class="sb-perfil-c" id="sbPerfilCargo"></div>
-      <div class="sb-perfil-on">Sistema Online</div>
-      <div id="sbOfensiva" class="sb-of" hidden></div>
-      <a class="sb-perfil-senha" href="#" onclick="showForcePasswordChange(sessionStorage.getItem('userKey'),'voluntaria');return false">Trocar senha</a>
-      <a class="sb-perfil-senha" id="sbFeEmail" href="#" style="display:none" onclick="feAbrir();return false">Aviso semanal por e-mail</a>
-      <a class="sb-perfil-senha" href="#" onclick="sessaoSair();return false">Sair</a>
-      <a class="sb-perfil-senha" href="#" onclick="sessaoSairDeTodos();return false">Sair de todos os aparelhos</a>
-    </div>
+  <div class="sb-trilho">
+    <div class="sb-dks" id="sbDks" role="group" aria-label="Categorias"></div>
+    <div class="sb-sp"></div>
+    <div class="sb-perfil-av" id="sbPerfilAv" aria-hidden="true">?</div>
+    <a class="sb-sairm" href="#" onclick="sessaoSair();return false" aria-label="Sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></a>
+    <button type="button" class="sb-recolher" id="sbRecolher" onclick="navMiniToggle()" aria-label="Recolher menu" title="Recolher menu" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
   </div>
-  <nav id="navRoot">
-  <div class="nav-busca"><input id="navBusca" placeholder="🔎 Buscar módulo…  (Ctrl K)" oninput="navBuscar(this.value)" autocomplete="off"></div>
+  <div class="sb-painel">
+    <div class="nav-busca"><input id="navBusca" placeholder="Buscar módulo" title="Buscar módulo (Ctrl K)" aria-label="Buscar módulo" oninput="navBuscar(this.value)" autocomplete="off"></div>
+    <nav id="navRoot">
   <div class="nav-cat" id="navFavCat" data-cat="fav" style="display:none">
     <div class="nav-cat-h" onclick="navCatToggle('fav')"><span class="nav-cat-t">⭐ Favoritos</span><span class="nav-cat-ar">▾</span></div>
     <div class="nav-cat-b" id="navFavBody"></div>
@@ -953,16 +1049,23 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   <div class="nav-cat" data-cat="sys">
     <div class="nav-cat-h" onclick="navCatToggle('sys')"><span class="nav-cat-t">⚙️ Sistema</span><span class="nav-cat-ar">▾</span></div>
     <div class="nav-cat-b">
-      <div class="ni" data-pg="config" data-perm="admin" onclick="navTo('config',this)"><span class="ni-ic">⚙️</span><span>Configurações</span></div>
+      <div class="ni" data-pg="config" onclick="navTo('config',this)"><span class="ni-ic">⚙️</span><span>Configurações</span></div>
     </div>
   </div>
   </nav>
-  <div class="sb-foot upload-btn" id="btnNovoExcel">
-    <label class="btn-up" for="fu">📤 <span>Novo arquivo Excel</span></label>
-    <input type="file" id="fu" accept=".xlsx,.xls" onchange="handleUp(event)">
+    <div class="sb-pe">
+      <div class="sb-foot upload-btn" id="btnNovoExcel">
+        <label class="btn-up" for="fu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg><span>Novo arquivo Excel</span></label>
+        <input type="file" id="fu" accept=".xlsx,.xls" onchange="handleUp(event)">
+      </div>
+      <div class="sb-perfil" id="sbPerfil" style="display:none">
+        <div class="sb-perfil-n" id="sbPerfilNome">—</div>
+        <div class="sb-perfil-c"><span id="sbPerfilCargo"></span><span class="sb-perfil-on">online</span></div>
+        <div id="sbOfensiva" class="sb-of" hidden></div>
+      </div>
+      <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit">por <b>Convert Vision</b></span></div>
+    </div>
   </div>
-  <button class="sb-recolher" id="sbRecolher" onclick="navMiniToggle()">⬅ Recolher menu</button>
-  <div class="sb-credit"><span>Desenvolvido por <b>Convert Vision</b></span></div>
 </aside>
 <div class="tv-map-panel" id="tvMapaPanel">
   <div class="tv-map-hdr"><b>🗺️ Mapa de Clientes</b><span id="tvMapaAtualizado">carregando…</span></div>
@@ -1918,8 +2021,25 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
     <div id="cd-content"><div style="padding:40px;text-align:center;color:#94a3b8;font-size:.85rem">Carregando painel comercial…</div></div>
   </div>
   <div class="page" id="pg-config">
-    <div class="sec-hdr"><span class="sec-hdr-ic">⚙️</span><div><div class="sec-hdr-t">Configurações — Acessos & Usuários</div><div class="sec-hdr-sub">Quem acessa cada painel, status de senha e último acesso</div></div></div>
+    <div class="sec-hdr"><span class="sec-hdr-ic">👤</span><div><div class="sec-hdr-t">Minha conta</div><div class="sec-hdr-sub">Senha, aviso por e-mail e aparelhos conectados</div></div></div>
+    <div class="cfg-conta">
+      <a href="#" class="cfg-conta-b" onclick="showForcePasswordChange(sessionStorage.getItem('userKey'),'voluntaria');return false"><b>Trocar senha</b><span>Defina uma nova senha de acesso</span></a>
+      <a href="#" class="cfg-conta-b" id="sbFeEmail" style="display:none" onclick="feAbrir();return false"><b>Aviso semanal por e-mail</b><span>Resumo semanal das faltas enviado por e-mail</span></a>
+      <a href="#" class="cfg-conta-b" onclick="sessaoSairDeTodos();return false"><b>Sair de todos os aparelhos</b><span>Encerra o acesso em todos os computadores e celulares</span></a>
+    </div>
+    <style>
+    .cfg-conta{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:28px}
+    .cfg-conta-b{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid #e5e9f0;color:#0d1f35;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+    .cfg-conta-b b{font-size:.84rem}
+    .cfg-conta-b span{font-size:.72rem;color:#64748b}
+    .cfg-conta-b:hover,.cfg-conta-b:focus-visible{border-color:#2e8fef;box-shadow:0 4px 14px rgba(13,31,53,.08);outline:none}
+    html[data-theme="dark"] .cfg-conta-b{background:#182234;border-color:#293648;color:#e6edf5}
+    html[data-theme="dark"] .cfg-conta-b span{color:#94a3b8}
+    </style>
+    <div id="cfg-admin" hidden>
+    <div class="sec-hdr"><span class="sec-hdr-ic">⚙️</span><div><div class="sec-hdr-t">Acessos & Usuários</div><div class="sec-hdr-sub">Quem acessa cada painel, status de senha e último acesso</div></div></div>
     <div id="cfg-content"><div style="padding:40px;text-align:center;color:#94a3b8;font-size:.85rem">Carregando…</div></div>
+    </div>
   </div>
   <div class="page" id="pg-sede">
     <div class="sec-hdr"><span class="sec-hdr-ic">🏢</span><div><div class="sec-hdr-t">Base Virtual — Grupo ServCamp</div><div class="sec-hdr-sub">Cada sala é um módulo do Painel ServCamp: seu personagem anda até onde você está trabalhando</div></div></div>
@@ -4763,7 +4883,7 @@ function setTurno(t,btn){document.querySelectorAll("#trnoPg .pi").forEach(b=>b.c
 function setArea(){ST.area=document.getElementById("areaS").value;rpg();refresh();}
 function rpg(){Object.keys(ST.tpg).forEach(k=>ST.tpg[k]=1);}
 
-const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações — Acessos & Usuários",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
+const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
 
 /* ── Sidebar 2.0: accordion com estado salvo + busca de módulos ── */
 function navCatToggle(k){
@@ -4782,9 +4902,12 @@ function navCatsAtualiza(){
     const tem=[...c.querySelectorAll(".ni")].some(n=>n.style.display!=="none"&&!n.classList.contains("busca-oculta"));
     c.style.display=tem?"":"none";
   });
+  if(typeof sbTrilho==="function")sbTrilho(); // o trilho mostra só as categorias que a pessoa enxerga
 }
 function navBuscar(q){
   q=(q||"").trim().toLowerCase();
+  const sb=document.getElementById("sidebar");if(sb)sb.classList.toggle("sb-buscando",!!q); // buscando: todas as categorias com resultado aparecem juntas
+  if(q)document.querySelectorAll("#navRoot>.nav-cat").forEach(c=>{c.inert=false;});
   document.querySelectorAll("#navRoot .ni").forEach(n=>{
     n.classList.toggle("busca-oculta",!!q&&n.textContent.toLowerCase().indexOf(q)<0);
   });
@@ -4823,7 +4946,7 @@ function navFavRender(){
   document.querySelectorAll("#navRoot .nav-cat:not(#navFavCat) .ni").forEach(n=>{
     const s=n.querySelector(".fav");if(!s)return;
     const on=favs.includes(n.dataset.pg);
-    s.textContent=on?"⭐":"☆";s.classList.toggle("on",on);
+    s.textContent=on?"★":"☆";s.classList.toggle("on",on);
   });
   const body=document.getElementById("navFavBody"),cat=document.getElementById("navFavCat");
   if(!body||!cat)return;
@@ -4831,13 +4954,14 @@ function navFavRender(){
   favs.forEach(pg=>{
     const src=document.querySelector('#navRoot .nav-cat:not(#navFavCat) .ni[data-pg="'+pg+'"]');
     if(!src||src.style.display==="none")return; // respeita permissões
-    const ic=(src.querySelector(".ni-ic")||{}).textContent||"•";
+    const ic=(src.querySelector(".ni-ic")||{}).innerHTML||"•";
     const spans=src.querySelectorAll("span");
     const lbl=spans[1]?spans[1].textContent:pg;
-    h+=`<div class="ni" data-pg="${pg}" onclick="navTo('${pg}',this)"><span class="ni-ic">${ic}</span><span>${lbl}</span><span class="fav on" onclick="navFavToggle('${pg}',event)">⭐</span></div>`;
+    h+=`<div class="ni" data-pg="${pg}" onclick="navTo('${pg}',this)"><span class="ni-ic">${ic}</span><span>${lbl}</span><span class="fav on" onclick="navFavToggle('${pg}',event)">★</span></div>`;
   });
   body.innerHTML=h;
   cat.style.display=h?"":"none";
+  if(typeof sbTrilho==="function")sbTrilho(); // a estrela dos Favoritos entra ou sai do trilho
 }
 /* injeta a estrelinha em todos os itens (uma vez) */
 function navStarsInit(){
@@ -4854,17 +4978,127 @@ function navStarsInit(){
 /* modo compacto (recolher para trilho de ícones) */
 function navMiniToggle(){
   const sb=document.getElementById("sidebar");if(!sb)return;
-  sb.classList.toggle("sb-mini");
+  // FLIP: a página muda de lugar uma vez só e desliza até lá (sem recalcular o leiaute a cada quadro)
+  const m=document.querySelector(".main"),antes=m?m.getBoundingClientRect().left:0;
+  sb.classList.toggle("sb-mini");sb.classList.remove("sb-peek");
   const mini=sb.classList.contains("sb-mini");
   try{localStorage.setItem("svc_navmini",mini?"1":"0");}catch(e){}
-  const b=document.getElementById("sbRecolher");if(b)b.textContent=mini?"➡":"⬅ Recolher menu";
+  sbMiniAria(mini);
+  const dx=m?antes-m.getBoundingClientRect().left:0;
+  if(dx&&SB.anima&&m.animate)m.animate([{transform:"translateX("+dx+"px)"},{transform:"none"}],{duration:560,easing:"cubic-bezier(.32,.72,0,1)"});
 }
 function navMiniRestaura(){
-  if(localStorage.getItem("svc_navmini")==="1"){
-    const sb=document.getElementById("sidebar");
-    if(sb&&!sb.classList.contains("sb-mini"))navMiniToggle();
-    else{const b=document.getElementById("sbRecolher");if(b)b.textContent="➡";}
+  let mini=false;try{mini=localStorage.getItem("svc_navmini")==="1";}catch(e){}
+  const sb=document.getElementById("sidebar");if(!sb)return;
+  sb.classList.toggle("sb-mini",mini);sbMiniAria(mini);
+}
+/* ── Barra lateral · Luz Rasante: trilho com as categorias e uma lista por vez ──────────────────────────
+   O menu continua sendo o #navRoot de sempre (.nav-cat/.ni). Este bloco só desenha o trilho, troca a lista
+   mostrada e acende o módulo aberto com o feixe. Anima com o GSAP (cdnjs); sem ele, troca sem animação. */
+var SB_P={home:'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',grid:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',bld:'M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M8 8h3M8 12h3M8 16h3M3 21h18',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .6 3.3 2.3 3.6 5',brief:'M3 7h18v13H3zM9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18',ban:'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',shield:'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',truck:'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM17 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z',chk:'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',ref:'M21 12a9 9 0 01-15.5 6.2M3 12a9 9 0 0115.5-6.2M21 4v5h-5M3 20v-5h5',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',heart:'M20.8 5.6a5.5 5.5 0 00-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 000-7.8z',mob:'M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',badge:'M12 3l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2zM9 12l2 2 4-4',phone:'M22 16.9v3a2 2 0 01-2.2 2A19.8 19.8 0 013 5.2 2 2 0 015.1 3h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L9.1 10.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z',scale:'M12 3v18M7 21h10M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z',uchk:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-3.9 3.1-7 7-7 1.7 0 3.2.6 4.4 1.5M16 19l2 2 4-4',clip:'M9 3h6v3H9zM9 4.5H6a1 1 0 00-1 1V20a1 1 0 001 1h12a1 1 0 001-1V5.5a1 1 0 00-1-1h-3M9 12h6M9 16h4',funnel:'M3 4h18l-7 8.5V19l-4 2v-8.5z',door:'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h8M10 12h11M18 9l3 3-3 3',up:'M7 17L17 7M8 7h9v9',grad:'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',bars:'M3 21h18M6 17V10M12 17V5M18 17v-4',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',folder:'M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',slides:'M3 4h18v12H3zM8 20h8M12 16v4'};
+var SB_PG={visao:"grid",clientes:"bld",ativos:"users",restec:"brief",dispo:"ban",faltas:"ban",coberturas:"shield",bdvrel:"truck",postos:"chk",os:"doc",fts:"ref",hrextra:"clock",checklist:"list",saude:"heart",celulares:"mob",ferias:"cal",audqual:"badge",ligacoes:"phone",faltasmed:"scale",faltassup:"uchk",rhvagas:"clip",rhentrev:"funnel",rhdesl:"door",rhres:"up",rhtrein:"grad",compro:"doc",agenda:"cal",rhdash:"bars",comdash:"trend",config:"gear",apres:"slides"};
+var SB_CAT={fav:"star",dash:"home",pessoal:"users",oper:"layers",gestao:"bars",rh:"folder",com:"brief",dir:"trend",sys:"gear"};
+var SB={montado:false,cat:null,vis:null,fecha:0,intencao:0,anima:!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)};
+function sbIc(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(SB_P[k]||SB_P.grid)+'"/></svg>';}
+function sbG(){return SB.anima&&window.gsap?window.gsap:null;}
+function sbCats(){return [...document.querySelectorAll("#navRoot>.nav-cat")].filter(c=>c.style.display!=="none");}
+function sbMontar(){
+  const sb=document.getElementById("sidebar"),dks=document.getElementById("sbDks");if(!sb||!dks||SB.montado)return;
+  document.querySelectorAll("#navRoot .ni[data-pg] .ni-ic").forEach(i=>{i.innerHTML=sbIc(SB_PG[i.parentElement.dataset.pg]);});
+  document.querySelectorAll("#navRoot>.nav-cat").forEach(c=>{
+    const h=c.querySelector(".nav-cat-h"),t=c.querySelector(".nav-cat-t"),ar=c.querySelector(".nav-cat-ar");
+    h.removeAttribute("onclick"); // uma lista por vez: a categoria não abre nem fecha mais
+    t.textContent=t.textContent.replace(/^[^\p{L}]+/u,""); // o emoji vira o disco prateado ao lado do nome
+    h.insertAdjacentHTML("afterbegin",'<span class="tt-ic" aria-hidden="true">'+sbIc(SB_CAT[c.dataset.cat])+'</span>');
+    if(ar)ar.className="nav-cat-ct";
+  });
+  SB.montado=true;
+  dks.addEventListener("click",e=>{const d=e.target.closest(".sb-dk");if(!d)return;sbEscolhe(d.dataset.cat,true);if(sb.classList.contains("sb-mini"))sb.classList.add("sb-peek");});
+  dks.addEventListener("pointerover",e=>{
+    const d=e.target.closest(".sb-dk");if(!d)return;
+    clearTimeout(SB.fecha);clearTimeout(SB.intencao);
+    if(sb.classList.contains("sb-mini")){sbMostra(d.dataset.cat,true);sb.classList.add("sb-peek");return;}
+    SB.intencao=setTimeout(()=>sbMostra(d.dataset.cat,true),70); // 70 ms: atravessar o trilho não fica trocando a lista a cada ícone
+  });
+  dks.addEventListener("focusin",e=>{const d=e.target.closest(".sb-dk");if(d&&!sb.classList.contains("sb-mini"))sbMostra(d.dataset.cat,true);});
+  sb.addEventListener("pointerleave",()=>{
+    clearTimeout(SB.intencao);
+    if(sb.classList.contains("sb-peek")){SB.fecha=setTimeout(()=>{sb.classList.remove("sb-peek");sbMostra(SB.cat,false);},220);return;}
+    if(SB.vis!==SB.cat)SB.fecha=setTimeout(()=>sbMostra(SB.cat,true),180); // só olhou outra categoria: volta para a do módulo aberto
+  });
+  sb.addEventListener("pointerenter",()=>clearTimeout(SB.fecha));
+  sb.addEventListener("focusout",e=>{if(!sb.contains(e.relatedTarget)&&!sb.classList.contains("sb-mini")&&SB.vis!==SB.cat)sbMostra(SB.cat,true);});
+  document.getElementById("navRoot").addEventListener("click",e=>{if(e.target.closest(".ni")&&sb.classList.contains("sb-peek"))setTimeout(()=>sb.classList.remove("sb-peek"),260);});
+  sbCeu();
+}
+/* trilho: um botão por categoria que a pessoa enxerga (as permissões escondem as outras) */
+function sbTrilho(){
+  const sb=document.getElementById("sidebar"),dks=document.getElementById("sbDks");
+  if(!SB||!SB.montado||!dks||sb.classList.contains("sb-buscando"))return;
+  const cats=sbCats();
+  dks.innerHTML='<i class="sb-rmark" aria-hidden="true"></i>'+cats.map(c=>{const k=c.dataset.cat,t=c.querySelector(".nav-cat-t").textContent;return '<button type="button" class="sb-dk" data-cat="'+k+'" aria-label="'+t+'" title="'+t+'">'+sbIc(SB_CAT[k])+'</button>';}).join("");
+  cats.forEach(c=>{const n=[...c.querySelectorAll(".ni")].filter(x=>x.style.display!=="none").length,ct=c.querySelector(".nav-cat-ct");if(ct)ct.textContent=String(n).padStart(2,"0")+(n===1?" módulo":" módulos");});
+  sbSync(false);
+}
+/* acompanha o módulo aberto (navTo): a categoria dele vira a atual e o feixe vai para ele */
+function sbSync(suave){
+  if(!SB||!SB.montado)return;
+  const a=document.querySelector("#navRoot>.nav-cat:not(#navFavCat) .ni.active"),c=a&&a.closest(".nav-cat"),cats=sbCats();
+  const cat=c&&c.style.display!=="none"?c.dataset.cat:cats.some(x=>x.dataset.cat===SB.cat)?SB.cat:cats[0]&&cats[0].dataset.cat;
+  if(cat)sbEscolhe(cat,suave);
+  document.querySelectorAll("#navRoot>.nav-cat").forEach(x=>sbFeixe(x,suave));
+}
+function sbEscolhe(cat,suave){
+  SB.cat=cat;
+  document.querySelectorAll("#sbDks .sb-dk").forEach(d=>d.dataset.cat===cat?d.setAttribute("aria-current","true"):d.removeAttribute("aria-current"));
+  const d=document.querySelector("#sbDks .sb-dk[aria-current]"),t=document.querySelector("#sidebar .sb-trilho");
+  if(d&&t){t.style.setProperty("--ry",d.offsetTop-3+"px");t.style.setProperty("--rc",(d.offsetTop+d.parentElement.offsetTop+22)+"px");}
+  sbMostra(cat,suave);
+}
+/* troca de lista: a atual se dissolve no lugar e a nova entra num movimento curto, vindo do lado do trilho */
+function sbMostra(cat,suave){
+  const cats=[...document.querySelectorAll("#navRoot>.nav-cat")],entra=cats.find(c=>c.dataset.cat===cat);if(!entra)return;
+  const g=suave?sbG():null,busca=document.getElementById("sidebar").classList.contains("sb-buscando");
+  SB.vis=cat;
+  document.querySelectorAll("#sbDks .sb-dk").forEach(d=>d.classList.toggle("prev",d.dataset.cat===cat&&cat!==SB.cat)); // prévia: acende o ícone sem selecionar
+  cats.forEach(c=>{if(c===entra)return;c.inert=!busca;if(g){if(g.getProperty(c,"opacity")>0)g.to(c,{opacity:0,duration:.16,ease:"power1.out",overwrite:true});}else{if(window.gsap)gsap.killTweensOf(c);c.style.opacity=0;c.style.transform="";}});
+  entra.inert=false;
+  if(!g){if(window.gsap)gsap.killTweensOf(entra);entra.style.opacity=1;entra.style.transform="";return;}
+  if(g.getProperty(entra,"opacity")===0)g.set(entra,{x:-10}); // se ainda estava saindo, continua de onde está
+  g.to(entra,{opacity:1,x:0,duration:.34,delay:.03,ease:"power3.out",overwrite:true});
+}
+/* feixe: só a lista que tem o módulo aberto acende; ele desliza quando o módulo muda na mesma lista */
+function sbFeixe(c,suave){
+  const b=c.querySelector(".nav-cat-b");if(!b)return;
+  let f=b.querySelector(":scope>.sb-feixe");
+  if(!f){f=document.createElement("i");f.className="sb-feixe";f.hidden=true;f.setAttribute("aria-hidden","true");b.prepend(f);} // os Favoritos são redesenhados: o feixe volta aqui
+  const a=b.querySelector(".ni.active"),g=suave?sbG():null;
+  if(!a||a.style.display==="none"){f.hidden=true;return;}
+  const era=f.hidden;f.hidden=false;
+  if(g&&!era){g.to(f,{y:a.offsetTop,duration:.48,ease:"power3.out",overwrite:true});return;}
+  if(window.gsap)gsap.set(f,{y:a.offsetTop});else f.style.transform="translateY("+a.offsetTop+"px)";
+  if(g&&era)g.fromTo(f,{opacity:0},{opacity:1,duration:.28,ease:"power2.out"});
+}
+function sbMiniAria(mini){
+  const b=document.getElementById("sbRecolher");if(!b)return;
+  b.setAttribute("aria-expanded",String(!mini));b.setAttribute("aria-label",mini?"Abrir menu":"Recolher menu");b.title=mini?"Abrir menu":"Recolher menu";
+}
+/* céu: estrelas em três profundidades que derivam e cintilam sozinhas (não acompanham o mouse) */
+function sbCeu(){
+  const cv=document.getElementById("sbCeu");if(!cv||!cv.getContext)return;
+  const cx=cv.getContext("2d"),t0=performance.now();let W=0,H=0,est=[],ult=0;
+  function tam(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+    est=[];for(let i=0;i<150;i++){const z=i<85?.25:i<132?.6:1;est.push({x:Math.random()*W,y:Math.random()*H,z,r:z*1.25+.25,f:Math.random()*6.28});}}
+  function quadro(t){
+    if(SB.anima)requestAnimationFrame(quadro);
+    if(t-ult<33)return; // 30 quadros por segundo bastam para a deriva lenta e poupam a máquina
+    ult=t;if(!W||W!==cv.clientWidth||H!==cv.clientHeight)tam();if(!W)return;
+    const dt=(t-t0)/1000;cx.clearRect(0,0,W,H);
+    for(const s of est){const x=((s.x+dt*5*s.z)%W+W)%W,y=((s.y-dt*1.5*s.z)%H+H)%H;
+      cx.globalAlpha=.3+.7*s.z*(.55+.45*Math.sin(t/800+s.f));cx.fillStyle=s.z>.9?"#e3f1ff":"#8fb8ff";cx.beginPath();cx.arc(x,y,s.r,0,6.283);cx.fill();}
+    cx.globalAlpha=1;
   }
+  requestAnimationFrame(quadro);
 }
 document.addEventListener("keydown",function(e){
   if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="k"){
@@ -4873,7 +5107,7 @@ document.addEventListener("keydown",function(e){
   }
 });
 /* roda após o script inteiro carregar (sbPerfilRender usa consts declaradas mais abaixo) */
-setTimeout(function(){navStarsInit();navCatsRestaura();navFavRender();navCatsAtualiza();navMiniRestaura();sbPerfilRender();},0);
+setTimeout(function(){sbMontar();navStarsInit();navCatsRestaura();navFavRender();navCatsAtualiza();navMiniRestaura();sbPerfilRender();},0);
 /* Painel operacional Faltas x Medidas: só admin e quem tem a permissão fm. */
 function fmPermitido(){return sessionStorage.getItem("userAdmin")==="1"||sessionStorage.getItem("userFm")==="1";}
 /* resumo e painel da Visão Geral: quem vê o painel operacional + a supervisão (supervisores e coordenação) */
@@ -4908,6 +5142,7 @@ function navTo(p,btn){
     const cat=n.closest(".nav-cat");
     if(cat)cat.classList.remove("fechada"); // categoria do item ativo sempre visível
   });
+  if(typeof sbSync==="function")sbSync(true); // barra lateral: categoria do módulo aberto no trilho e feixe nele
   document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
   document.getElementById("pg-"+(p==="fmrel"?"bdvrel":p))?.classList.add("active");
   document.getElementById("pgTitle").textContent=PTITLES[p]||p;
@@ -4934,7 +5169,7 @@ function navTo(p,btn){
   else if(p==="metas"){mtLoad();}
   else if(p==="apres"){apLoad();}
   else if(p==="comdash"){comDashLoad();}
-  else if(p==="config"){cfgLoad();}
+  else if(p==="config"){const adm=sessionStorage.getItem("userAdmin")==="1",ca=document.getElementById("cfg-admin");if(ca)ca.hidden=!adm;if(adm)cfgLoad();} // Minha conta é de todos; acessos e usuários, só do admin
   else if(p==="sede"){hqLoad();chkLoad();}
   else if(p==="prj"){prjLoad();}
   else if(p==="audqual"){audLoad();}

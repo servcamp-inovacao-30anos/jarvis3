@@ -895,7 +895,9 @@ function lembrete(){
   const minhas=pend.filter(g=>g.geradaPor===eu).length,n=MDS.coord?pend.length:minhas;
   if(!n)return;
   const txt=MDS.coord&&n!==minhas?`${n===1?"medida gerada":"medidas geradas"} aguardando o SAR2G`:`${n===1?"medida":"medidas"} para lançar no SAR2G`;
-  box.insertAdjacentHTML("afterend",`<button type="button" id="md-lembra" class="md-lembra" onclick="mdIrPendentes()" title="Medidas geradas no painel que ainda não aparecem no SAR2G"><b>${n}</b><span>${txt}</span></button>`);
+  // na barra lateral o aviso fica no topo do painel, logo acima da busca (o cartão do usuário agora está no rodapé)
+  const busca=document.querySelector("#sidebar .nav-busca"),aviso=`<button type="button" id="md-lembra" class="md-lembra" onclick="mdIrPendentes()" title="Medidas geradas no painel que ainda não aparecem no SAR2G"><b>${n}</b><span>${txt}</span></button>`;
+  if(busca)busca.insertAdjacentHTML("beforebegin",aviso);else box.insertAdjacentHTML("afterend",aviso);
   if(!MDS.avisado&&minhas&&typeof hqToast==="function"){MDS.avisado=true;hqToast(`⚠️ Você tem ${minhas} ${minhas===1?"medida":"medidas"} para lançar no SAR2G`);}
 }
 window.mdIrPendentes=function(){

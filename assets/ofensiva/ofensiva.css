@@ -3,8 +3,6 @@
 .sb-of[hidden]{display:none}
 .sb-of-n{font-size:.68rem;color:var(--sbta);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .sb-of-n b{font-size:.82rem;font-weight:900}
-.sb-of-ic{filter:grayscale(1);opacity:.55}
-.sb-of.on .sb-of-ic{filter:none;opacity:1}
 .sb-of-s{font-size:.54rem;color:var(--sbs)}
 .sb-of.ok{border-color:rgba(251,146,60,.55);background:rgba(251,146,60,.12)}
 .sb-of.ok .sb-of-s{color:#fdba74;font-weight:700}

@@ -35,6 +35,16 @@ function esquecer(){
 function checarDono(){if(OF.dono!==uk()){esquecer();OF.dono=uk();}}
 
 /* ── contador no cartão do usuário ─────────────────────────────────────── */
+// foguinho animado (estilo na barra lateral, index.html): a intensidade sobe por igual a cada dia e chega ao máximo no 7º
+function fogo(n){
+  return '<span class="fogo" aria-hidden="true" style="--int:'+(Math.min(n,7)/7).toFixed(3)+'"><svg viewBox="0 0 24 24">'+
+    '<path class="lingua l1" d="M11 4.8c1.4 1.8 2.1 3.1 2.1 4.2a2.1 2.1 0 0 1-4.2 0c0-1.1.7-2.4 2.1-4.2z"/>'+
+    '<path class="lingua l2" d="M14 6.3c1.4 1.8 2.1 3.1 2.1 4.2a2.1 2.1 0 0 1-4.2 0c0-1.1.7-2.4 2.1-4.2z"/>'+
+    '<path class="lingua l3" d="M9.2 6.3c1.4 1.8 2.1 3.1 2.1 4.2a2.1 2.1 0 0 1-4.2 0c0-1.1.7-2.4 2.1-4.2z"/>'+
+    '<path class="f1" d="M12 22c4 0 7-2.8 7-7 0-3.5-2.2-5.6-3.8-7.6-.5 1.9-1.6 3-2.9 3.4C12.9 7.3 11.6 4.4 9 2c.3 3.6-1.5 5.6-3 7.6C4.6 11.4 5 13.2 5 15c0 4.2 3 7 7 7z"/>'+
+    '<path class="f2" d="M12 21c2.2 0 3.8-1.5 3.8-3.8 0-2-1.3-3.2-2.2-4.4-.3 1-.9 1.6-1.6 1.9.1-1.8-.6-3.4-2-4.7.1 2-.8 3.1-1.6 4.2-.7 1-.5 2-.5 3 0 2.3 1.7 3.8 4.1 3.8z"/>'+
+    '</svg><i class="faisca"></i><i class="faisca fb"></i></span>';
+}
 function renderContador(){
   const el=document.getElementById("sbOfensiva");if(!el)return;
   const e=OF.est;
@@ -49,7 +59,7 @@ function renderContador(){
   el.hidden=false;
   el.className="sb-of"+(n>0?" on":"")+(e.util&&e.hojeOk?" ok":"");
   el.title="Ofensiva: dias úteis seguidos em que você abriu "+META+" guias diferentes.\nMelhor sequência: "+(e.melhor||0)+" dia"+((e.melhor||0)===1?"":"s")+".\n"+cong.replace("❄️ ","")+" (o dia útil perdido gasta 1 e a sequência segue).";
-  el.innerHTML='<div class="sb-of-n"><span class="sb-of-ic">🔥</span><b>'+n+'</b> dia'+(n===1?"":"s")+' seguido'+(n===1?"":"s")+'</div>'+
+  el.innerHTML='<div class="sb-of-n">'+fogo(n)+'<b>'+n+'</b> dia'+(n===1?"":"s")+' seguido'+(n===1?"":"s")+'</div>'+
     '<div class="sb-of-s">'+esc(linha2)+esc(aviso)+'</div>';
   renderBoasVindas();
 }

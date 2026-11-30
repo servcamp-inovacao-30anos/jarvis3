@@ -286,6 +286,7 @@ test("tela: contador no cartão e ranking com o nome escapado; outra pessoa na a
   assert.equal(els.sbOfensiva.hidden, false);
   assert.ok(els.sbOfensiva.innerHTML.includes("<b>4</b> dias seguidos"));
   assert.ok(els.sbOfensiva.innerHTML.includes("hoje feito"));
+  assert.ok(els.sbOfensiva.innerHTML.includes("--int:0.571"), "chama: 4 de 7 dias até a intensidade máxima");
   assert.equal(els["of-ranking"].hidden, false);
   assert.ok(!els["of-ranking"].innerHTML.includes("<b>Carlos</b>"), "nada do banco vira HTML");
   assert.ok(els["of-ranking"].innerHTML.includes("&lt;b&gt;Carlos&lt;/b&gt;"));
