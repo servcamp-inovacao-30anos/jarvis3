@@ -5010,22 +5010,36 @@ function sbMontar(){
   });
   SB.montado=true;
   dks.addEventListener("click",e=>{const d=e.target.closest(".sb-dk");if(!d)return;sbEscolhe(d.dataset.cat,true);if(sb.classList.contains("sb-mini"))sb.classList.add("sb-peek");});
-  let mx=0,my=0,vx=0,vy=0;
-  dks.addEventListener("pointermove",e=>{vx=e.clientX-mx;vy=e.clientY-my;mx=e.clientX;my=e.clientY;});
+  // mira: subindo ou descendo pelo trilho, a lista troca quase na hora; indo na diagonal rumo à lista, o ícone atravessado
+  // no caminho espera e é descartado quando o mouse chega na lista. Se o mouse para em cima dele, era ele mesmo: troca.
+  let mx=0,my=0,vx=0,vy=0,fora=true,pend=null,mira=false,parado=0;
+  const dispara=()=>{clearTimeout(SB.intencao);clearTimeout(parado);if(pend){const c=pend;pend=null;sbMostra(c,true);}};
+  const entrou=e=>{fora=false;mx=e.clientX;my=e.clientY;vx=vy=0;}; // a primeira posição não conta como movimento
+  dks.addEventListener("pointermove",e=>{
+    if(fora){entrou(e);return;}
+    vx=e.clientX-mx;vy=e.clientY-my;mx=e.clientX;my=e.clientY;
+    if(pend&&mira){clearTimeout(parado);parado=setTimeout(dispara,110);}
+  });
   dks.addEventListener("pointerover",e=>{
     const d=e.target.closest(".sb-dk");if(!d)return;
-    clearTimeout(SB.fecha);clearTimeout(SB.intencao);
-    const mini=sb.classList.contains("sb-mini");
-    if(mini&&!sb.classList.contains("sb-peek")){sbMostra(d.dataset.cat,false);sb.classList.add("sb-peek");return;} // recolhida: o painel abre já com a lista certa
-    // indo para a direita (rumo à lista), o ícone do caminho espera; descendo ou subindo pelo trilho, troca logo
-    const rumoLista=vx>0&&vx>=Math.abs(vy)*.6;
-    SB.intencao=setTimeout(()=>sbMostra(d.dataset.cat,true),rumoLista?320:70);
+    clearTimeout(SB.fecha);if(fora)entrou(e);
+    const cat=d.dataset.cat;
+    if(sb.classList.contains("sb-mini")&&!sb.classList.contains("sb-peek")){pend=null;clearTimeout(SB.intencao);sbMostra(cat,false);sb.classList.add("sb-peek");return;} // recolhida: o painel abre já com a lista certa
+    if(cat===pend)return; // mesmo ícone (o mouse só passou do desenho para o fundo do botão)
+    clearTimeout(SB.intencao);clearTimeout(parado);
+    if(cat===SB.vis){pend=null;return;}
+    pend=cat;mira=vx>0&&vx>=Math.abs(vy)*.6;
+    SB.intencao=setTimeout(dispara,mira?300:50);
   });
-  dks.addEventListener("pointerleave",e=>{if(e.clientX>=dks.getBoundingClientRect().right-2)clearTimeout(SB.intencao);}); // chegou na lista: fica a que estava
+  dks.addEventListener("pointerleave",e=>{
+    fora=true;
+    if(!pend||e.clientX<dks.getBoundingClientRect().right-2)return;
+    if(mira){pend=null;clearTimeout(SB.intencao);clearTimeout(parado);}else dispara(); // chegou na lista: vale o ícone em que estava, não o atravessado
+  });
   dks.addEventListener("focusin",e=>{const d=e.target.closest(".sb-dk");if(d&&!sb.classList.contains("sb-mini"))sbMostra(d.dataset.cat,true);});
   sb.addEventListener("pointerleave",()=>{
-    clearTimeout(SB.intencao);
-    if(sb.classList.contains("sb-peek")){SB.fecha=setTimeout(()=>{sb.classList.remove("sb-peek");sbMostra(SB.cat,false);},220);return;}
+    clearTimeout(SB.intencao);clearTimeout(parado);pend=null; // saiu da barra: nenhuma troca pendente dispara depois
+    if(sb.classList.contains("sb-peek")){SB.fecha=setTimeout(()=>{sb.classList.remove("sb-peek");SB.fecha=setTimeout(()=>{if(!sb.classList.contains("sb-peek"))sbMostra(SB.cat,false);},260);},220);return;}
     if(SB.vis!==SB.cat)SB.fecha=setTimeout(()=>sbMostra(SB.cat,true),180); // só olhou outra categoria: volta para a do módulo aberto
   });
   sb.addEventListener("pointerenter",()=>clearTimeout(SB.fecha));
@@ -5059,7 +5073,7 @@ function sbEscolhe(cat,suave){
   if(d&&t){t.style.setProperty("--ry",d.offsetTop-3+"px");t.style.setProperty("--rc",(d.offsetTop+d.parentElement.offsetTop+22)+"px");}
   sbMostra(cat,suave);
 }
-/* troca de lista: a atual se dissolve no lugar e a nova entra num movimento curto, vindo do lado do trilho */
+/* troca de lista: a atual some na hora e a nova surge rápida (0,22 s), vinda do lado do trilho — nunca duas listas sobrepostas */
 function sbMostra(cat,suave){
   const cats=[...document.querySelectorAll("#navRoot>.nav-cat")],entra=cats.find(c=>c.dataset.cat===cat);if(!entra)return;
   const g=suave?sbG():null,busca=document.getElementById("sidebar").classList.contains("sb-buscando");
@@ -5068,11 +5082,10 @@ function sbMostra(cat,suave){
   if(SB.alvo===cat&&g)return; // já é a lista mostrada (ou chegando): nada a refazer
   SB.alvo=cat;
   // a opacidade é lida do estilo da própria lista (o GSAP escreve ali): ler o estilo calculado forçaria recalcular a página inteira a cada troca
-  cats.forEach(c=>{if(c===entra)return;if(c.inert!==!busca)c.inert=!busca;if(g){if(c.style.opacity!=="0")g.to(c,{opacity:0,duration:.16,ease:"power1.out",overwrite:true});}else{if(window.gsap)gsap.killTweensOf(c);c.style.opacity=0;c.style.transform="";}});
+  cats.forEach(c=>{if(c===entra)return;if(c.inert!==!busca)c.inert=!busca;if(window.gsap)gsap.killTweensOf(c);if(c.style.opacity!=="0")c.style.opacity="0";if(c.style.transform)c.style.transform="";});
   if(entra.inert)entra.inert=false;
   if(!g){if(window.gsap)gsap.killTweensOf(entra);entra.style.opacity=1;entra.style.transform="";return;}
-  if(entra.style.opacity==="0")g.set(entra,{x:-10}); // se ainda estava saindo, continua de onde está
-  g.to(entra,{opacity:1,x:0,duration:.34,delay:.03,ease:"power3.out",overwrite:true});
+  g.fromTo(entra,{opacity:.35,x:-6},{opacity:1,x:0,duration:.22,ease:"power2.out",overwrite:true});
 }
 /* feixe: só a lista que tem o módulo aberto acende; ele desliza quando o módulo muda na mesma lista */
 function sbFeixe(c,suave){
