@@ -740,15 +740,15 @@ td{padding:6px 9px;font-size:.73rem;color:var(--g700);}
    Trilho com as categorias + painel com uma categoria por vez. Nada tem contorno: o módulo aberto é iluminado por um feixe.
    O menu continua sendo o mesmo #navRoot (.nav-cat/.ni): permissões, favoritos, busca e navTo não mudaram. */
 @font-face{font-family:"Plus Jakarta Sans";src:url("/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
-aside.sb#sidebar{--dur:.56s;--ease:cubic-bezier(.32,.72,0,1);position:relative;z-index:30;flex-direction:row;width:256px;min-width:256px;height:100vh;overflow:visible;background:none;border:0;color:#8fa2c4;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+aside.sb#sidebar{--dur:.56s;--ease:cubic-bezier(.32,.72,0,1);position:relative;z-index:30;flex-direction:row;width:236px;min-width:236px;height:100vh;overflow:visible;background:none;border:0;color:#8fa2c4;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 aside.sb#sidebar svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 /* céu: fundo uniforme com estrelas que flutuam sozinhas (não reagem ao mouse) */
-.sb-ceu{position:absolute;top:0;bottom:0;left:0;width:256px;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(120% 60% at 50% 35%,rgba(56,120,255,.05),transparent 75%),linear-gradient(180deg,#081231 0%,#060e25 50%,#050b1d 100%);clip-path:inset(0);transition:clip-path var(--dur) var(--ease)}
+.sb-ceu{position:absolute;top:0;bottom:0;left:0;width:236px;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(120% 60% at 50% 35%,rgba(56,120,255,.05),transparent 75%),linear-gradient(180deg,#081231 0%,#060e25 50%,#050b1d 100%);clip-path:inset(0);transition:clip-path var(--dur) var(--ease)}
 .sb-ceu canvas{position:absolute;inset:0;width:100%;height:100%}
 /* topo: emblema inteiro + nome SERVIX; recolhida, fica só o nome, encolhido no trilho */
-.sb-marca{position:absolute;left:0;top:0;width:256px;height:92px;z-index:4;pointer-events:none}
-.sb-emb{position:absolute;left:10px;top:21px;width:80px;height:49px;filter:drop-shadow(0 6px 16px rgba(20,70,200,.35));transition:opacity .3s ease .18s,transform var(--dur) var(--ease)}
-.sb-nome{position:absolute;left:98px;top:33px;width:140px;height:24.5px;transform-origin:0 50%;filter:drop-shadow(0 4px 14px rgba(30,90,220,.35));transition:transform var(--dur) var(--ease)}
+.sb-marca{position:absolute;left:0;top:0;width:236px;height:92px;z-index:4;pointer-events:none}
+.sb-emb{position:absolute;left:10px;top:23px;width:74px;height:45px;filter:drop-shadow(0 6px 16px rgba(20,70,200,.35));transition:opacity .3s ease .18s,transform var(--dur) var(--ease)}
+.sb-nome{position:absolute;left:94px;top:34px;width:128px;height:22.5px;transform-origin:0 50%;filter:drop-shadow(0 4px 14px rgba(30,90,220,.35));transition:transform var(--dur) var(--ease)}
 /* trilho: a categoria acende como uma lâmpada; a costura de luz na lateral mostra de onde a lista se abre */
 .sb-trilho{position:relative;z-index:2;width:76px;flex:none;display:flex;flex-direction:column;align-items:center;padding:92px 0 14px}
 .sb-trilho::after{content:"";position:absolute;right:0;top:calc(var(--rc,200px) - 50px);width:1px;height:100px;pointer-events:none;background:linear-gradient(rgba(170,215,255,0),rgba(170,215,255,.95) 50%,rgba(170,215,255,0));transition:top .5s cubic-bezier(.22,1,.36,1)}
@@ -768,7 +768,7 @@ aside.sb#sidebar .sb-perfil-av{width:34px;height:34px;margin-bottom:6px;border-r
 aside.sb#sidebar .sb-sairm svg,aside.sb#sidebar .sb-sair svg,aside.sb#sidebar .btn-up svg{width:17px;height:17px}
 .sb-dk:focus-visible,.sb-recolher:focus-visible,.sb-sairm:focus-visible,.sb-sair:focus-visible{outline:none;box-shadow:0 0 0 2px #7cc4ff}
 /* painel: aviso de medidas, busca, a lista da categoria e o rodapé */
-.sb-painel{position:relative;z-index:2;width:180px;flex:none;display:flex;flex-direction:column;min-height:0;padding-top:84px;transition:opacity .3s ease .12s,transform var(--dur) var(--ease)}
+.sb-painel{position:relative;z-index:2;width:160px;flex:none;display:flex;flex-direction:column;min-height:0;padding-top:84px;transition:opacity .3s ease .12s,transform var(--dur) var(--ease)}
 aside.sb#sidebar .md-lembra{display:flex;align-items:center;gap:10px;width:auto;margin:8px 10px 0;padding:7px 10px 7px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);color:#c9d6ec;font-family:inherit;font-size:.72rem;font-weight:500;line-height:1.3;cursor:pointer;text-align:left;transition:background .25s,color .25s}
 aside.sb#sidebar .md-lembra:hover{background:rgba(255,255,255,.07);color:#fff}
 aside.sb#sidebar .md-lembra b{position:relative;flex:none;width:22px;min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.62rem;font-weight:800;color:#0c1a36;background:radial-gradient(circle at 34% 24%,#fff 0%,#e9eef6 20%,#a9b4c6 52%,#eef2f8 74%,#8a96a9 100%);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -1px 1px rgba(0,0,0,.25)}
@@ -780,7 +780,7 @@ aside.sb#sidebar .nav-busca input::placeholder{color:#7d90b2}
 aside.sb#sidebar .nav-busca input:hover,aside.sb#sidebar .nav-busca input:focus{background-color:rgba(130,190,255,.08)}
 aside.sb#sidebar .nav-busca input:focus-visible{box-shadow:0 0 0 2px #7cc4ff}
 /* uma categoria por vez: as listas ficam empilhadas no mesmo lugar e só a escolhida aparece (a troca é animada pelo script) */
-aside.sb#sidebar #navRoot{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;scrollbar-width:none;display:grid;align-content:start}
+aside.sb#sidebar #navRoot{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 4px 12px;scrollbar-width:none;display:grid;align-content:start}
 aside.sb#sidebar #navRoot::-webkit-scrollbar{display:none}
 aside.sb#sidebar #navRoot>.nav-cat{grid-area:1/1;min-width:0;margin:0;will-change:opacity,transform}
 aside.sb#sidebar.sb-buscando #navRoot{display:block}
@@ -793,17 +793,18 @@ aside.sb#sidebar .tt-ic svg{width:15px;height:15px}
 aside.sb#sidebar .nav-cat-t,aside.sb#sidebar #navFavCat .nav-cat-t{flex:1;min-width:0;font-size:1.05rem;line-height:1.15;font-weight:650;letter-spacing:-.015em;text-transform:none;color:#fff;overflow-wrap:break-word} /* nome longo (Quadro de Pessoal) quebra em duas linhas em vez de cortar */
 aside.sb#sidebar .nav-cat-ct{grid-column:2;font-size:.66rem;line-height:1.3;color:#5f7397;font-variant-numeric:tabular-nums;white-space:nowrap}
 aside.sb#sidebar .nav-cat-b{position:relative;max-height:none;overflow:visible}
-aside.sb#sidebar #navRoot .ni{position:relative;z-index:1;display:flex;align-items:center;gap:9px;height:38px;margin:0;padding:0 6px 0 8px;border:0;border-radius:10px;background:none;box-shadow:none;color:#93a5c6;font-size:.78rem;font-weight:500;white-space:nowrap;transform:none;transition:color .2s}
+aside.sb#sidebar #navRoot .ni{position:relative;z-index:1;display:flex;align-items:center;gap:8px;height:38px;margin:0;padding:0 4px 0 6px;border:0;border-radius:10px;background:none;box-shadow:none;color:#93a5c6;font-size:.76rem;font-weight:500;white-space:nowrap;transform:none;transition:color .2s}
 aside.sb#sidebar #navRoot .ni:hover{color:#e3ecfc;background:none}
 aside.sb#sidebar #navRoot .ni.active{color:#fff;font-weight:600;background:none;box-shadow:none}
 aside.sb#sidebar #navRoot .ni.active .ni-ic{color:#d7ebff}
 aside.sb#sidebar #navRoot .ni-alert{color:#fca5a5!important}
 aside.sb#sidebar #navRoot .ni-alert:hover,aside.sb#sidebar #navRoot .ni-alert.active{color:#fff!important;background:none!important}
-aside.sb#sidebar .ni-ic{display:grid;place-items:center;width:19px;flex:none}
+aside.sb#sidebar .ni-ic{display:grid;place-items:center;width:17px;flex:none}
+aside.sb#sidebar .ni-ic svg{width:17px;height:17px}
 /* nome do módulo em até duas linhas (o painel ficou mais estreito): nada de nome cortado no meio */
 aside.sb#sidebar #navRoot .ni>span:nth-child(2){min-width:0;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* "novo" e "exec" viram um ponto no canto do ícone do módulo: o nome fica com a largura toda (a palavra continua para leitor de tela) */
-aside.sb#sidebar .nib{position:absolute;left:24px;top:9px;width:6px;height:6px;margin:0;padding:0;border-radius:50%;background:#7cc4ff;box-shadow:0 0 0 2px #071330;font-size:0;transform:none;opacity:1}
+aside.sb#sidebar .nib{position:absolute;left:19px;top:9px;width:6px;height:6px;margin:0;padding:0;border-radius:50%;background:#7cc4ff;box-shadow:0 0 0 2px #071330;font-size:0;transform:none;opacity:1}
 aside.sb#sidebar .nib-exec{background:#c4b5fd}
 /* estrela dos favoritos por cima da ponta direita (só no passar do mouse): não rouba espaço do nome do módulo */
 aside.sb#sidebar #navRoot .ni .fav{position:absolute;right:6px;top:50%;margin:0;padding:0 2px;font-size:.82rem;line-height:1;color:#5f7397;opacity:0;transform:translateY(-50%);transition:opacity .15s,color .15s}
@@ -816,7 +817,7 @@ aside.sb#sidebar #navRoot .ni .fav:hover{color:#fbbf24;transform:translateY(-50%
 /* rodapé: Excel (só admin), cartão do usuário com a sequência e Sair */
 .sb-pe{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 10px 14px}
 aside.sb#sidebar .sb-foot{margin:0;padding:0;border:0}
-aside.sb#sidebar .btn-up{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border:0;border-radius:9px;background:none;color:#7d90b2;font-size:.8rem;font-weight:500}
+aside.sb#sidebar .btn-up{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border:0;border-radius:9px;background:none;color:#7d90b2;font-size:.74rem;font-weight:500;white-space:nowrap}
 aside.sb#sidebar .btn-up:hover{color:#e6ecf5;background:rgba(255,255,255,.05)}
 aside.sb#sidebar .sb-perfil{display:block;margin:0;padding:12px;border:0;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:none}
 aside.sb#sidebar .sb-perfil-n{font-size:.84rem;font-weight:600;color:#eef3ff;line-height:1.2}
@@ -856,9 +857,9 @@ aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
 /* recolhida (computador): fica o trilho; passar o mouse num ícone abre a lista por cima da página, sem empurrar nada */
 @media(min-width:769px){
   aside.sb#sidebar.sb-mini{width:76px;min-width:76px}
-  .sb-mini .sb-ceu{clip-path:inset(0 180px 0 0)}
+  .sb-mini .sb-ceu{clip-path:inset(0 160px 0 0)}
   .sb-mini .sb-emb{opacity:0;transform:scale(.7);transition:opacity .14s ease,transform .3s ease}
-  .sb-mini .sb-nome{transform:translateX(-92px) scale(.457)}
+  .sb-mini .sb-nome{transform:translateX(-88px) scale(.5)}
   .sb-mini .sb-painel{position:absolute;left:76px;top:0;bottom:0;border-radius:0 20px 20px 0;background:linear-gradient(180deg,#081231 0%,#060e25 50%,#050b1d 100%);box-shadow:30px 0 60px rgba(2,6,20,.45);opacity:0;transform:translateX(-12px);pointer-events:none;will-change:opacity,transform;transition:opacity .2s ease,transform .32s var(--ease)}
   .sb-mini.sb-peek .sb-painel{opacity:1;transform:none;pointer-events:auto}
   .sb-mini .sb-sairm{visibility:visible;opacity:1}
@@ -869,7 +870,7 @@ aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
   aside.sb#sidebar.sb-mini .sb-of:not([hidden]){display:flex}
 }
 @media(max-width:768px){
-  aside.sb#sidebar{position:fixed;left:-280px;top:0;width:256px;min-width:256px;height:100vh;height:100dvh;z-index:1001;transition:left .25s ease}
+  aside.sb#sidebar{position:fixed;left:-260px;top:0;width:236px;min-width:236px;height:100vh;height:100dvh;z-index:1001;transition:left .25s ease}
   aside.sb#sidebar.open{left:0}
   .sb-recolher{visibility:hidden} /* no celular a barra abre e fecha pelo ☰; recolher não se aplica */
 }
@@ -1062,7 +1063,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
         <div class="sb-perfil-c"><span id="sbPerfilCargo"></span><span class="sb-perfil-on">online</span></div>
         <div id="sbOfensiva" class="sb-of" hidden></div>
       </div>
-      <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit">por <b>Convert Vision</b></span></div>
+      <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit" title="Desenvolvido por Convert Vision"><b>Convert Vision</b></span></div>
     </div>
   </div>
 </aside>
