@@ -768,8 +768,7 @@ aside.sb#sidebar .sb-perfil-av{width:34px;height:34px;margin-bottom:6px;border-r
 aside.sb#sidebar .sb-sairm svg,aside.sb#sidebar .sb-sair svg,aside.sb#sidebar .btn-up svg{width:17px;height:17px}
 .sb-dk:focus-visible,.sb-recolher:focus-visible,.sb-sairm:focus-visible,.sb-sair:focus-visible{outline:none;box-shadow:0 0 0 2px #7cc4ff}
 /* painel: aviso de medidas, busca, a lista da categoria e o rodapé */
-.sb-painel{position:relative;z-index:2;width:248px;flex:none;display:flex;flex-direction:column;min-height:0;padding-top:84px;clip-path:inset(0);transition:clip-path var(--dur) var(--ease)}
-.sb-painel>*{transition:opacity .3s ease .16s,transform var(--dur) var(--ease) .08s}
+.sb-painel{position:relative;z-index:2;width:248px;flex:none;display:flex;flex-direction:column;min-height:0;padding-top:84px;transition:opacity .3s ease .12s,transform var(--dur) var(--ease)}
 aside.sb#sidebar .md-lembra{display:flex;align-items:center;gap:10px;width:auto;margin:8px 14px 0;padding:7px 10px 7px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);color:#c9d6ec;font-family:inherit;font-size:.72rem;font-weight:500;line-height:1.3;cursor:pointer;text-align:left;transition:background .25s,color .25s}
 aside.sb#sidebar .md-lembra:hover{background:rgba(255,255,255,.07);color:#fff}
 aside.sb#sidebar .md-lembra b{position:relative;flex:none;width:22px;min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.62rem;font-weight:800;color:#0c1a36;background:radial-gradient(circle at 34% 24%,#fff 0%,#e9eef6 20%,#a9b4c6 52%,#eef2f8 74%,#8a96a9 100%);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -1px 1px rgba(0,0,0,.25)}
@@ -783,7 +782,7 @@ aside.sb#sidebar .nav-busca input:focus-visible{box-shadow:0 0 0 2px #7cc4ff}
 /* uma categoria por vez: as listas ficam empilhadas no mesmo lugar e só a escolhida aparece (a troca é animada pelo script) */
 aside.sb#sidebar #navRoot{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 12px 12px;scrollbar-width:none;display:grid;align-content:start}
 aside.sb#sidebar #navRoot::-webkit-scrollbar{display:none}
-aside.sb#sidebar #navRoot>.nav-cat{grid-area:1/1;min-width:0;margin:0}
+aside.sb#sidebar #navRoot>.nav-cat{grid-area:1/1;min-width:0;margin:0;will-change:opacity,transform}
 aside.sb#sidebar.sb-buscando #navRoot{display:block}
 aside.sb#sidebar.sb-buscando #navRoot>.nav-cat{opacity:1!important;transform:none!important}
 aside.sb#sidebar.sb-buscando .sb-feixe{display:none}
@@ -855,13 +854,10 @@ aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
 @media(min-width:769px){
   aside.sb#sidebar.sb-mini{width:76px;min-width:76px}
   .sb-mini .sb-ceu{clip-path:inset(0 248px 0 0)}
-  .sb-mini.sb-peek .sb-ceu{clip-path:inset(0 0 0 0 round 0 20px 20px 0)}
   .sb-mini .sb-emb{opacity:0;transform:scale(.7);transition:opacity .14s ease,transform .3s ease}
   .sb-mini .sb-nome{transform:translateX(-110px) scale(.374)}
-  .sb-mini .sb-painel{position:absolute;left:76px;top:0;bottom:0;clip-path:inset(0 100% 0 0);pointer-events:none}
-  .sb-mini.sb-peek .sb-painel{clip-path:inset(0 -60px 0 0);pointer-events:auto}
-  .sb-mini:not(.sb-peek) .sb-painel>*{opacity:0;transform:translateX(-18px);transition:opacity .16s ease,transform .3s ease}
-  .sb-mini.sb-peek::after{content:"";position:absolute;left:76px;top:0;bottom:0;width:248px;border-radius:0 20px 20px 0;box-shadow:30px 0 60px rgba(2,6,20,.45);pointer-events:none}
+  .sb-mini .sb-painel{position:absolute;left:76px;top:0;bottom:0;border-radius:0 20px 20px 0;background:linear-gradient(180deg,#081231 0%,#060e25 50%,#050b1d 100%);box-shadow:30px 0 60px rgba(2,6,20,.45);opacity:0;transform:translateX(-12px);pointer-events:none;will-change:opacity,transform;transition:opacity .2s ease,transform .32s var(--ease)}
+  .sb-mini.sb-peek .sb-painel{opacity:1;transform:none;pointer-events:auto}
   .sb-mini .sb-sairm{visibility:visible;opacity:1}
   .sb-mini .sb-recolher svg{transform:rotate(180deg)}
   /* aviso de medidas com a barra recolhida: ponto âmbar no ícone de Gestão */
@@ -5014,12 +5010,18 @@ function sbMontar(){
   });
   SB.montado=true;
   dks.addEventListener("click",e=>{const d=e.target.closest(".sb-dk");if(!d)return;sbEscolhe(d.dataset.cat,true);if(sb.classList.contains("sb-mini"))sb.classList.add("sb-peek");});
+  let mx=0,my=0,vx=0,vy=0;
+  dks.addEventListener("pointermove",e=>{vx=e.clientX-mx;vy=e.clientY-my;mx=e.clientX;my=e.clientY;});
   dks.addEventListener("pointerover",e=>{
     const d=e.target.closest(".sb-dk");if(!d)return;
     clearTimeout(SB.fecha);clearTimeout(SB.intencao);
-    if(sb.classList.contains("sb-mini")){sbMostra(d.dataset.cat,true);sb.classList.add("sb-peek");return;}
-    SB.intencao=setTimeout(()=>sbMostra(d.dataset.cat,true),70); // 70 ms: atravessar o trilho não fica trocando a lista a cada ícone
+    const mini=sb.classList.contains("sb-mini");
+    if(mini&&!sb.classList.contains("sb-peek")){sbMostra(d.dataset.cat,false);sb.classList.add("sb-peek");return;} // recolhida: o painel abre já com a lista certa
+    // indo para a direita (rumo à lista), o ícone do caminho espera; descendo ou subindo pelo trilho, troca logo
+    const rumoLista=vx>0&&vx>=Math.abs(vy)*.6;
+    SB.intencao=setTimeout(()=>sbMostra(d.dataset.cat,true),rumoLista?320:70);
   });
+  dks.addEventListener("pointerleave",e=>{if(e.clientX>=dks.getBoundingClientRect().right-2)clearTimeout(SB.intencao);}); // chegou na lista: fica a que estava
   dks.addEventListener("focusin",e=>{const d=e.target.closest(".sb-dk");if(d&&!sb.classList.contains("sb-mini"))sbMostra(d.dataset.cat,true);});
   sb.addEventListener("pointerleave",()=>{
     clearTimeout(SB.intencao);
@@ -5039,6 +5041,8 @@ function sbTrilho(){
   dks.innerHTML='<i class="sb-rmark" aria-hidden="true"></i>'+cats.map(c=>{const k=c.dataset.cat,t=c.querySelector(".nav-cat-t").textContent;return '<button type="button" class="sb-dk" data-cat="'+k+'" aria-label="'+t+'" title="'+t+'">'+sbIc(SB_CAT[k])+'</button>';}).join("");
   cats.forEach(c=>{const n=[...c.querySelectorAll(".ni")].filter(x=>x.style.display!=="none").length,ct=c.querySelector(".nav-cat-ct");if(ct)ct.textContent=String(n).padStart(2,"0")+(n===1?" módulo":" módulos");});
   sbSync(false);
+  const outras=cats.filter(c=>c.dataset.cat!==SB.vis);outras.forEach(c=>{c.style.opacity=".01";});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>outras.forEach(c=>{if(c.style.opacity==="0.01")c.style.opacity="0";})));
 }
 /* acompanha o módulo aberto (navTo): a categoria dele vira a atual e o feixe vai para ele */
 function sbSync(suave){
@@ -5061,10 +5065,13 @@ function sbMostra(cat,suave){
   const g=suave?sbG():null,busca=document.getElementById("sidebar").classList.contains("sb-buscando");
   SB.vis=cat;
   document.querySelectorAll("#sbDks .sb-dk").forEach(d=>d.classList.toggle("prev",d.dataset.cat===cat&&cat!==SB.cat)); // prévia: acende o ícone sem selecionar
-  cats.forEach(c=>{if(c===entra)return;c.inert=!busca;if(g){if(g.getProperty(c,"opacity")>0)g.to(c,{opacity:0,duration:.16,ease:"power1.out",overwrite:true});}else{if(window.gsap)gsap.killTweensOf(c);c.style.opacity=0;c.style.transform="";}});
-  entra.inert=false;
+  if(SB.alvo===cat&&g)return; // já é a lista mostrada (ou chegando): nada a refazer
+  SB.alvo=cat;
+  // a opacidade é lida do estilo da própria lista (o GSAP escreve ali): ler o estilo calculado forçaria recalcular a página inteira a cada troca
+  cats.forEach(c=>{if(c===entra)return;if(c.inert!==!busca)c.inert=!busca;if(g){if(c.style.opacity!=="0")g.to(c,{opacity:0,duration:.16,ease:"power1.out",overwrite:true});}else{if(window.gsap)gsap.killTweensOf(c);c.style.opacity=0;c.style.transform="";}});
+  if(entra.inert)entra.inert=false;
   if(!g){if(window.gsap)gsap.killTweensOf(entra);entra.style.opacity=1;entra.style.transform="";return;}
-  if(g.getProperty(entra,"opacity")===0)g.set(entra,{x:-10}); // se ainda estava saindo, continua de onde está
+  if(entra.style.opacity==="0")g.set(entra,{x:-10}); // se ainda estava saindo, continua de onde está
   g.to(entra,{opacity:1,x:0,duration:.34,delay:.03,ease:"power3.out",overwrite:true});
 }
 /* feixe: só a lista que tem o módulo aberto acende; ele desliza quando o módulo muda na mesma lista */
