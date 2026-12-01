@@ -123,7 +123,7 @@ function render(){
   }
   el.innerHTML=
     '<section class="vt-card vt-hero"><div class="vt-hero-t"><h2>'+esc(v.titulo)+'</h2><div class="vt-chips">'+chip(e)+'</div></div><p>'+esc(v.chamada)+'</p>'+
-    '<video class="vt-video" controls preload="metadata" playsinline src="'+esc(v.video)+'" aria-label="Apresentação das propostas"></video></section>'+
+    '</section>'+
     '<section class="vt-card"><h3>'+(podeVotar?"Qual você escolhe?":"As propostas")+'</h3><div class="vt-ops">'+opcoes+'</div>'+rodape+'</section>'+
     (!e.aberta&&!e.admin?'<section class="vt-card"><h3>Resultado</h3>'+barras(e)+'</section>':"")+
     painelAdmin(e);

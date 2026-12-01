@@ -11,7 +11,6 @@
 .vt-chip{padding:3px 10px;border-radius:20px;background:#eef2f7;color:#475569;font-size:.7rem;font-weight:700}
 .vt-chip.on{background:#dcfce7;color:#15803d}
 .vt-chip.off{background:#fee2e2;color:#b91c1c}
-.vt-video{width:100%;max-width:760px;max-height:50vh;margin:0 auto;border-radius:12px;background:#0d1f35;display:block}
 .vt-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .vt-op{border:2px solid var(--g200,#e0e5ef);border-radius:14px;overflow:hidden;background:var(--wh,#fff);transition:border-color .15s,box-shadow .15s}
 .vt-op.sel{border-color:var(--b5,#2e8fef);box-shadow:0 0 0 3px rgba(46,143,239,.18)}
