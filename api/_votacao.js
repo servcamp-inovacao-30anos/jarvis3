@@ -29,8 +29,7 @@ const REABERTA = "VOTACAO_REABERTA";
 const VOTACAO = {
   id: "identidade-2026-11",
   titulo: "Novo nome e nova logo do Dashboard",
-  chamada: "Assista à apresentação e escolha a identidade que vai representar o nosso painel.",
-  video: "/assets/votacao/apresentacao.mp4",
+  chamada: "Escolha a identidade que vai representar o nosso painel.",
   opcoes: [
     { id: "shamir", nome: "SHAMIR", sub: "Gestão Inteligente", img: "/assets/votacao/shamir.webp" },
     { id: "servix", nome: "SERVIX", sub: "Grupo ServCamp Terceirizações", img: "/assets/votacao/servix.jpg" }
@@ -92,7 +91,7 @@ async function eleitores(db) {
 }
 
 function publica(v) {
-  return { id: v.id, titulo: v.titulo, chamada: v.chamada, video: v.video, ate: v.ate, opcoes: v.opcoes.map(o => ({ ...o })) };
+  return { id: v.id, titulo: v.titulo, chamada: v.chamada, ate: v.ate, opcoes: v.opcoes.map(o => ({ ...o })) };
 }
 
 async function estado({ res, db, ator, v, agora }) {

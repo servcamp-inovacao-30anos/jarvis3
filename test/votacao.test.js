@@ -21,9 +21,8 @@ const ver = (usuario) => pedir({ usuario });
 const votar = (usuario, opcao) => pedir({ method: "POST", usuario, body: { opcao } });
 const acao = (usuario, t) => pedir({ method: "POST", usuario, query: { modulo: "votacao", t }, body: {} });
 
-test("os arquivos da votação existem (vídeo e as duas imagens)", () => {
+test("os arquivos da votação existem (as duas imagens)", () => {
   V.VOTACAO.opcoes.forEach(o => assert.ok(fs.existsSync(path.join(__dirname, "..", o.img)), o.img));
-  assert.ok(fs.existsSync(path.join(__dirname, "..", V.VOTACAO.video)));
 });
 
 test("um voto por pessoa: trocar vale o último e não duplica", async () => {
@@ -129,12 +128,12 @@ function telaVotacao(estado) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", "votacao", "votacao.js"), "utf8"), ctx);
   return { ctx, el, chamadas };
 }
-const VOT = { id: "x", titulo: "Novo nome", chamada: "Escolha.", video: "/assets/votacao/apresentacao.mp4", ate: null, opcoes: V.VOTACAO.opcoes };
+const VOT = { id: "x", titulo: "Novo nome", chamada: "Escolha.", ate: null, opcoes: V.VOTACAO.opcoes };
 
-test("tela: aberta e sem voto mostra o vídeo, as duas opções e o botão de confirmar desligado", async () => {
+test("tela: aberta e sem voto mostra as duas opções e o botão de confirmar desligado, sem vídeo", async () => {
   const { ctx, el } = telaVotacao({ ativo: true, votacao: VOT, aberta: true, meuVoto: null, admin: false });
   await ctx.votLoad();
-  assert.ok(el.innerHTML.includes('<video class="vt-video"') && el.innerHTML.includes("apresentacao.mp4"));
+  assert.ok(!el.innerHTML.includes("<video"));
   assert.ok(el.innerHTML.includes("SHAMIR") && el.innerHTML.includes("SERVIX"));
   assert.ok(/id="vt-ok" disabled>Confirmar meu voto/.test(el.innerHTML));
   assert.ok(!el.innerHTML.includes("Resultado") && !el.innerHTML.includes("Acompanhamento"));
