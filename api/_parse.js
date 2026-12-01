@@ -537,6 +537,22 @@ function buildDataFromWorkbook(wb){
       });
     });
   }
+  // Demissões do SAR2G (guia DEMISSÕES, desde 01/12/2026): o Relatório de Demissão vem na própria planilha.
+  // Só as colunas que o servidor lê (api/_demissoes_regras.js), como lista de listas com o cabeçalho; CPF e
+  // observação ficam de fora. O envio grava em rh_demissoes e tira a lista do snapshot (api/import.js).
+  data.demissoes=[];
+  const wsDEM=findSheet(wb,"DEMISSOES")||findSheet(wb,"DESLIGAMENTOS");
+  if(wsDEM){
+    const LD=XLSX.utils.sheet_to_json(wsDEM,{header:1,raw:true,defval:null});
+    const COLS_DEM=["RE","NOMEFUNCIONARIO","NOME","FUNCIONARIO","DESC_CARGO","DESCCARGO","DTADMISSAO","DTDEMISSAO","EXPERIENCIA","DESC_MOTIVODEMISSAO","DESCMOTIVODEMISSAO","CAUSARESCISAO","TPDESLIGA","COD_EMPRESA","CODEMPRESA","EMPRESA","VINCULO","AREASUPERVISAO"];
+    const iC=LD.findIndex(r=>Array.isArray(r)&&r.some(c=>normTxt(c)==="DTDEMISSAO"));
+    if(iC>=0){
+      const manter=LD[iC].map((c,k)=>COLS_DEM.indexOf(normTxt(c))>=0?k:-1).filter(k=>k>=0);
+      // data lida com cellDates vira AAAA-MM-DD pelo dia local, que é o que o Excel mostra
+      const val=v=>v instanceof Date?(isNaN(v)?null:v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0")):(v===undefined?null:v);
+      data.demissoes=LD.slice(iC).filter(r=>Array.isArray(r)&&r.some(c=>c!=null&&String(c).trim()!=="")).map(r=>manter.map(k=>val(r[k])));
+    }
+  }
   return data;
 }
 

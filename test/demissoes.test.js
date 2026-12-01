@@ -305,3 +305,28 @@ test("api/ continua com no máximo 12 funções (plano Hobby da Vercel)", () => 
   const funcs = fs.readdirSync(path.join(__dirname, "..", "api")).filter(f => f.endsWith(".js") && !f.startsWith("_"));
   assert.ok(funcs.length <= 12, funcs.join(", "));
 });
+
+test("planilha com a guia DEMISSÕES: o envio grava em rh_demissoes, fora do snapshot, e reenviar não duplica", async () => {
+  const tabelas = base();
+  tabelas.dashboard_snapshots = [];
+  supabaseFalso(tabelas);
+  const imp = require("../api/import");
+  // como o leitor da planilha entrega a guia: só as colunas lidas, datas já em AAAA-MM-DD
+  const guia = [["RE", "NOMEFUNCIONARIO", "DESC_CARGO", "DTADMISSAO", "DTDEMISSAO", "EXPERIENCIA", "COD_EMPRESA", "EMPRESA", "AREASUPERVISAO", "CAUSARESCISAO"],
+    [10, "PESSOA A", "ZELADOR", "2025-03-01", "2026-06-05", "NÃO", 778, "SERV CAMP FACILITES", "FRANK PIMENTEL", "INIC.EMPREGADO S/ JUSTA CAUSA"],
+    [11, "PESSOA B", "PORTEIRO (A)", "2026-05-02", "2026-06-20", "SIM", 778, "SERV CAMP FACILITES", "EDNEY FERRAZ", "FIM ANTECIPADO C.T.- EMPRESA"]];
+  const data = { ativos: [{ RE: 1, NOME: "X", ADMISSAO: "2025-01-01" }], demissoes: guia };
+  const enviar = () => chamar(imp, { method: "POST", query: { etapas: "cliente" }, usuario: "joaoygor", headers: { "content-type": "application/json" }, body: { data, source_filename: "Base dados.xlsx" } });
+  const r = await enviar();
+  assert.equal(r.statusCode, 200);
+  assert.equal(tabelas.rh_demissoes.length, 2);
+  assert.equal(tabelas.rh_demissoes[0].importado_por, "joaoygor");
+  assert.ok(!("demissoes" in tabelas.dashboard_snapshots[0].data), "a guia não vai para o snapshot");
+  assert.ok(tabelas.fm_auditoria.some(a => a.acao === "DEMISSOES_IMPORTADAS" && a.chave === "planilha"));
+  await enviar();
+  assert.equal(tabelas.rh_demissoes.length, 2, "reenviar não duplica");
+  // planilha sem a guia não mexe em nada
+  data.demissoes = [];
+  await enviar();
+  assert.equal(tabelas.rh_demissoes.length, 2);
+});

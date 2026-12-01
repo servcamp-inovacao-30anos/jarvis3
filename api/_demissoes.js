@@ -126,6 +126,31 @@ async function importar({ res, db, ator, body }) {
   return res.status(200).json({ ok: true, previa, gravadas: gravar.length, removidas });
 }
 
+/* Guia DEMISSÕES da planilha diária (api/import.js): mesma leitura e mesma chave da importação manual,
+   sem prévia e sem apagar nada. Quem manda a planilha já pode mandá-la (o import.js conferiu sessão ou
+   token do robô); a planilha é o caminho de todo dia, não uma decisão de RH. */
+async function gravarDaPlanilha(linhas, ator, arquivo) {
+  const db = ponto.conectar();
+  if (!db) return { ok: false, erro: "sem banco" };
+  const lido = R.lerRelatorio(linhas);
+  if (lido.erro || !lido.demissoes.length) return { ok: false, erro: lido.erro || "guia DEMISSÕES vazia" };
+  try {
+    const banco = await db.listar(`${TABELA}?select=${R.CAMPOS.join(",")}&order=dt_demissao.asc,re.asc,cod_empresa.asc`);
+    const cmp = R.comparar(lido, banco);
+    const gravar = cmp.novas.concat(cmp.atualizadas).map(d => R.paraGravar(d, { importado_em: new Date().toISOString(), importado_por: ator || "planilha" }));
+    if (gravar.length) {
+      await db.upsert(TABELA, gravar, R.CHAVE);
+      await db.inserir("fm_auditoria", [{ ator: ator || null, acao: "DEMISSOES_IMPORTADAS", entidade: TABELA, chave: "planilha", antes: null,
+        depois: { arquivo: arquivo ? String(arquivo).slice(0, 120) : null, de: lido.de, ate: lido.ate, lidas: lido.demissoes.length, novas: cmp.novas.length, atualizadas: cmp.atualizadas.length, iguais: cmp.iguais, ignoradas: lido.ignoradas.length, removidas: 0 } }])
+        .catch(e => console.error("[demissoes] registro:", e && e.message));
+    }
+    return { ok: true, lidas: lido.demissoes.length, novas: cmp.novas.length, atualizadas: cmp.atualizadas.length };
+  } catch (e) {
+    console.error("[demissoes] guia da planilha: " + (e && e.message));
+    return { ok: false, erro: String((e && e.message) || e).slice(0, 200) };
+  }
+}
+
 const ROTAS = {
   "GET lista": lista,
   "POST importar": importar
@@ -149,5 +174,6 @@ module.exports = async function demissoes(req, res) {
   }
 };
 
+module.exports.gravarDaPlanilha = gravarDaPlanilha;
 module.exports.RH_FIXOS = RH_FIXOS;
 module.exports.RHDASH_FIXOS = RHDASH_FIXOS;

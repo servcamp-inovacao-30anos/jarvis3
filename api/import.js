@@ -95,6 +95,7 @@ function semFichaDias(data) {
   const copia = { ...data };
   delete copia.fichaDias;
   delete copia.ocorrencias;
+  delete copia.demissoes; // guia DEMISSÕES: vai para rh_demissoes (api/_demissoes.js), não para o snapshot
   return copia;
 }
 
@@ -282,13 +283,23 @@ module.exports = async function handler(req, res) {
     fetch(`${SUPABASE_URL}/rest/v1/rpc/atualizar_hist_supervisor`, { method: "POST", headers, body: "{}" })
   ]);
 
+  // Guia DEMISSÕES (Relatório de Demissão do SAR2G dentro da planilha, desde 01/12/2026): grava em rh_demissoes,
+  // a fonte do Turnover e de todos os números de desligamento. Só acrescenta e atualiza: nada sai do banco por
+  // aqui (o "substituir" é só pela importação manual em RH › Desligamentos, com a prévia na tela).
+  const demissoesP = (async () => {
+    if (!Array.isArray(data.demissoes) || data.demissoes.length < 2) return null;
+    const _ga = ehArquivo ? null : _auth.requireAuth(req);
+    const ator = ehArquivo ? "robo" : ((_ga && _ga.user && _ga.user.u) || null);
+    return require("./_demissoes").gravarDaPlanilha(data.demissoes, ator, sourceFilename);
+  })();
+
   const row = inserted[0] || null;
   if (row) delete row.data; // não devolve o snapshot inteiro de volta
 
   // Envio pelo painel: a planilha está salva e as outras telas já a recebem. Os módulos vêm em pedidos
   // separados (rodarEtapa); a resposta diz quais a tela deve mandar.
   if (clienteConduz) {
-    await Promise.race([Promise.allSettled([historico, saude]), esperar(ESPERA_RESUMOS_MS)]);
+    await Promise.race([Promise.allSettled([historico, saude, demissoesP]), esperar(ESPERA_RESUMOS_MS)]);
     return res.status(200).json({ ok: true, origem, row_count: rowCount, row, etapas: ETAPAS });
   }
 
@@ -302,7 +313,7 @@ module.exports = async function handler(req, res) {
   // para o log da Vercel e para a resposta: calada, ninguém descobriria que o módulo parou de receber dados.
   const faltasP = (async () => require("./_faltas").materializar(data))();
 
-  const [, , , fm] = await Promise.allSettled([historico, saude, pontoP, faltasP]);
+  const [, , , fm] = await Promise.allSettled([historico, saude, pontoP, faltasP, demissoesP]);
   let faltasMedidas; // vai na resposta: a tela mostra o que o módulo recebeu, ou o erro
   if (fm.status === "fulfilled") faltasMedidas = fm.value;
   else {
