@@ -1,5 +1,6 @@
 // Guias inativadas: Base Virtual (sede), Projetos (prj), Votação e Cartão de Visita (26/11/2026)
-// e Saúde do Cliente (saude, 27/11/2026), mais o card Turnover da Visão Geral (27/11/2026).
+// e Saúde do Cliente (saude, 27/11/2026), mais o card Turnover antigo da fileira de RH (27/11/2026); o novo,
+// pelo relatório do SAR2G, fica na faixa Indicadores de pessoas (test/turnover_tela.test.js).
 // Saem do menu, mas a tela e o código ficam para poder voltar; nenhum outro caminho pode abri-las.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -50,7 +51,7 @@ test("Visão Geral: o card Turnover saiu e a fileira de RH usa a grade de 3, com
   assert.deepEqual([...fileira.matchAll(/<div class="oc [^"]*" id="(oc\w+)"/g)].map(x => x[1]), ["ocVagas", "ocEntrev", "ocDesl"]);
 });
 
-test("vgCardsMes continua preenchendo os outros cards do mês sem o card Turnover", () => {
+test("vgCardsMes preenche Entrevistas, Propostas e Visitas e não mexe em Desligamentos (agora do SAR2G)", () => {
   const m = html.match(/\nfunction vgCardsMes\(\)\{[\s\S]*?\n\}\n/);
   assert.ok(m, "vgCardsMes não encontrada");
   const els = {};
@@ -61,7 +62,8 @@ test("vgCardsMes continua preenchendo os outros cards do mês sem o card Turnove
   };
   vm.runInNewContext(m[0] + "vgCardsMes();", ctx);
   assert.equal(els.ocEntrevV.textContent, 42);
-  assert.equal(els.ocDeslV.textContent, 10);
-  assert.equal(els.ocDeslSub.textContent, "no mês 11/2026");
   assert.equal(els.ocVisComV.textContent, 7);
+  // Desligamentos vem do Relatório de Demissão do SAR2G (assets/turnover), e não dos lançamentos à mão do vg_extras
+  assert.equal(els.ocDeslV.textContent, "—");
+  assert.doesNotMatch(m[0], /ocDesl|ocTurn/);
 });

@@ -1,0 +1,106 @@
+/* Turnover (assets/turnover/turnover.js): faixa "Indicadores de pessoas" da Visão Geral, a caixa do
+   relatório do SAR2G em RH › Desligamentos e a janela de detalhe. Cores do painel (--wh, --g*) para o
+   tema escuro funcionar sozinho. */
+
+/* ── faixa Indicadores de pessoas: cards maiores, dois por linha (o segundo será o Absenteísmo) ── */
+.vg-sec-lbl.vg-s-pes{background:#ccfbf1;color:#0f766e;}
+html[data-theme="dark"] .vg-sec-lbl.vg-s-pes{background:#0f2f2c;color:#5eead4;}
+.oc-row.oc-row-dest{grid-template-columns:repeat(2,minmax(0,460px));}
+@media(max-width:768px){.oc-row.oc-row-dest{grid-template-columns:1fr!important;}}
+
+.oc.to-card{padding:14px 16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;}
+.oc.to-card:focus-visible{outline:2px solid #2e8fef;outline-offset:2px;}
+.to-card::before{background:var(--g300);}
+.to-card.to-ok::before{background:#16a34a;}
+.to-card.to-perto::before{background:#f59e0b;}
+.to-card.to-acima::before{background:#dc2626;}
+.to-cab{display:flex;align-items:center;gap:8px;}
+.to-ic{font-size:1.15rem;line-height:1;}
+.to-tit{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--g500);}
+.to-mes{margin-left:auto;font-size:.62rem;font-weight:700;color:var(--g500);}
+.to-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.to-v{font-size:2rem;font-weight:900;line-height:1;color:var(--g800);}
+.to-ok .to-v{color:#16a34a;}
+.to-perto .to-v{color:#d97706;}
+.to-acima .to-v{color:#dc2626;}
+.to-meta{font-size:.6rem;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--g100);color:var(--g600);}
+.to-ok .to-meta{background:#dcfce7;color:#15803d;}
+.to-perto .to-meta{background:#fef3c7;color:#b45309;}
+.to-acima .to-meta{background:#fee2e2;color:#b91c1c;}
+.to-cmp{font-size:.66rem;font-weight:700;color:var(--g500);}
+.to-cmp.to-up{color:#dc2626;}  /* turnover subindo é ruim */
+.to-cmp.to-dn{color:#16a34a;}
+.to-sp{display:block;width:100%;height:38px;overflow:visible;}
+.to-sp polyline{fill:none;stroke:#2e8fef;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+.to-sp .to-sp-meta{stroke:#f59e0b;stroke-width:1;stroke-dasharray:4 3;}
+.to-eixo{display:flex;justify-content:space-between;font-size:.56rem;color:var(--g400);margin-top:-3px;}
+.to-mov{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.66rem;color:var(--g600);}
+.to-mov b{color:var(--g800);font-size:.82rem;}
+.to-barra{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--g100);}
+.to-barra span{display:block;height:100%;}
+.to-leg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.6rem;color:var(--g500);}
+.to-leg i,.to-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px;}
+.to-g-pediu{background:#993c1d;}
+.to-g-empresa{background:#d85a30;}
+.to-g-abandono{background:#f0997b;}
+.to-g-acordo{background:#888780;}
+.to-g-fim{background:#b4b2a9;}
+.to-g-outro{background:#d3d1c7;}
+.to-pe{font-size:.6rem;color:var(--g400);}
+.to-aviso{font-size:.64rem;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:5px 9px;line-height:1.45;}
+.to-vazio{font-size:.72rem;color:var(--g500);line-height:1.5;padding:6px 0;}
+@media(max-width:768px){.to-v{font-size:1.6rem;}}
+
+html[data-theme="dark"] .to-ok .to-v{color:#4ade80;}
+html[data-theme="dark"] .to-perto .to-v{color:#fbbf24;}
+html[data-theme="dark"] .to-acima .to-v{color:#f87171;}
+html[data-theme="dark"] .to-ok .to-meta{background:#12301f;color:#86efac;}
+html[data-theme="dark"] .to-perto .to-meta{background:#2c2210;color:#fcd34d;}
+html[data-theme="dark"] .to-acima .to-meta{background:#2c1414;color:#fca5a5;}
+html[data-theme="dark"] .to-cmp.to-up{color:#f87171;}
+html[data-theme="dark"] .to-cmp.to-dn{color:#4ade80;}
+html[data-theme="dark"] .to-aviso{background:#2c2210;border-color:#78350f;color:#fcd34d;}
+html[data-theme="dark"] .to-sp polyline{stroke:#60a5fa;}
+
+/* ── janela de detalhe e de prévia ── */
+.to-ov{position:fixed;inset:0;background:rgba(13,31,53,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;}
+.to-box{background:var(--wh);color:var(--g800);border-radius:16px;max-width:980px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.to-box-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-bottom:1px solid var(--g200);position:sticky;top:0;background:var(--wh);z-index:1;}
+.to-box-tit{font-size:.92rem;font-weight:800;}
+.to-x{border:none;background:none;font-size:1rem;color:var(--g500);cursor:pointer;padding:4px 10px;border-radius:8px;}
+.to-x:hover{background:var(--g100);}
+.to-box-corpo{padding:16px 20px 20px;font-size:.78rem;}
+.to-sec{margin-bottom:18px;}
+.to-sec h4{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--g500);margin:0 0 8px;}
+.to-sec h4 .to-mudo{text-transform:none;letter-spacing:0;font-weight:600;}
+.to-mudo{color:var(--g400);font-size:.68rem;}
+.to-conta{line-height:1.7;background:var(--g50);border:1px solid var(--g200);border-radius:10px;padding:10px 14px;}
+.to-conta .to-aviso{margin-top:8px;}
+.to-tab{width:100%;border-collapse:collapse;font-size:.74rem;}
+.to-tab th{text-align:left;padding:7px 9px;color:var(--g500);font-size:.6rem;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--g200);white-space:nowrap;}
+.to-tab td{padding:7px 9px;border-bottom:1px solid var(--g100);vertical-align:top;}
+.to-tab .to-nc{text-align:right;white-space:nowrap;}
+.to-tab tr[data-mes]{cursor:pointer;}
+.to-tab tr[data-mes]:hover td{background:var(--g50);}
+.to-tab tr.to-sel td{background:var(--g100);font-weight:800;}
+.to-c-ok{color:#16a34a;}.to-c-perto{color:#d97706;}.to-c-acima{color:#dc2626;}
+.to-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.to-rodape{font-size:.66rem;color:var(--g400);border-top:1px solid var(--g200);padding-top:10px;line-height:1.5;}
+.to-prev p{margin:0 0 8px;line-height:1.5;}
+.to-prev ul{margin:0 0 12px;padding-left:18px;line-height:1.7;}
+.to-subst{display:block;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 12px;margin:0 0 12px;line-height:1.5;cursor:pointer;}
+.to-subst input{margin-right:6px;vertical-align:-1px;}
+.to-prev-acoes{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;}
+html[data-theme="dark"] .to-subst{background:#2c2210;border-color:#78350f;}
+@media(max-width:700px){.to-grid2{grid-template-columns:1fr;}.to-ov{padding:8px;}.to-box-corpo{padding:12px;}}
+
+/* ── RH › Desligamentos: caixa do relatório e a lista do SAR2G ── */
+.to-imp{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--wh);border:1px solid var(--g200);border-radius:14px;padding:14px 18px;margin-bottom:6px;}
+.to-imp-tx{flex:1;min-width:220px;}
+.to-imp-tit{font-size:.82rem;font-weight:800;color:var(--g800);}
+.to-imp-fonte{font-size:.62rem;font-weight:700;color:#15803d;background:#dcfce7;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:1px;}
+.to-imp-st{font-size:.7rem;color:var(--g500);margin-top:3px;}
+.to-imp-dica{font-size:.64rem;color:var(--g400);margin:0 4px 14px;line-height:1.5;}
+.to-manual{font-size:.68rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin:0 0 12px;line-height:1.5;}
+html[data-theme="dark"] .to-imp-fonte{background:#12301f;color:#86efac;}
+html[data-theme="dark"] .to-manual{background:#2c2210;border-color:#78350f;color:#fcd34d;}

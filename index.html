@@ -1125,6 +1125,14 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="sk sk-gr clickable" onclick="skDet('vg','funcs',this)"><div class="sk-top"><span class="sk-ic">👥</span><span class="sk-tag t-gr">Fixo</span></div><div class="sk-lbl">Funcionários Ativos</div><div class="sk-v" id="vg-fn">—</div><div class="sk-sub" id="vg-fns">—</div></div>
     </div>
     <div class="det-panel" id="det-vg"><div class="det-hdr" id="det-vg-hdr"><span class="det-title" id="det-vg-title"></span><button class="det-close" onclick="closeDet('vg')">✕</button></div><div class="det-body"><div class="det-grid-wrap" id="det-vg-body"></div><div class="det-sub" id="det-vg-sub"></div></div></div>
+    <!-- INDICADORES DE PESSOAS (27/11/2026): o Turnover; o Absenteísmo entra ao lado. O card é montado por
+         assets/turnover/turnover.js com o Relatório de Demissão do SAR2G, importado em RH › Desligamentos. -->
+    <div class="vg-sec vg-pessoas">
+      <div class="vg-sec-lbl vg-s-pes"><span class="i">👥</span>Indicadores de pessoas</div>
+      <div class="oc-row oc-row-dest">
+        <div class="oc to-card" id="vgTurn" role="button" tabindex="0" onclick="toDetalhe()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toDetalhe();}"><div class="to-vazio">Carregando o turnover…</div></div>
+      </div>
+    </div>
     <!-- OPERACIONAL: o dia a dia da operação. Faltas Contrato/Reserva/
          Departamento saíram em 17/08 e voltaram em 31/08 a pedido do João.
          Com a Meta de Hora Extra (26/08), são 12 cards — três fileiras de
@@ -1726,16 +1734,19 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   </div>
   <div class="page" id="pg-rhdesl">
     <div class="sec-hdr"><span class="sec-hdr-ic">🚪</span><div><div class="sec-hdr-t">RH — Desligamentos</div><div class="sec-hdr-sub">Pedidos de demissão, demissões e motivos de saída</div></div></div>
+    <div id="to-rh-box"></div>
     <div class="sec-kpis" style="grid-template-columns:repeat(4,1fr)">
       <div class="sk sk-re"><div class="sk-top"><span class="sk-ic">🚪</span></div><div class="sk-lbl">Desligamentos no Mês</div><div class="sk-v" id="rd-mes">—</div><div class="sk-sub" id="rd-mess">—</div></div>
-      <div class="sk sk-or"><div class="sk-top"><span class="sk-ic">✋</span></div><div class="sk-lbl">Pedidos de Demissão</div><div class="sk-v" id="rd-pedidos">—</div><div class="sk-sub" id="rd-pedidoss">—</div></div>
-      <div class="sk sk-bl"><div class="sk-top"><span class="sk-ic">📤</span></div><div class="sk-lbl">Demitidos</div><div class="sk-v" id="rd-demit">—</div><div class="sk-sub">decisão da empresa</div></div>
-      <div class="sk sk-te"><div class="sk-top"><span class="sk-ic">📊</span></div><div class="sk-lbl">Turnover do Mês</div><div class="sk-v" id="rd-turn">—</div><div class="sk-sub">desligados ÷ quadro ativo</div></div>
+      <div class="sk sk-or"><div class="sk-top"><span class="sk-ic">✋</span></div><div class="sk-lbl">Pediram para Sair</div><div class="sk-v" id="rd-pedidos">—</div><div class="sk-sub" id="rd-pedidoss">—</div></div>
+      <div class="sk sk-bl"><div class="sk-top"><span class="sk-ic">📤</span></div><div class="sk-lbl">Empresa Desligou</div><div class="sk-v" id="rd-demit">—</div><div class="sk-sub">dispensa, justa causa e fim antecipado</div></div>
+      <div class="sk sk-te"><div class="sk-top"><span class="sk-ic">📊</span></div><div class="sk-lbl">Turnover do Mês</div><div class="sk-v" id="rd-turn">—</div><div class="sk-sub">(admissões + desligamentos) ÷ 2 ÷ quadro médio</div></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px">
-      <div style="background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:18px 22px"><div style="font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Motivos de Saída</div><div id="rd-motivos" style="font-size:.78rem;color:#334155">—</div></div>
-      <div style="background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:18px 22px"><div style="font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Desligamentos por Cargo</div><div id="rd-cargos" style="font-size:.78rem;color:#334155">—</div></div>
+      <div style="background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:18px 22px"><div style="font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Motivos de Saída <span id="rd-motivos-per" class="to-mudo"></span></div><div id="rd-motivos" style="font-size:.78rem;color:#334155">—</div></div>
+      <div style="background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:18px 22px"><div style="font-size:.78rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Desligamentos por Cargo <span id="rd-cargos-per" class="to-mudo"></span></div><div id="rd-cargos" style="font-size:.78rem;color:#334155">—</div></div>
     </div>
+    <div class="ts" style="margin-bottom:18px"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Demissões do SAR2G</span></div><div class="tc2"><input class="sb2" type="text" placeholder="Buscar por nome, RE, cargo, supervisor, motivo..." id="s-to-rh" oninput="toRhTabela()"></div></div><div id="to-rh-tbl" style="overflow-x:auto"></div></div>
+    <div class="to-manual">✍️ <b>Lançamento à mão</b> — serve para registrar o motivo em detalhe e o aviso prévio. Desde 27/11/2026 ele <b>não entra nas contas</b>: os números desta guia, da Visão Geral e do Painel RH vêm do relatório do SAR2G, acima.</div>
     <div style="background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:20px 22px;margin-bottom:18px">
       <div style="font-size:.82rem;font-weight:800;color:#0d1f35;margin-bottom:14px" id="rd-form-title">➕ Novo Desligamento</div>
       <form onsubmit="return rhDesSalvar(event)" id="rdForm">
@@ -1768,7 +1779,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
         </div>
       </form>
     </div>
-    <div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Desligamentos Registrados</span></div><div class="tc2"><input class="sb2" type="text" placeholder="Buscar por nome, cargo, motivo..." id="s-rhdesl" oninput="rhDesRenderTbl()"></div></div><div id="rd-tbl" style="overflow-x:auto"></div></div>
+    <div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Lançamentos do RH (à mão)</span></div><div class="tc2"><input class="sb2" type="text" placeholder="Buscar por nome, cargo, motivo..." id="s-rhdesl" oninput="rhDesRenderTbl()"></div></div><div id="rd-tbl" style="overflow-x:auto"></div></div>
   </div>
   <div class="page" id="pg-rhres">
     <div class="sec-hdr"><span class="sec-hdr-ic">🔄</span><div><div class="sec-hdr-t">RH — Reservas → Efetivação</div><div class="sec-hdr-sub">Oportunidades oferecidas aos reservas: quem aceitou, quem recusou e quem virou efetivo</div></div></div>
@@ -1861,7 +1872,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="sec-kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">
         <div class="sk sk-re clickable" onclick="rhDashDet('vagas')"><div class="sk-top"><span class="sk-ic">🔴</span></div><div class="sk-lbl">Vagas em Aberto</div><div class="sk-v" id="rd-k-vagas">—</div><div class="sk-sub" id="rd-k-vagass">—</div></div>
         <div class="sk sk-or clickable" onclick="rhDashDet('desl')"><div class="sk-top"><span class="sk-ic">🚪</span></div><div class="sk-lbl">Desligamentos</div><div class="sk-v" id="rd-k-desl">—</div><div class="sk-sub" id="rd-k-desls">—</div></div>
-        <div class="sk sk-te clickable" onclick="rhDashDet('turn')"><div class="sk-top"><span class="sk-ic">📊</span></div><div class="sk-lbl">Turnover</div><div class="sk-v" id="rd-k-turn">—</div><div class="sk-sub">desligados ÷ quadro ativo</div></div>
+        <div class="sk sk-te clickable" onclick="rhDashDet('turn')"><div class="sk-top"><span class="sk-ic">📊</span></div><div class="sk-lbl">Turnover</div><div class="sk-v" id="rd-k-turn">—</div><div class="sk-sub" id="rd-k-turns">—</div></div>
         <div class="sk sk-gr clickable" onclick="rhDashDet('contr')"><div class="sk-top"><span class="sk-ic">✅</span></div><div class="sk-lbl">Contratações</div><div class="sk-v" id="rd-k-contr">—</div><div class="sk-sub" id="rd-k-contrs">—</div></div>
       </div>
       <div class="sec-kpis" style="grid-template-columns:repeat(4,1fr)">
@@ -5286,6 +5297,7 @@ function updOC(){
   vgCardAcompanhamento();
   vgCardDisciplina();
   vgCardsMes();
+  if(typeof toCardRender==="function")toCardRender(); // Turnover e Desligamentos pelo SAR2G (assets/turnover)
 }
 
 /* ═════════ CARDS DA VISÃO GERAL — semáforo, comparativo e cards novos ═════════
@@ -6042,14 +6054,10 @@ function vgCardsMes(){
   };
   const m=x.mes||"";
   set("ocEntrev", x.entrevistas!=null?x.entrevistas:"—", "no mês "+m);
-  set("ocDesl",   x.desligamentos!=null?x.desligamentos:"—", "no mês "+m);
-  set("ocTurn",   x.turnover!=null?(String(x.turnover).replace(".",",")+"%"):"—",
-      x.desligamentos+" de "+x.efetivo+" · mês "+m);
+  // Desligamentos e Turnover NÃO saem daqui desde 27/11/2026: o vg_extras conta os lançamentos à mão
+  // (rh_desligamentos). Os dois vêm do Relatório de Demissão do SAR2G (assets/turnover/turnover.js).
   set("ocProp",   x.propostas!=null?x.propostas:"—", "no mês "+m);
   set("ocVisCom", x.visitas!=null?x.visitas:"—", "no mês "+m);
-  // turnover alto no mês acende o card
-  const t=document.getElementById("ocTurn");
-  if(t)t.classList.toggle("oc-t-warn", (x.turnover||0) >= 3);
 }
 function vgCardVagas(){
   const v=document.getElementById("ocVagasV");if(!v)return;
@@ -9151,6 +9159,7 @@ function rhEntExcluir(id){
 let RH_DES=[];
 const RD_TIPO_COLORS={"PEDIDO DE DEMISSÃO":"#f97316","DEMITIDO":"#dc2626","ABANDONO":"#6b7280","TÉRMINO DE CONTRATO":"#0369a1"};
 function rhDesLoad(){
+  if(typeof toCarregar==="function")toCarregar(); // o relatório do SAR2G (de 5 em 5 minutos, no máximo)
   const dt=document.getElementById("rdf-data");
   if(dt&&!dt.value)dt.value=ymd(new Date());
   const dlF=document.getElementById("dl-rh-func");
@@ -9181,28 +9190,9 @@ function rhDesAutoFill(){
   set("rdf-re",emp.RE);set("rdf-cargo",emp.CARGO);set("rdf-area",emp.AREA);rhPostoSet("rdf-posto",emp.LOCAL);
 }
 function rhDesRender(){
-  const v=rhDesF();
-  const mesAtual=ymd(new Date()).slice(0,7);
-  const noMes=v.filter(x=>String(x.data_desligamento||"").slice(0,7)===mesAtual);
-  const pedidos=v.filter(x=>x.tipo==="PEDIDO DE DEMISSÃO").length;
-  const demit=v.filter(x=>x.tipo==="DEMITIDO").length;
-  document.getElementById("rd-mes").textContent=noMes.length;
-  document.getElementById("rd-mess").innerHTML=`<b>${v.length}</b> no total registrado`;
-  document.getElementById("rd-pedidos").textContent=pedidos;
-  document.getElementById("rd-pedidoss").innerHTML=v.length?`<b>${(pedidos/v.length*100).toFixed(0)}%</b> dos desligamentos`:"—";
-  document.getElementById("rd-demit").textContent=demit;
-  const ativosN=(typeof DASHBOARD_DATA!=="undefined"&&DASHBOARD_DATA&&DASHBOARD_DATA.ativos)?new Set(DASHBOARD_DATA.ativos.map(r=>String(r.NOME||"").trim().toUpperCase())).size:0;
-  document.getElementById("rd-turn").textContent=ativosN?((noMes.length/ativosN*100).toFixed(1)+"%"):"—";
-  const mot={};
-  v.forEach(x=>{if(x.motivo)mot[x.motivo]=(mot[x.motivo]||0)+1;});
-  const motArr=Object.entries(mot).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  const motMax=motArr.length?motArr[0][1]:1;
-  document.getElementById("rd-motivos").innerHTML=motArr.length?motArr.map(([k,n])=>`<div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>${k}</span><b>${n}</b></div><div style="background:#fecaca;height:6px;border-radius:3px;width:${(n/motMax*100).toFixed(0)}%;margin-bottom:9px"></div>`).join(""):'<span style="color:#94a3b8">Nenhum motivo registrado ainda.</span>';
-  const cg={};
-  v.forEach(x=>{const c=x.cargo||"—";cg[c]=(cg[c]||0)+1;});
-  const cgArr=Object.entries(cg).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  const cgMax=cgArr.length?cgArr[0][1]:1;
-  document.getElementById("rd-cargos").innerHTML=cgArr.length?cgArr.map(([k,n])=>`<div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>${k}</span><b>${n}</b></div><div style="background:#fed7aa;height:6px;border-radius:3px;width:${(n/cgMax*100).toFixed(0)}%;margin-bottom:9px"></div>`).join(""):'<span style="color:#94a3b8">Nenhum desligamento registrado ainda.</span>';
+  // Números, motivos e cargos desta guia vêm do Relatório de Demissão do SAR2G desde 27/11/2026
+  // (assets/turnover/turnover.js). Os lançamentos à mão continuam só na tabela de baixo.
+  if(typeof toRhDesl==="function")toRhDesl();
   rhDesRenderTbl();
 }
 function rhDesTempoCasa(x){
@@ -9670,8 +9660,11 @@ function rhDashLoad(silencioso){
     document.getElementById("rdash-body").style.display="none";
   }
   const get=t=>fetch("/api/rh?t="+t).then(r=>r.json()).then(j=>(j&&j.rows)||[]).catch(()=>[]);
-  Promise.all([get("vagas"),get("entrevistas"),get("desligamentos"),get("reservas"),get("treinamentos")]).then(a=>{
-    RDASH={vagas:a[0],entrev:a[1],desl:a[2],res:a[3],trein:a[4],loaded:true};
+  // Desligamentos: o Relatório de Demissão do SAR2G (assets/turnover), não mais os lançamentos à mão.
+  const _sar2g=typeof toCarregar==="function"?toCarregar():Promise.resolve();
+  Promise.all([get("vagas"),get("entrevistas"),_sar2g,get("reservas"),get("treinamentos")]).then(a=>{
+    const _desl=typeof toComoLancamentos==="function"?toComoLancamentos():null; // null: a lista do SAR2G não veio
+    RDASH={vagas:a[0],entrev:a[1],desl:_desl||[],deslFalhou:_desl===null,res:a[3],trein:a[4],loaded:true};
     document.getElementById("rdash-loading").style.display="none";
     document.getElementById("rdash-body").style.display="";
     rhDashRender();
@@ -9819,9 +9812,14 @@ function rhDashRender(){
   document.getElementById("rd-k-vagas").textContent=vagasAb;
   document.getElementById("rd-k-vagass").innerHTML=`<b style="color:#1e40af">Contrato: ${vagasAbCont}</b> · <b style="color:#92400e">Reserva: ${vagasAbRes}</b>${vagasAtras?` · <b style="color:#dc2626">⚠️${vagasAtras}</b>`:""}`;
   const pedidos=desl.filter(x=>x.tipo==="PEDIDO DE DEMISSÃO").length;
-  document.getElementById("rd-k-desl").textContent=desl.length;
-  document.getElementById("rd-k-desls").innerHTML=`<b>${pedidos}</b> pediram demissão`;
-  document.getElementById("rd-k-turn").textContent=ativosN?((desl.length/ativosN*100).toFixed(1)+"%"):"—";
+  document.getElementById("rd-k-desl").textContent=RDASH.deslFalhou?"—":desl.length;
+  document.getElementById("rd-k-desls").innerHTML=`<b>${pedidos}</b> pediram para sair · SAR2G`;
+  // Turnover do período e da área do topo, pela mesma conta do card da Visão Geral (assets/turnover).
+  const _tp=typeof toTurnoverPeriodo==="function"?toTurnoverPeriodo(ST.sd,ST.ed,ST.area):null;
+  document.getElementById("rd-k-turn").textContent=_tp&&_tp.turnover!=null?(_tp.turnover.toFixed(1).replace(".",",")+"%"):"—";
+  const _tps=document.getElementById("rd-k-turns");
+  // período de mais de um mês: o número é o acumulado; o "≈ x%/mês" compara com o card da Visão Geral
+  if(_tps)_tps.textContent=!_tp?"aguardando o SAR2G":(_tp.turnover==null?"sem demissões do SAR2G no período":(_tp.mensal!=null?"acumulado · ≈ "+_tp.mensal.toFixed(1).replace(".",",")+"%/mês":"(adm. + deslig.) ÷ 2 ÷ quadro médio")+(_tp.cortado?" · SAR2G até "+String(_tp.ate).slice(8,10)+"/"+String(_tp.ate).slice(5,7):"")+(_tp.estimado?" · estimado":""));
   const contr=entrev.filter(x=>x.situacao==="CONTRATADO").length;
   document.getElementById("rd-k-contr").textContent=contr;
   document.getElementById("rd-k-contrs").innerHTML=desl.length?`saldo <b>${contr-desl.length>=0?"+":""}${contr-desl.length}</b> vs saídas`:"—";
@@ -19036,8 +19034,8 @@ function rhDashDet(kind){
   const f=rhFmt;
   let title="",headers=[],rows=[];
   if(kind==="vagas"){title="🔴 Vagas em Aberto";headers=["Nº","Cargo","Posto","Área","Status","Dias"];rows=C.vagasAb.map(v=>[v.numero_vaga,v.cargo,v.posto,v.area,v.status,rhDias(v)]);}
-  else if(kind==="desl"||kind==="turn"||kind==="motsaida"){title="🚪 Desligamentos";headers=["Data","Funcionário","Cargo","Área","Tipo","Motivo"];rows=C.desl.map(x=>[f(x.data_desligamento),x.funcionario,x.cargo,x.area,x.tipo,x.motivo]);}
-  else if(kind==="cargo"){title="🚪 Desligamentos por Cargo";headers=["Data","Funcionário","Cargo","Área","Tipo","Motivo"];rows=C.desl.slice().sort((a,b)=>String(a.cargo||"").localeCompare(String(b.cargo||""))).map(x=>[f(x.data_desligamento),x.funcionario,x.cargo,x.area,x.tipo,x.motivo]);}
+  else if(kind==="desl"||kind==="turn"||kind==="motsaida"){title="🚪 Desligamentos (SAR2G)";headers=["Data","Funcionário","Cargo","Área","Tipo","Motivo"];rows=C.desl.map(x=>[f(x.data_desligamento),x.funcionario,x.cargo,x.area,x.tipo,x.motivo]);}
+  else if(kind==="cargo"){title="🚪 Desligamentos por Cargo (SAR2G)";headers=["Data","Funcionário","Cargo","Área","Tipo","Motivo"];rows=C.desl.slice().sort((a,b)=>String(a.cargo||"").localeCompare(String(b.cargo||""))).map(x=>[f(x.data_desligamento),x.funcionario,x.cargo,x.area,x.tipo,x.motivo]);}
   else if(kind==="contr"){title="✅ Contratações";headers=["Data","Candidato","Cargo","Vaga","Telefone"];rows=C.entrev.filter(x=>x.situacao==="CONTRATADO").map(x=>[f(x.data_entrevista),x.candidato,x.cargo,x.vaga_numero,x.telefone]);}
   else if(kind==="entr"){title="🗣️ Entrevistas";headers=["Data","Candidato","Cargo","Vaga","Etapa","Situação"];rows=C.entrev.map(x=>[f(x.data_entrevista),x.candidato,x.cargo,x.vaga_numero,x.etapa,x.situacao]);}
   else if(kind==="taxa"){title="🎯 Entrevistas Finalizadas";headers=["Data","Candidato","Cargo","Situação","Motivo"];rows=C.entrev.filter(x=>x.situacao!=="EM PROCESSO").map(x=>[f(x.data_entrevista),x.candidato,x.cargo,x.situacao,x.motivo_reprovacao]);}
@@ -19415,5 +19413,7 @@ document.addEventListener("DOMContentLoaded",init);
 <link rel="stylesheet" href="/assets/votacao/votacao.css"><script src="/assets/votacao/votacao.js"></script>
 <link rel="stylesheet" href="/assets/medida/assinatura.css"><script src="/assets/vendor/qrcode-generator.js"></script><script src="/assets/medida/assinatura.js"></script>
 <link rel="stylesheet" href="/assets/cartao/painel.css"><script src="/assets/cartao/cartoes.js"></script><script src="/assets/cartao/painel.js"></script>
+<!-- Turnover e desligamentos pelo Relatório de Demissão do SAR2G (27/11/2026) -->
+<link rel="stylesheet" href="/assets/turnover/turnover.css"><script src="/assets/turnover/turnover.js"></script>
 </body>
 </html>

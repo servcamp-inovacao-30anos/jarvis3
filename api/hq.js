@@ -103,8 +103,10 @@ module.exports = async function handler(req, res) {
         // de conversa sem precisar abrir a guia Ligações.
         fetch(`${SUPABASE_URL}/rest/v1/lig_contatos?select=id,colaborador,data_contato,criado_em,duracao_min&limit=5000`, { headers }),
         // série do quadro de pessoal: 1 linha por dia, ~365/ano — leve o bastante
-        // para vir junto em vez de virar uma consulta própria
-        fetch(`${SUPABASE_URL}/rest/v1/hist_efetivo?select=dia,ativos&order=dia.asc&limit=400`, { headers }),
+        // para vir junto em vez de virar uma consulta própria. Os 400 dias MAIS RECENTES (desc, e a
+        // lista é desvirada abaixo): em ordem crescente com limite, a série congelaria no 400º dia, e
+        // é dela que sai o quadro médio do Turnover (assets/turnover).
+        fetch(`${SUPABASE_URL}/rest/v1/hist_efetivo?select=dia,ativos&order=dia.desc&limit=400`, { headers }),
         // Saúde do Cliente: ~128 linhas já calculadas no banco. Vem de carona
         // aqui porque depende de 81 dias de histórico, e o navegador só tem a
         // planilha atual (~20 dias) — não daria para calcular no front.
@@ -140,7 +142,7 @@ module.exports = async function handler(req, res) {
         if (Array.isArray(f)) f.forEach(x => { ligCodigos[String(x.re).replace(/^0+(?=\d)/, "") + "|" + prim(x.nome) + "|" + String(x.data).slice(0, 10)] = x.codigo; });
       }
       let histEfetivo = [];
-      if (hr.ok) { const h = await hr.json().catch(() => []); if (Array.isArray(h)) histEfetivo = h; }
+      if (hr.ok) { const h = await hr.json().catch(() => []); if (Array.isArray(h)) histEfetivo = h.reverse(); } // do mais antigo para o mais novo
       let saudeClientes = [];
       if (sc.ok) { const c = await sc.json().catch(() => []); if (Array.isArray(c)) saudeClientes = c; }
       let extras = null;
