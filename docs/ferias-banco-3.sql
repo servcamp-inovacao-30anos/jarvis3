@@ -119,7 +119,8 @@ begin
     raise exception 'tabela fora da carga: %', p_tabela;
   end if;
   execute format('alter table public.%I disable trigger user', p_tabela);
-  if p_limpar then execute format('delete from public.%I', p_tabela); end if;
+  -- 'where true': o PostgREST do Supabase recusa delete sem where
+  if p_limpar then execute format('delete from public.%I where true', p_tabela); end if;
   if jsonb_array_length(p_linhas) > 0 then
     execute format('insert into public.%I overriding system value select * from jsonb_populate_recordset(null::public.%I, $1)', p_tabela, p_tabela) using p_linhas;
     get diagnostics n = row_count;
