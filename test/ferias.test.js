@@ -241,6 +241,26 @@ test("docs/ferias-banco-2.sql: fila de demissões que a tela já usava, confirma
   assert.match(PAGINA, /sb\.rpc\('confirmar_demissao', \{ p_codigo: x\.codigo, p_quem: EU\.nome \}\)/, "assinatura que a tela chama");
 });
 
+const SQL3 = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-3.sql"), "utf8");
+const SQL4 = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-4.sql"), "utf8");
+test("docs/ferias-banco-3.sql: o que o zip deixou de fora (Sar2G e fila de demissões do projeto antigo), com cópia de segurança", () => {
+  assert.match(SQL3, /^begin;$/m); assert.match(SQL3, /^commit;$/m);
+  assert.match(SQL3, /create table public\.sar2g_ferias_trab \(\s*codigo integer primary key,\s*nome text not null,\s*inicio date not null,\s*fim date not null,/);
+  assert.match(SQL3, /create function public\.sar2g_pendentes\(\)\s*returns table\(codigo integer, nome text, inicio date, fim date, data_saida date, modo text, periodo_id bigint\)/);
+  assert.match(SQL3, /where p\.data_saida between s\.inicio - 31 and s\.fim\s*and coalesce\(p\.modo, ''\) <> 'trabalhadas'/, "a regra do projeto antigo, sem mudança");
+  assert.match(SQL3, /grant execute on function public\.sar2g_pendentes\(\) to fe_app, service_role;/);
+  assert.match(SQL3, /detectado_em date not null default current_date,\s*arquivo text not null default/, "colunas do projeto antigo");
+  assert.match(SQL3, /check \(status in \('pendente', 'confirmada'\)\)/);
+  for (const t of ["funcionarios", "periodos", "afastamentos", "historico", "lixeira_29_09", "aso", "fechamento_prazos", "usuarios"])
+    assert.ok(SQL3.includes(`create table public.fe_bkp_20261202_${t} as select * from public.${t};`), "cópia de " + t);
+  assert.ok(!/ to authenticated/i.test(SQL3.replace(/from anon, authenticated/g, "")), "nada para authenticated");
+  assert.match(SQL3, /raise exception 'A parte 3 já foi rodada/);
+  const lista = SQL3.split("create function public.fe_substituir")[1].match(/p_tabela not in \(([^)]*)\)/)[1];
+  assert.ok(!lista.includes("'usuarios'") && lista.includes("'sar2g_ferias_trab'") && lista.includes("'demissoes_pendentes'"), "usuarios fica fora da carga (guarda a ligação com o Jarvis)");
+  assert.match(SQL4, /drop function public\.fe_substituir\(text, jsonb, boolean\);/);
+  assert.match(SQL4, /raise exception 'O carregador já foi apagado/);
+});
+
 // ── ligação com o index.html ─────────────────────────────────────────────
 const HTML = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
 test("index.html: guia em Gestão para todos, página com a plataforma, carrega só ao abrir", () => {

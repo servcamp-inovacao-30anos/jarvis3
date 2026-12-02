@@ -28,10 +28,24 @@ regras e o mesmo desenho. Origem: pacote de migração de 24/11/2026 (`programac
   (pela comparação da `regra-ausente-no-relatorio-de-ativos`); só sai da programação quando a dona confirma,
   pelo mesmo `demitir()` de sempre. Também apaga a `fe_carga`.
 
+## Alinhamento com o projeto antigo (02/12/2026)
+
+O zip foi exportado em 24/11 e a Joyce seguiu trabalhando no projeto antigo até 27/11. Comparado o catálogo inteiro
+do projeto antigo com o do Jarvis: só faltavam 2 tabelas, 3 funções e 2 políticas; o resto era idêntico.
+
+- `docs/ferias-banco-3.sql` — cria `sar2g_ferias_trab` e `sar2g_pendentes()` (o aviso "Férias trabalhadas no Sar2G
+  não lançadas na programação", regra copiada do projeto antigo), refaz `demissoes_pendentes` com as colunas do
+  antigo, guarda cópias `fe_bkp_20261202_*` do que havia no Jarvis e cria o carregador temporário `fe_substituir`.
+- Carga dos dados atuais do antigo (funcionários, períodos, afastamentos, histórico, lixeira de demitidos, ASO,
+  fila de demissões, lista do Sar2G e demais tabelas), pela API com `SUPABASE_SERVICE_ROLE_KEY`. `usuarios` não é
+  trocado (guarda a ligação com o login do Jarvis).
+- `docs/ferias-banco-4.sql` — apaga o carregador. As cópias podem ser apagadas depois que a Joyce conferir.
+- A página hospedada na Netlify é mais antiga que a do pacote (não tem o aviso do Sar2G nem a confirmação de
+  demissões): a `ferias.html` do Jarvis, vinda do pacote de 23/11, é a versão completa.
+- Combinar com a Joyce: daqui em diante só se edita pelo Jarvis; o projeto antigo fica só para consulta.
+
 ## O que a plataforma antiga já tinha pela metade (continua igual)
 
-- Aviso "Férias trabalhadas no Sar2G não lançadas": a tela chama `sar2g_pendentes()`, que nunca existiu — ela
-  precisa dos lançamentos do Sar2G, que não estão no banco. A seção fica escondida, como antes.
 - Dentro do Jarvis a página não consulta o Histórico (atualização sozinha) enquanto a guia está fechada.
 
 ## Quem vê e quem edita
