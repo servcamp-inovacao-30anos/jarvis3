@@ -818,13 +818,6 @@ aside.sb#sidebar #sbPerfilCargo{overflow:hidden;text-overflow:ellipsis}
 aside.sb#sidebar #sbPerfilCargo:not(:empty)::after{content:" ·"}
 aside.sb#sidebar .sb-perfil-on{display:flex;align-items:center;gap:5px;flex:none;font-size:inherit;font-weight:400;color:inherit}
 aside.sb#sidebar .sb-perfil-on::before{width:6px;height:6px;background:#34d399;animation:none}
-aside.sb#sidebar .sb-of{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;row-gap:2px;margin-top:10px;padding:0;border:0;background:none;font-size:.72rem;color:#c9d6ec;white-space:nowrap}
-aside.sb#sidebar .sb-of[hidden]{display:none}
-aside.sb#sidebar .sb-of-n{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#c9d6ec}
-aside.sb#sidebar .sb-of-n b{font-size:.8rem;font-weight:700;color:#fff}
-aside.sb#sidebar .sb-of-s{margin-left:auto;font-size:.64rem;color:#6f84a8}
-aside.sb#sidebar .sb-of.ok .sb-of-s{color:#34d399;font-weight:600}
-aside.sb#sidebar .sb-of:not(.on) .fogo{filter:grayscale(1);opacity:.55}
 /* foguinho da sequência: --int (0 a 1) sobe por igual até o 7º dia; o corpo pulsa só para cima, línguas de fogo se soltam e o miolo cintila */
 .fogo{--int:.5;position:relative;flex:none;display:inline-grid;place-items:center;width:16px;height:16px}
 aside.sb#sidebar .fogo svg{width:16px;height:16px;overflow:visible;stroke:none;transform-origin:50% 92%;transform:scale(calc(.85 + var(--int)*.4));filter:drop-shadow(0 0 calc(.5px + var(--int)*5px) rgba(251,146,60,calc(.15 + var(--int)*.65)))}
@@ -859,7 +852,6 @@ aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
   /* aviso de medidas com a barra recolhida: ponto âmbar no ícone de Gestão */
   .sb-mini:has(#md-lembra) .sb-dk[data-cat="gestao"]::after{content:"";position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 2px #060c1d}
   aside.sb#sidebar.sb-mini .md-lembra span{display:block}
-  aside.sb#sidebar.sb-mini .sb-of:not([hidden]){display:flex}
 }
 @media(max-width:768px){
   aside.sb#sidebar{position:fixed;left:-260px;top:0;width:236px;min-width:236px;height:100vh;height:100dvh;z-index:1001;transition:left .25s ease}
@@ -1045,7 +1037,6 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="sb-perfil" id="sbPerfil" style="display:none">
         <div class="sb-perfil-n" id="sbPerfilNome">—</div>
         <div class="sb-perfil-c"><span id="sbPerfilCargo"></span><span class="sb-perfil-on">online</span></div>
-        <div id="sbOfensiva" class="sb-of" hidden></div>
       </div>
       <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit" title="Desenvolvido por Convert Vision"><b>Convert Vision</b></span></div>
     </div>
@@ -2038,7 +2029,6 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   </div>
   <div class="page" id="pg-sede">
     <div class="sec-hdr"><span class="sec-hdr-ic">🏢</span><div><div class="sec-hdr-t">Base Virtual — Grupo ServCamp</div><div class="sec-hdr-sub">Cada sala é um módulo do Painel ServCamp: seu personagem anda até onde você está trabalhando</div></div></div>
-    <div id="of-ranking" hidden></div>
     <div id="hq-content"><div style="padding:40px;text-align:center;color:#94a3b8;font-size:.85rem">Abrindo a base…</div></div>
     <style>
     #chk-panel{position:fixed;top:60px;right:0;bottom:0;width:340px;max-width:88vw;background:#fff;border-left:1px solid #e5e9f0;box-shadow:-10px 0 30px rgba(13,31,53,.12);z-index:60;transform:translateX(102%);transition:transform .25s ease;overflow-y:auto;padding:14px 16px 30px}
@@ -4241,11 +4231,9 @@ function showWelcome(){
     '<div style="color:#9ec5f5;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Bem-vindo(a) ao Dashboard ServCamp</div>'+
     '<div style="color:#fff;font-size:1.5rem;font-weight:900;margin-bottom:8px">'+nome+'</div>'+
     '<div style="display:inline-block;background:rgba(255,255,255,.15);color:#fff;font-size:.85rem;font-weight:700;padding:6px 18px;border-radius:20px;letter-spacing:.5px">'+cargo+'</div>'+
-    '<div id="welOfensiva"></div>'+
     '</div>'+
     '<style>@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}</style>';
   document.body.appendChild(div);
-  if(typeof ofBoasVindas==="function")ofBoasVindas(); // ofensiva: dias seguidos na tela de boas-vindas
   setTimeout(function(){
     div.style.transition="opacity .4s ease";
     div.style.opacity="0";
@@ -4840,7 +4828,6 @@ function sbPerfilRender(){
   document.getElementById("sbPerfilNome").textContent=sauda+", "+nome.split(" ")[0];
   document.getElementById("sbPerfilCargo").textContent=sessionStorage.getItem("userCargo")||"";
   box.style.display="";
-  if(typeof ofIniciar==="function")ofIniciar(); // ofensiva: contador do cartão e ranking da primeira tela
   if(typeof votIniciar==="function"&&!pgInativa("votacao"))votIniciar(); // votação do nome e da logo: janela de aviso para quem ainda não votou
 }
 /* favoritos ⭐ com persistência */
@@ -5056,7 +5043,10 @@ function fsPermitido(){return sessionStorage.getItem("userAdmin")==="1"||session
    • votacao, cartao — o cartão público /cartao/gabi continua no ar para o QR Code.
    • sede (Base Virtual) e prj (Projetos) — ficavam na categoria "🚀 Inovação" do menu (data-cat inov),
      logo antes de "⚙️ Sistema"; o git guarda os dois itens. Dentro da Base Virtual também ficam o
-     Checklist Diário (chkLoad, api/checklist.js) e o ranking da Ofensiva (#of-ranking): voltam com ela.
+     Checklist Diário (chkLoad, api/checklist.js).
+   • Ofensiva (dias seguidos de uso) — retirada em 07/12/2026: saíram o contador do cartão do usuário, a
+     linha da tela de boas-vindas e o ranking. O módulo (assets/ofensiva, api/_ofensiva.js) e as tabelas
+     continuam; para voltar, devolva o <script> de assets/ofensiva e os ganchos ofIniciar/ofRegistrar/ofBoasVindas.
    • saude (Saúde do Cliente) — 27/11; ficava no menu "📊 Gestão", só para admin, logo antes de Celulares
      (data-perm admin). A nota de cada cliente continua vindo no batimento (/api/hq) e no mapa do modo TV. */
 var PG_INATIVAS=["votacao","cartao","sede","prj","saude"];
@@ -5070,7 +5060,6 @@ function navTo(p,btn){
   if(p==="fmrel"&&!fmPermitido()){p="visao";btn=null;}
   {const _g=_guiasDoUsuario();if(p!=="visao"&&p!=="config"&&_g[p]===false){p="visao";btn=null;}}
   ST.pg=p;
-  if(typeof ofRegistrar==="function")ofRegistrar(p); // ofensiva: só conta clique/tecla de verdade, nunca temporizador (TV)
   document.querySelectorAll(".ni").forEach(n=>n.classList.remove("active"));
   document.querySelectorAll('.ni[data-pg="'+(p==="fmrel"?"faltasmed":p)+'"]').forEach(function(n){
     n.classList.add("active");
@@ -5114,7 +5103,6 @@ function navTo(p,btn){
   else if(p==="bdvrel"){brLoad();}
   else if(p==="fmrel"){frLoad();}
   else{updVGCharts();}
-  if(p==="sede"&&typeof ofRankingCarregar==="function")ofRankingCarregar(); // ranking da ofensiva só aparece na Base Virtual
   if(p!=="sede"&&typeof HQ_TIMER!=="undefined"&&HQ_TIMER){clearInterval(HQ_TIMER);HQ_TIMER=null;}
   if(typeof hqBeat==="function")hqBeat(); // presença: avisa em qual sala estou
 }
@@ -19325,7 +19313,6 @@ document.addEventListener("DOMContentLoaded",init);
 <link rel="stylesheet" href="/assets/comunicado/comunicado.css"><script src="/assets/comunicado/comunicado.js"></script>
 <link rel="stylesheet" href="/assets/celulares/celulares.css"><script src="/assets/celulares/celulares.js"></script>
 <link rel="stylesheet" href="/assets/ligacoes/ligacoes.css"><script src="/assets/ligacoes/ligacoes.js"></script>
-<link rel="stylesheet" href="/assets/ofensiva/ofensiva.css"><script src="/assets/ofensiva/ofensiva.js"></script>
 <link rel="stylesheet" href="/assets/agenda/agenda.css"><script src="/assets/agenda/agenda.js"></script><script src="/assets/sessao/guias.js"></script>
 <link rel="stylesheet" href="/assets/votacao/votacao.css"><script src="/assets/votacao/votacao.js"></script>
 <link rel="stylesheet" href="/assets/medida/assinatura.css"><script src="/assets/vendor/qrcode-generator.js"></script><script src="/assets/medida/assinatura.js"></script>
