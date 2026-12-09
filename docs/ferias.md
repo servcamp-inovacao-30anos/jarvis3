@@ -48,6 +48,16 @@ do projeto antigo com o do Jarvis: só faltavam 2 tabelas, 3 funções e 2 polí
 
 - Dentro do Jarvis a página não consulta o Histórico (atualização sozinha) enquanto a guia está fechada.
 
+## Onde ficaram RH e Financeiro (dezembro/2026)
+
+A barra lateral da Programação de Férias não tem mais as abas **RH** e **Financeiro**. As duas telas continuam no
+`ferias.html` e são abertas sozinhas por dentro do Jarvis (`ferias.html?so=rh` e `ferias.html?so=fin`: sem barra lateral,
+sem os avisos da Programação):
+
+- **RH** → menu RH › Aniversariantes (cartão modelo, aniversariantes, colaboradores). Mesma permissão `rh` dos outros itens do RH.
+- **Financeiro** → menu Diretoria › Financeiro. Só aparece para a Joyce (`navOk.finferias`, no `index.html`); outra pessoa
+  entra ligando a guia `finferias` na Configuração. Dentro da tela, `EU.financeiro` e o RLS do banco conferem de novo.
+
 ## Quem vê e quem edita
 
 Todos do Jarvis veem. Editam só Joyce (Master, dona dos logins), Jussilene e Marcelo (Administrador).

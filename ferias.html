@@ -573,6 +573,10 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 /* Modo "só RH": a tela de RH aberta sozinha dentro do menu RH do Jarvis (ferias.html?so=rh). Sem barra lateral nem cabeçalho da Programação. */
 html.so-rh .lateral,html.so-rh header,html.so-rh .wrap > .nav{display:none!important}
 html.so-rh .app-grid{display:block}
+/* Modo "só Financeiro" (ferias.html?so=fin), aberto pelo menu Diretoria do Jarvis: sem barra lateral; o cabeçalho fica (título, Atualizado em e cartão são do Financeiro) mas o título deixa de levar à Programação. */
+html.so-fin .lateral{display:none!important}
+html.so-fin .app-grid{display:block}
+html.so-fin #btn-volta{pointer-events:none;cursor:default}
 html[data-lat="min"] .app-grid{grid-template-columns:70px minmax(0,1fr)}
 aside.lateral{position:sticky;top:0;height:100dvh;background:var(--surface);
   border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;
@@ -7647,7 +7651,11 @@ function podeEditarCobertura(){ return pode('campos','cobertura'); }
 
 /* ferias.html?so=rh: só a tela de RH (aberta pelo menu RH do Jarvis). Quem decide quem vê é o menu do Jarvis; aqui não há mais a aba RH na barra lateral. */
 const SO_RH = new URLSearchParams(location.search).get('so') === 'rh';
+/* ferias.html?so=fin: só o Financeiro (aberto pelo menu Diretoria do Jarvis). Quem entra continua sendo só quem tem o campo Financeiro (EU.financeiro) e o banco (RLS) confere de novo. */
+const SO_FIN = new URLSearchParams(location.search).get('so') === 'fin';
+const SO_TELA = SO_RH || SO_FIN;   // uma tela só, sem a Programação por trás
 document.documentElement.classList.toggle('so-rh', SO_RH);
+document.documentElement.classList.toggle('so-fin', SO_FIN);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
@@ -7656,11 +7664,12 @@ function aplicarAbas(){
   $('#nav-aso').hidden     = !pode('abas','aso');
   $('#nav-hist').hidden    = !pode('abas','historico');
   $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
-  $('#nav-fin').hidden     = !pode('abas','financeiro');
+  $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
   $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
 }
 function telaInicial(){
   if(SO_RH) return 'rh';
+  if(SO_FIN) return 'fin';
   if(pode('abas','programacao')) return 'escala';
   return ['aso','fin','hist','user','rh'].find(t => !$('#nav-' + t).hidden) || 'escala';
 }
@@ -7988,8 +7997,9 @@ async function iniciar(){
      Vem antes da consulta dos usuários de propósito: é uma ida ao servidor a
      menos antes de a pessoa ver alguma coisa. */
   $('#tela-login').hidden = true;
-  $('#tela-app').hidden = false;
-  pintarDoGuardado(session.user.id);
+  /* Telas abertas sozinhas (RH e Financeiro): nada da Programação aparece nem por um instante, então a tela só surge depois de escolhida a certa. */
+  $('#tela-app').hidden = SO_TELA;
+  if(!SO_TELA) pintarDoGuardado(session.user.id);
 
   /* Os dados são pedidos já aqui, ao mesmo tempo que a consulta do usuário.
      Antes era um depois do outro, e cada ida ao servidor somava na espera. */
@@ -8009,7 +8019,7 @@ async function iniciar(){
 
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
   $('#tela-login').hidden = true;
-  $('#tela-app').hidden = false;
+  $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
   const partes = (u.nome || '').trim().split(/\s+/).filter(Boolean);
   $('#me-iniciais').textContent =
@@ -8021,9 +8031,16 @@ async function iniciar(){
   /* O Financeiro tem campo proprio, independente do papel: ser master nao da
      acesso. Decisao da Joyce em 09/10/2026 — o Amauri nao entra. A trava de
      verdade esta no RLS do banco; esconder o botao e so o acabamento. */
-  $('#nav-fin').hidden  = !pode('abas','financeiro');
-  const volta = SO_RH ? null : telaDeVolta();
+  $('#nav-fin').hidden  = true;
+  /* O Financeiro é só de quem tem o campo próprio (decisão da Joyce, 09/10/2026): sem ele, nada da Programação aparece aqui. */
+  if(SO_FIN && !pode('abas','financeiro')){
+    $('#tela-app').hidden = true;
+    jarvisAviso('Você não tem acesso ao Financeiro. Fale com o Departamento Pessoal.', true);
+    return;
+  }
+  const volta = SO_TELA ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
+  if(SO_TELA) $('#tela-app').hidden = false;
 
   /* A tela aparece na hora com o que foi visto da última vez, e logo em
      seguida é substituída pelo que vem do banco. Antes ela ficava zerada
@@ -10448,7 +10465,7 @@ function pendentesSar2g(){
   return lista;
 }
 function avisoSar2gPendente(){
-  if(SO_RH) return;   // o aviso é da Programação, não da tela de RH
+  if(SO_TELA) return;   // o aviso é da Programação, não das telas abertas sozinhas (RH e Financeiro)
   if(!podeSar2g()) return;
   const lista = pendentesSar2g();
   if(!lista.length) return;
@@ -11582,7 +11599,7 @@ let AVISOS_SAR2G = [], AVISOS_DEM = [];
 function avTxt(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
 async function carregarAvisos(){
   AVISOS_SAR2G = []; AVISOS_DEM = [];
-  if(!EU || SO_RH){ desenharAvisos(); return; }
+  if(!EU || SO_TELA){ desenharAvisos(); return; }
   if(podeSar2g()){
     const { data, error } = await sb.rpc('sar2g_pendentes');
     if(!error && Array.isArray(data)){
