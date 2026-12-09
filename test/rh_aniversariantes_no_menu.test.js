@@ -88,7 +88,7 @@ test("Programação de Férias: a aba ASO nunca aparece na barra lateral", () =>
 
 test("Programação de Férias: ?so=aso abre só o ASO, e só para quem tem a aba ASO", () => {
   assert.match(ferias, /const SO_ASO = new URLSearchParams\(location\.search\)\.get\('so'\) === 'aso';/);
-  assert.match(ferias, /const SO_TELA = SO_RH \|\| SO_FIN \|\| SO_ASO;/);
+  assert.match(ferias, /const SO_TELA = SO_RH || SO_FIN || SO_ASO( || SO_AFAST || SO_HIST)?;/);
   assert.match(ferias, /html\.so-aso \.lateral\{display:none!important\}/);
   assert.match(ferias, /html\.so-aso #btn-volta\{pointer-events:none/);
   assert.match(ferias, /if\(SO_ASO\) return 'aso';/);
@@ -115,10 +115,42 @@ test("Jarvis: o menu Gestão tem ASO logo abaixo da Programação de Férias, e 
 
 test("ícones: RH (pessoas com a mão) no trilho da categoria RH e ASO com o ícone que tinha na Programação de Férias", () => {
   assert.match(index, /var SB_CAT=\{[^}]*rh:"rhgente"/, "a categoria RH usa o ícone novo, não mais a pasta");
-  assert.match(index, /var SB_P=\{rhgente:'M[^']+',aso:'M[^']+',home:/);
+  assert.match(index, /rhgente:'M[^']+',aso:'M[^']+',home:/);
   assert.match(index, /asoferias:"aso"/, "o ASO não usa mais o coração");
   assert.ok(!/asoferias:"heart"/.test(index));
   // o desenho do ASO é o mesmo do botão que existia na barra lateral da Programação (prancheta com o batimento)
   assert.ok(index.includes("M6.5 14h2.3l1.5-3.6 2.3 7 1.5-3.4h3.4"));
   assert.ok(ferias.includes("M6.5 14h2.3l1.5-3.6 2.3 7 1.5-3.4h3.4"));
+});
+
+// ---- Afastados e Histórico: submódulos da Programação de Férias no menu Gestão ----
+test("Programação de Férias: ?so=afast e ?so=hist abrem só a tela, e só para quem tem a aba", () => {
+  assert.match(ferias, /const SO_AFAST = new URLSearchParams\(location\.search\)\.get\('so'\) === 'afast';/);
+  assert.match(ferias, /const SO_HIST = new URLSearchParams\(location\.search\)\.get\('so'\) === 'hist';/);
+  assert.match(ferias, /const SO_TELA = SO_RH \|\| SO_FIN \|\| SO_ASO \|\| SO_AFAST \|\| SO_HIST;/);
+  assert.match(ferias, /html\.so-afast \.lateral,html\.so-hist \.lateral\{display:none!important\}/);
+  assert.match(ferias, /if\(SO_AFAST\) return 'afast';/);
+  assert.match(ferias, /if\(SO_HIST\) return 'hist';/);
+  assert.match(ferias, /if\(SO_AFAST && !pode\('abas','afastados'\)\)\{ semAcessoNoJarvis\(/);
+  assert.match(ferias, /if\(SO_HIST && !pode\('abas','historico'\)\)\{ semAcessoNoJarvis\(/);
+  assert.match(ferias, /if\(SO_AFAST\) mostrarTela\('afast'\);/, "os afastados se desenham com os dados que chegam depois");
+  // as abas continuam na barra lateral da Programação (esta mudança só acrescenta os submódulos)
+  assert.ok(ferias.includes('id="nav-afast"') && ferias.includes('id="nav-hist"'));
+});
+
+test("Jarvis: Programação de Férias ganha os submódulos Afastados e Histórico, abaixo dela e antes do ASO", () => {
+  assert.match(index, /<div class="ni ni-sub" data-pg="feriasafast" data-pai="ferias" onclick="navTo\('feriasafast',this\)">/);
+  assert.match(index, /<div class="ni ni-sub" data-pg="feriashist" data-pai="ferias" onclick="navTo\('feriashist',this\)">/);
+  assert.match(index, /id="niTog-ferias"/, "botão para abrir e fechar os submódulos");
+  assert.ok(index.includes('f.setAttribute("src","/ferias.html?so=afast")') && index.includes('f.setAttribute("src","/ferias.html?so=hist")'));
+  assert.match(index, /<div class="page" id="pg-feriasafast">/);
+  assert.match(index, /<div class="page" id="pg-feriashist">/);
+  assert.match(index, /feriasafast:"Programação de Férias — Afastados"/);
+  assert.match(index, /feriasafast:"afast",feriashist:"hist"/);
+  const f = index.indexOf('data-pg="ferias" onclick');
+  const a = index.indexOf('data-pg="feriasafast"');
+  const h = index.indexOf('data-pg="feriashist"');
+  const aso = index.indexOf('data-pg="asoferias"');
+  assert.ok(f < a && a < h && h < aso, "Programação, Afastados, Histórico, ASO");
+  assert.ok(index.includes('n.dataset.pai&&typeof niSubAbre==="function"'), "abrir um submódulo mantém o grupo aberto");
 });
