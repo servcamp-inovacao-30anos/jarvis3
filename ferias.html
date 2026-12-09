@@ -7684,7 +7684,7 @@ function aplicarAbas(){
   $('#nav-escala').hidden  = !prog;
   $('#nav-alertas').hidden = !prog;
   $('#nav-aso').hidden     = true;   // o ASO saiu da Programação de Férias: agora fica no menu Gestão do Jarvis, logo abaixo dela
-  $('#nav-hist').hidden    = !pode('abas','historico');
+  $('#nav-hist').hidden    = true;   // o Histórico saiu da barra lateral da Programação: agora é submódulo dela no menu Gestão do Jarvis
   $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
   $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
   $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
