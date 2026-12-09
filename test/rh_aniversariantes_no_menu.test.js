@@ -161,3 +161,7 @@ test("RH aberto sozinho: o quadro do Cartão modelo não fica cortado no topo (s
   assert.match(ferias, /html\.so-rh #tela-rh #rh-b-modelo\{top:6px\}/);
   assert.ok(ferias.includes("#tela-rh #rh-b-modelo{position:absolute;top:-50px;"), "no modo normal o quadro continua subindo para o cabeçalho");
 });
+
+test("RH aberto sozinho: a lista de aniversariantes começa abaixo do quadro do Cartão modelo", () => {
+  assert.match(ferias, /html\.so-rh #tela-rh \.rh-topo-esq\{min-height:156px\}/);
+});
