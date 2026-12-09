@@ -78,3 +78,37 @@ test("telas abertas sozinhas (RH e Financeiro): a Programação não aparece nem
   assert.match(ferias, /\$\('#tela-app'\)\.hidden = SO_TELA;\s*\n\s*if\(!SO_TELA\) pintarDoGuardado\(session\.user\.id\);/);
   assert.match(ferias, /mostrarTela\(volta \|\| telaInicial\(\)\);\s*\n\s*if\(SO_TELA\) \$\('#tela-app'\)\.hidden = false;/);
 });
+
+// ---- ASO: saiu da barra lateral da Programação de Férias e foi para o menu Gestão, logo abaixo dela ----
+test("Programação de Férias: a aba ASO nunca aparece na barra lateral", () => {
+  assert.match(ferias, /\$\('#nav-aso'\)\.hidden\s*=\s*true;/);
+  assert.ok(!/\$\('#nav-aso'\)\.hidden\s*=\s*!pode/.test(ferias));
+  assert.ok(ferias.includes('id="nav-aso"') && ferias.includes('id="tela-aso"'), "o botão fica no HTML (escondido) e a tela existe");
+});
+
+test("Programação de Férias: ?so=aso abre só o ASO, e só para quem tem a aba ASO", () => {
+  assert.match(ferias, /const SO_ASO = new URLSearchParams\(location\.search\)\.get\('so'\) === 'aso';/);
+  assert.match(ferias, /const SO_TELA = SO_RH \|\| SO_FIN \|\| SO_ASO;/);
+  assert.match(ferias, /html\.so-aso \.lateral\{display:none!important\}/);
+  assert.match(ferias, /html\.so-aso #btn-volta\{pointer-events:none/);
+  assert.match(ferias, /if\(SO_ASO\) return 'aso';/);
+  assert.match(ferias, /if\(SO_ASO && !pode\('abas','aso'\)\)\{ semAcessoNoJarvis\(/, "sem a aba ASO, nada aparece");
+  assert.match(ferias, /function semAcessoNoJarvis\(txt, pg\)\{[\s\S]*?parent\.postMessage\(\{ fe: 'sem-acesso', pg: pg \}, location\.origin\)/);
+  assert.ok(ferias.includes("if(qual === 'aso' && typeof asoCarregar === 'function') asoCarregar();"), "a tela continua carregando os dados do ASO");
+});
+
+test("Jarvis: o menu Gestão tem ASO logo abaixo da Programação de Férias, e o item some se a pessoa não tem acesso", () => {
+  assert.match(index, /<div class="ni" data-pg="asoferias" onclick="navTo\('asoferias',this\)">/);
+  assert.ok(!/data-pg="asoferias" data-perm/.test(index), "sem data-perm, como a Programação (quem barra é o próprio ferias.html)");
+  assert.match(index, /<div class="page" id="pg-asoferias">/);
+  assert.match(index, /<iframe id="fe-aso-frame"/);
+  assert.ok(index.includes('f.setAttribute("src","/ferias.html?so=aso")'));
+  assert.match(index, /asoferias:"Gestão — ASO"/);
+  const fer = index.indexOf('data-pg="ferias" onclick');
+  const aso = index.indexOf('data-pg="asoferias"');
+  const seguinte = index.indexOf('data-pg="ligacoes"');
+  assert.ok(fer > 0 && aso > fer && aso < seguinte, "logo abaixo da Programação de Férias, dentro de Gestão");
+  assert.ok(index.indexOf('data-cat="gestao"') < fer && aso < index.indexOf('data-cat="rh"'));
+  assert.match(index, /ev\.data\.fe!=="sem-acesso"/, "o item some quando o ferias.html avisa que não há acesso");
+  assert.match(index, /ev\.origin!==location\.origin/, "só aceita aviso do próprio site");
+});

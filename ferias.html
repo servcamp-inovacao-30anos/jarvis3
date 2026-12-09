@@ -577,6 +577,10 @@ html.so-rh .app-grid{display:block}
 html.so-fin .lateral{display:none!important}
 html.so-fin .app-grid{display:block}
 html.so-fin #btn-volta{pointer-events:none;cursor:default}
+/* Modo "só ASO" (ferias.html?so=aso), aberto pelo menu Gestão do Jarvis: igual ao do Financeiro (o cabeçalho fica porque os números do ASO moram nele). */
+html.so-aso .lateral{display:none!important}
+html.so-aso .app-grid{display:block}
+html.so-aso #btn-volta{pointer-events:none;cursor:default}
 html[data-lat="min"] .app-grid{grid-template-columns:70px minmax(0,1fr)}
 aside.lateral{position:sticky;top:0;height:100dvh;background:var(--surface);
   border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;
@@ -7576,6 +7580,12 @@ sb.auth.getSession = async () => {
   return { data:{ session: FE_EU ? { access_token:'jarvis', user:{ id:FE_EU.uid, email:FE_EU.email } } : null }, error:null };
 };
 sb.auth.signOut = async () => ({ error:null });
+/* Tela aberta sozinha sem a permissão dela: nada da Programação aparece, só o aviso, e o Jarvis é avisado para esconder o item do menu. */
+function semAcessoNoJarvis(txt, pg){
+  $('#tela-app').hidden = true;
+  jarvisAviso(txt, true);
+  try{ parent.postMessage({ fe: 'sem-acesso', pg: pg }, location.origin); }catch(e){}
+}
 function jarvisAviso(txt, semTentar){
   $('#fe-aviso-txt').textContent = txt;
   $('#fe-tentar').hidden = !!semTentar;
@@ -7653,15 +7663,18 @@ function podeEditarCobertura(){ return pode('campos','cobertura'); }
 const SO_RH = new URLSearchParams(location.search).get('so') === 'rh';
 /* ferias.html?so=fin: só o Financeiro (aberto pelo menu Diretoria do Jarvis). Quem entra continua sendo só quem tem o campo Financeiro (EU.financeiro) e o banco (RLS) confere de novo. */
 const SO_FIN = new URLSearchParams(location.search).get('so') === 'fin';
-const SO_TELA = SO_RH || SO_FIN;   // uma tela só, sem a Programação por trás
+/* ferias.html?so=aso: só o ASO (aberto pelo menu Gestão do Jarvis, logo abaixo da Programação de Férias). Quem entra continua sendo quem tem a aba ASO. */
+const SO_ASO = new URLSearchParams(location.search).get('so') === 'aso';
+const SO_TELA = SO_RH || SO_FIN || SO_ASO;   // uma tela só, sem a Programação por trás
 document.documentElement.classList.toggle('so-rh', SO_RH);
 document.documentElement.classList.toggle('so-fin', SO_FIN);
+document.documentElement.classList.toggle('so-aso', SO_ASO);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
   $('#nav-escala').hidden  = !prog;
   $('#nav-alertas').hidden = !prog;
-  $('#nav-aso').hidden     = !pode('abas','aso');
+  $('#nav-aso').hidden     = true;   // o ASO saiu da Programação de Férias: agora fica no menu Gestão do Jarvis, logo abaixo dela
   $('#nav-hist').hidden    = !pode('abas','historico');
   $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
   $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
@@ -7670,6 +7683,7 @@ function aplicarAbas(){
 function telaInicial(){
   if(SO_RH) return 'rh';
   if(SO_FIN) return 'fin';
+  if(SO_ASO) return 'aso';
   if(pode('abas','programacao')) return 'escala';
   return ['aso','fin','hist','user','rh'].find(t => !$('#nav-' + t).hidden) || 'escala';
 }
@@ -8033,11 +8047,8 @@ async function iniciar(){
      verdade esta no RLS do banco; esconder o botao e so o acabamento. */
   $('#nav-fin').hidden  = true;
   /* O Financeiro é só de quem tem o campo próprio (decisão da Joyce, 09/10/2026): sem ele, nada da Programação aparece aqui. */
-  if(SO_FIN && !pode('abas','financeiro')){
-    $('#tela-app').hidden = true;
-    jarvisAviso('Você não tem acesso ao Financeiro. Fale com o Departamento Pessoal.', true);
-    return;
-  }
+  if(SO_FIN && !pode('abas','financeiro')){ semAcessoNoJarvis('Você não tem acesso ao Financeiro. Fale com o Departamento Pessoal.', 'finferias'); return; }
+  if(SO_ASO && !pode('abas','aso')){ semAcessoNoJarvis('Você não tem acesso ao ASO. Fale com o Departamento Pessoal.', 'asoferias'); return; }
   const volta = SO_TELA ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
   if(SO_TELA) $('#tela-app').hidden = false;

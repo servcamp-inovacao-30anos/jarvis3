@@ -984,6 +984,8 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
     <div class="nav-cat-b">
       <div class="ni" data-pg="celulares" data-perm="admin" onclick="navTo('celulares',this)"><span class="ni-ic">📱</span><span>Celulares</span><span class="nib nib-novo">NOVO</span></div>
       <div class="ni" data-pg="ferias" onclick="navTo('ferias',this)"><span class="ni-ic">🏖️</span><span>Programa&ccedil;&atilde;o de F&eacute;rias</span><span hidden>ferias férias escala sar2g aso afastados</span><span class="nib nib-novo">NOVO</span></div>
+      <!-- Veio da barra lateral da Programação de Férias (a aba ASO de lá saiu). Mesma tela, aberta sozinha: ferias.html?so=aso. Sem data-perm, como a Programação: quem não tem a aba ASO lá vê o aviso e o item some. -->
+      <div class="ni" data-pg="asoferias" onclick="navTo('asoferias',this)"><span class="ni-ic">🩺</span><span>ASO</span><span hidden>exame atestado saúde saude ocupacional vencido vence asos</span></div>
       <!-- DESATIVADA 17/08 a pedido do Joao: nao ha responsavel definido pela auditoria.
            A pagina e o codigo continuam existindo; para religar, descomente esta linha.
       <div class="ni" data-pg="audqual" data-perm="qual" onclick="navTo('audqual',this)"><span class="ni-ic">✅</span><span>Auditoria de Qualidade</span></div>
@@ -2110,6 +2112,11 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
     <!-- O Financeiro da plataforma de férias (13º, custo das férias, cartão), aberto sozinho no menu Diretoria -->
     <style>#pg-finferias.active{height:100%}#fe-fin-frame{display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:var(--r);background:#000c1e}</style>
     <iframe id="fe-fin-frame" title="Diretoria — Financeiro" allow="fullscreen"></iframe>
+  </div>
+  <div class="page" id="pg-asoferias">
+    <!-- O ASO da plataforma de férias (exames vencidos, a vencer, em dia), aberto sozinho no menu Gestão -->
+    <style>#pg-asoferias.active{height:100%}#fe-aso-frame{display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:var(--r);background:#000c1e}</style>
+    <iframe id="fe-aso-frame" title="Gestão — ASO" allow="fullscreen"></iframe>
   </div>
   <div class="page" id="pg-ferias">
     <!-- A plataforma de férias inteira (ferias.html), com o desenho dela; os dados vêm pela /api/rh?modulo=ferias -->
@@ -4797,7 +4804,7 @@ function setTurno(t,btn){document.querySelectorAll("#trnoPg .pi").forEach(b=>b.c
 function setArea(){ST.area=document.getElementById("areaS").value;rpg();refresh();}
 function rpg(){Object.keys(ST.tpg).forEach(k=>ST.tpg[k]=1);}
 
-const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhaniv:"RH — Aniversariantes",finferias:"Diretoria — Financeiro",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
+const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhaniv:"RH — Aniversariantes",finferias:"Diretoria — Financeiro",asoferias:"Gestão — ASO",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
 
 /* ── Sidebar 2.0: accordion com estado salvo + busca de módulos ── */
 function navCatToggle(k){
@@ -4909,7 +4916,7 @@ function navMiniRestaura(){
    O menu continua sendo o #navRoot de sempre (.nav-cat/.ni). Este bloco só desenha o trilho, troca a lista
    mostrada e acende o módulo aberto com o feixe. Anima com o GSAP (cdnjs); sem ele, troca sem animação. */
 var SB_P={home:'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',grid:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',bld:'M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M8 8h3M8 12h3M8 16h3M3 21h18',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .6 3.3 2.3 3.6 5',brief:'M3 7h18v13H3zM9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18',ban:'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',shield:'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',truck:'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM17 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z',chk:'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',ref:'M21 12a9 9 0 01-15.5 6.2M3 12a9 9 0 0115.5-6.2M21 4v5h-5M3 20v-5h5',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',heart:'M20.8 5.6a5.5 5.5 0 00-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 000-7.8z',mob:'M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',badge:'M12 3l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2zM9 12l2 2 4-4',phone:'M22 16.9v3a2 2 0 01-2.2 2A19.8 19.8 0 013 5.2 2 2 0 015.1 3h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L9.1 10.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z',scale:'M12 3v18M7 21h10M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z',uchk:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-3.9 3.1-7 7-7 1.7 0 3.2.6 4.4 1.5M16 19l2 2 4-4',clip:'M9 3h6v3H9zM9 4.5H6a1 1 0 00-1 1V20a1 1 0 001 1h12a1 1 0 001-1V5.5a1 1 0 00-1-1h-3M9 12h6M9 16h4',funnel:'M3 4h18l-7 8.5V19l-4 2v-8.5z',door:'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h8M10 12h11M18 9l3 3-3 3',up:'M7 17L17 7M8 7h9v9',grad:'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',bars:'M3 21h18M6 17V10M12 17V5M18 17v-4',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',folder:'M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',slides:'M3 4h18v12H3zM8 20h8M12 16v4'};
-var SB_PG={visao:"grid",clientes:"bld",ativos:"users",restec:"brief",dispo:"ban",faltas:"ban",coberturas:"shield",bdvrel:"truck",postos:"chk",os:"doc",fts:"ref",hrextra:"clock",checklist:"list",saude:"heart",celulares:"mob",ferias:"cal",audqual:"badge",ligacoes:"phone",faltasmed:"scale",faltassup:"uchk",rhvagas:"clip",rhentrev:"funnel",rhdesl:"door",rhres:"up",rhtrein:"grad",rhaniv:"users",finferias:"trend",compro:"doc",agenda:"cal",rhdash:"bars",comdash:"trend",config:"gear",apres:"slides"};
+var SB_PG={visao:"grid",clientes:"bld",ativos:"users",restec:"brief",dispo:"ban",faltas:"ban",coberturas:"shield",bdvrel:"truck",postos:"chk",os:"doc",fts:"ref",hrextra:"clock",checklist:"list",saude:"heart",celulares:"mob",ferias:"cal",audqual:"badge",ligacoes:"phone",faltasmed:"scale",faltassup:"uchk",rhvagas:"clip",rhentrev:"funnel",rhdesl:"door",rhres:"up",rhtrein:"grad",rhaniv:"users",finferias:"trend",asoferias:"heart",compro:"doc",agenda:"cal",rhdash:"bars",comdash:"trend",config:"gear",apres:"slides"};
 var SB_CAT={fav:"star",dash:"home",pessoal:"users",oper:"layers",gestao:"bars",rh:"folder",com:"brief",dir:"trend",sys:"gear"};
 var SB={montado:false,cat:null,vis:null,fecha:0,intencao:0,anima:!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)};
 function sbIc(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(SB_P[k]||SB_P.grid)+'"/></svg>';}
@@ -5066,6 +5073,13 @@ function fsPermitido(){return sessionStorage.getItem("userAdmin")==="1"||session
      (data-perm admin). A nota de cada cliente continua vindo no batimento (/api/hq) e no mapa do modo TV. */
 var PG_INATIVAS=["votacao","cartao","sede","prj","saude"];
 function pgInativa(p){return PG_INATIVAS.indexOf(p)>=0;}
+/* As telas das férias abertas sozinhas (ferias.html?so=...) avisam quando a pessoa não tem acesso: o item some do menu e volta para a Visão Geral. */
+window.addEventListener("message",function(ev){
+  if(ev.origin!==location.origin||!ev.data||ev.data.fe!=="sem-acesso"||!/^[a-z]+$/.test(String(ev.data.pg||"")))return;
+  document.querySelectorAll('#navRoot .ni[data-pg="'+ev.data.pg+'"]').forEach(function(n){n.style.display="none";});
+  if(typeof navCatsAtualiza==="function")navCatsAtualiza();
+  if(ST&&ST.pg===ev.data.pg)navTo("visao",null);
+});
 function navTo(p,btn){
   if(pgInativa(p)){p="visao";btn=null;}
   if(p==="faltasmed"&&!fmPermitido()){p=fsPermitido()?"faltassup":"visao";btn=null;}
@@ -5094,6 +5108,7 @@ function navTo(p,btn){
   else if(p==="clientes"){renderClientes();}
   else if(p==="celulares"){if(typeof celLoad==="function")celLoad();}
   else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");} // só carrega na primeira vez que abre
+  else if(p==="asoferias"){const f=document.getElementById("fe-aso-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=aso");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // o ASO das férias, só ele; carrega na primeira vez que abre
   else if(p==="finferias"){const f=document.getElementById("fe-fin-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=fin");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // o Financeiro das férias, só ele; carrega na primeira vez que abre
   else if(p==="rhaniv"){const f=document.getElementById("fe-rh-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=rh");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // a tela de RH das férias, só RH; carrega na primeira vez que abre
   else if(p==="saude"){sauRender();} // dados já vêm no batimento (/api/hq); desenha na hora, sem esperar o próximo

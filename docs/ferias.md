@@ -48,15 +48,17 @@ do projeto antigo com o do Jarvis: só faltavam 2 tabelas, 3 funções e 2 polí
 
 - Dentro do Jarvis a página não consulta o Histórico (atualização sozinha) enquanto a guia está fechada.
 
-## Onde ficaram RH e Financeiro (dezembro/2026)
+## Onde ficaram RH, Financeiro e ASO (dezembro/2026)
 
-A barra lateral da Programação de Férias não tem mais as abas **RH** e **Financeiro**. As duas telas continuam no
-`ferias.html` e são abertas sozinhas por dentro do Jarvis (`ferias.html?so=rh` e `ferias.html?so=fin`: sem barra lateral,
+A barra lateral da Programação de Férias não tem mais as abas **RH**, **Financeiro** e **ASO**. As duas telas continuam no
+`ferias.html` e são abertas sozinhas por dentro do Jarvis (`ferias.html?so=rh`, `?so=fin` e `?so=aso`: sem barra lateral,
 sem os avisos da Programação):
 
 - **RH** → menu RH › Aniversariantes (cartão modelo, aniversariantes, colaboradores). Mesma permissão `rh` dos outros itens do RH.
 - **Financeiro** → menu Diretoria › Financeiro. Só aparece para a Joyce (`navOk.finferias`, no `index.html`); outra pessoa
   entra ligando a guia `finferias` na Configuração. Dentro da tela, `EU.financeiro` e o RLS do banco conferem de novo.
+- **ASO** → menu Gestão, logo abaixo da Programação de Férias. Sem `data-perm` (como a Programação): quem não tem a aba ASO lá
+  vê o aviso e o item some do menu (a tela avisa o Jarvis por `postMessage`).
 
 ## Quem vê e quem edita
 
