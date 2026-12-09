@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponto de Decisão · propostas</title>
+<link rel="stylesheet" href="base.css">
+<style>
+body{min-height:100vh;background:#f2f1ed;color:#16181d;font:15px/1.5 "Plus Jakarta Sans",sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 26px 48px}
+h1{margin:0;font:600 30px "Oswald";letter-spacing:.06em}
+.intro{max-width:820px;margin:6px 0 22px;color:#5d6370}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:22px}
+.prop{display:flex;flex-direction:column;border:1px solid #e0ddd4;border-radius:14px;background:#fff;overflow:hidden}
+.tela{position:relative;height:257px;overflow:hidden;background:#ddd;border-bottom:1px solid #e0ddd4}
+.tela iframe{position:absolute;top:0;left:0;width:1366px;height:900px;border:0;transform:scale(.2857);transform-origin:0 0;pointer-events:none}
+.txt{display:flex;flex-direction:column;gap:6px;flex:1;padding:16px 18px 18px}
+.txt h2{margin:0;font:600 20px "Oswald";letter-spacing:.03em}
+.txt h2 span{color:#8a8f99;margin-right:6px}
+.txt p{margin:0;font-size:14px;color:#3f4450}
+.txt ul{margin:2px 0 0;padding-left:18px;font-size:13px;color:#5d6370}
+.grupo{grid-column:1/-1;margin:14px 0 -6px;font:600 15px "Oswald";letter-spacing:.08em;text-transform:uppercase;color:#5d6370}
+.grupo a{color:#16181d}
+.acoes{display:flex;align-items:center;gap:14px;margin-top:auto}
+.ler{color:#16181d;font-weight:600;font-size:14px}
+.abrir{align-self:flex-start;padding:9px 16px;border-radius:9px;background:#16181d;color:#fff;font-weight:600;font-size:14px;text-decoration:none}
+</style></head><body>
+<main class="wrap">
+  <h1>PONTO DE DECISÃO · 12 PROPOSTAS</h1>
+  <p class="intro">Todas mostram os mesmos casos inventados e os mesmos textos. Muda só a forma de ver. Em todas: a faixa "Pedem decisão hoje" no topo, as etapas com quantos casos tem cada uma, e a ficha completa do caso com os botões de ação. Clique em "Abrir" para mexer na proposta.</p>
+  <p class="intro">Na terceira rodada dá para mover a pessoa de etapa arrastando o cartão. Ao soltar, abre uma janela que pede o motivo e o que mais a etapa exige (no acordo, o que foi combinado e o prazo). Depois de confirmar, o aviso no canto oferece Desfazer, ou Ctrl+Z. Pelo teclado: selecione o cartão e aperte M. As mudanças valem só nesta prévia; ao recarregar a página, tudo volta ao início.</p>
+  <div class="grade" id="g"></div>
+</main>
+<script>
+const P=[
+ ["7-mesa.html","Mesa do Investigador","A mesa de investigação à noite, em painel de tela inteira: a fila dos casos à esquerda, as etapas no centro e a pasta do caso aberta à direita. Arraste a pessoa até outra etapa para mover.",["Continua a história da Black List","Clima noturno, mais teatral"],"Terceira rodada · 7, 8, 10 e 12 · painel de tela inteira no padrão da Black List e arrastar e soltar entre etapas (<a href=\"PROMPT-RODADA3.md\">ler o pedido</a>)","analise/ler.html?f=7-mesa"],
+ ["8-comando.html","Central de Comando","Sala de controle sóbria em painel de tela inteira: indicadores no topo, os mostradores das etapas no centro e a ficha do caso ao lado. Arraste a pessoa até outra etapa para mover.",["Números grandes, leitura rápida","Visual técnico"],"","analise/ler.html?f=8-comando"],
+ ["10-territorio.html","Território","Mapa topográfico em painel de tela inteira: a fila de hoje à esquerda, o mapa das etapas no centro e a prancheta do caso à direita. Arraste o alfinete até outra região para mover.",["Lúdico e diferente de tudo","Conversa com o Radar do Jarvis"],"","analise/ler.html?f=10-territorio"],
+ ["12-fluxo.html","Fluxo Vivo","O processo como canais, em painel de tela inteira: as entradas são nascentes, cada etapa é uma comporta com o contador e a ficha do caso fica ao lado. Arraste a pessoa até outra comporta para mover.",["Mostra o movimento do processo","Movimento reduzido quando o computador pede"],"","analise/ler.html?f=12-fluxo"],
+ ["9-revista.html","Revista da Coordenação","Revista editorial: cada etapa é um capítulo com título fixo ao rolar, números gigantes em profundidade e o caso aberto vira uma matéria em tela cheia.",["Elegante, ótima para a diretoria","Pede mais rolagem"],"Segunda rodada · 9 e 11 · design system completo, profundidade e interações (<a href=\"PROMPT-DESIGN.md\">ler o prompt mestre</a>)"],
+ ["11-camadas.html","Camadas","Software premium de inspiração suíça: folhas empilhadas em profundidade, pilhas de cartões que abrem em leque e um seletor de etapas que desliza.",["A mais limpa e atual","Menos temática"]],
+ ["1-sala.html","Sala de Investigação","Quadro de cortiça com os casos do dia presos por tachinha, pastas por etapa e o dossiê com carimbo. É a versão aprovada antes, refeita com textos claros e letra mais legível.",["Mais lúdica, conversa com a Black List","Ocupa mais espaço vertical"],"Primeira rodada · 1 a 6"],
+ ["2-quadro.html","Quadro de Casos","Quadro em colunas: o caminho do caso (Para conversar → Em acordo → Concluídos) à esquerda e as saídas à direita. Clicar num cartão abre a ficha numa gaveta lateral.",["Visão de tudo numa tela só","A mais parecida com ferramentas de gestão"]],
+ ["3-mira.html","Na Mira","Central de controle escura com um radar: cada ponto é uma pessoa. Quanto mais perto do centro, mais urgente a decisão. Cada fatia do radar é uma etapa.",["Urgência visível de longe","Exige ler a legenda na primeira vez"]],
+ ["4-fichario.html","Fichário de Aço","Arquivo de aço com uma gaveta por etapa e a Black List trancada embaixo. A gaveta aberta mostra as pastas suspensas e a ficha do caso.",["Continua a ideia de arquivo da Black List","Uma etapa por vez"]],
+ ["5-boletim.html","Boletim da Coordenação","Primeira página de jornal: a manchete diz quantos casos pedem decisão hoje, o caso mais urgente vira a matéria principal e o placar mostra cada etapa.",["Leitura fácil para quem chega de fora (diretoria)","Menos espaço para listas longas"]],
+ ["6-trilhos.html","Linha do Processo","Mapa de metrô: as duas entradas automáticas chegam na linha principal; as saídas ficam numa segunda linha. Em cima, um painel de estação com as decisões do dia.",["Mostra o processo inteiro de forma didática","O mapa ocupa espaço fixo no topo"]]
+];
+document.getElementById("g").innerHTML=P.map(p=>(p[4]?'<h2 class="grupo">'+p[4]+'</h2>':'')+'<article class="prop"><div class="tela"><iframe src="'+p[0]+'" title="Prévia: '+p[1]+'" loading="lazy" tabindex="-1"></iframe></div><div class="txt"><h2><span>'+parseInt(p[0])+'</span>'+p[1]+'</h2><p>'+p[2]+'</p><ul>'+p[3].map(x=>'<li>'+x+'</li>').join("")+'</ul><div class="acoes"><a class="abrir" href="'+p[0]+'">Abrir</a>'+(p[5]?'<a class="ler" href="'+p[5]+'">Ler a análise</a>':'')+'</div></div></article>').join("");
+</script></body></html>

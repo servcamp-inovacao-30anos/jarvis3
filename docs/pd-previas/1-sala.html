@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1 · Sala de Investigação</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--tinta:#231b12;--tinta2:#5d4c36;--papel:#f5eedd;--ouro:#d9a441;--urg:#a32626;--prz:#93600c;--rot:#2c4f7c}
+body{min-height:100vh;color:#eadcc3;font:15px/1.5 "Plus Jakarta Sans",sans-serif;
+  background:radial-gradient(60% 40% at 50% 0,rgba(255,196,120,.14),transparent 70%),repeating-linear-gradient(92deg,rgba(255,255,255,.02) 0 2px,transparent 2px 10px),linear-gradient(#22170f,#120c08)}
+.sala{max-width:1280px;margin:0 auto;padding:22px 26px 40px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.emb{width:56px;height:56px}
+h1{margin:0;font:600 30px/1 "Oswald";letter-spacing:.08em;color:#f6ecd9}
+h1 em{font-style:normal;color:var(--ouro)}
+.top p{margin:4px 0 0;color:#bba98b}
+.hoje{margin-left:auto;text-align:right;color:#bba98b;font-size:13px}
+.hoje b{display:block;color:#f6ecd9;font:500 20px "Oswald"}
+.quadro{position:relative;padding:40px 22px 24px;margin-bottom:26px;border:9px solid #3b2716;border-radius:6px;background:#a57a48;
+  background-image:radial-gradient(rgba(60,35,12,.35) 1px,transparent 1.6px),radial-gradient(rgba(255,230,180,.18) 1px,transparent 1.6px);background-size:7px 7px,11px 11px;box-shadow:inset 0 8px 24px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.5)}
+.fita{position:absolute;top:-15px;left:24px;padding:6px 16px;background:#efe3c6;color:var(--tinta);font:600 15px "Oswald";letter-spacing:.1em;transform:rotate(-1.2deg);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:20px}
+.cartao{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px 16px 14px;border:0;text-align:left;color:var(--tinta);background:var(--papel);box-shadow:0 6px 14px rgba(0,0,0,.4);transform:rotate(var(--r));transition:transform .2s}
+.cartao:hover{transform:rotate(0) translateY(-4px)}
+.cartao::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f07a6a,#a3261c 60%,#5a0f0a)}
+.quem{display:flex;gap:10px;align-items:center}
+.quem img{width:44px;height:52px;object-fit:cover;background:#2b2620;filter:sepia(.4)}
+.quem b{display:block;font:600 17px/1.1 "Oswald";letter-spacing:.02em}
+.quem small{color:var(--tinta2);font-size:12px}
+.tom{align-self:flex-start;padding:1px 7px;border:1.5px solid currentColor;font:700 11px "Courier Prime";letter-spacing:.06em;text-transform:uppercase}
+.t-urgente{color:var(--urg)}.t-prazo{color:var(--prz)}.t-rotina{color:var(--rot)}
+.cartao h3{margin:0;font:700 15px/1.3 "Plus Jakarta Sans"}
+.cartao p{margin:0;font-size:13px;line-height:1.45;color:#3f3324}
+.cartao .ir{margin-top:auto;font:600 13px "Plus Jakarta Sans";color:var(--tinta)}
+.abas{display:flex;gap:4px;padding-left:8px;flex-wrap:wrap}
+.aba{border:0;padding:10px 16px 9px;border-radius:8px 8px 0 0;background:#b89a68;color:var(--tinta);font:500 15px "Oswald";letter-spacing:.04em;transform:translateY(3px)}
+.aba b{margin-left:8px;padding:0 6px;border-radius:3px;background:rgba(0,0,0,.14)}
+.aba[aria-selected=true]{background:#d5ba88;transform:none}
+.aba.bl{margin-left:auto;background:#0b0b0c;color:#e4e4e7}.aba.bl em{font-style:normal;color:#e05a5a}
+.pasta{padding:18px;border-radius:0 6px 6px 6px;background:#d5ba88;box-shadow:0 18px 36px rgba(0,0,0,.5);color:var(--tinta)}
+.desc{margin:0 0 14px;font-size:14px;color:#4a3b28}
+.grade{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}
+.lista{display:flex;flex-direction:column;gap:8px}
+.item{display:block;width:100%;padding:11px 13px;border:0;text-align:left;background:var(--papel);color:var(--tinta);box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .15s}
+.item[aria-selected=true]{transform:translateX(8px);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.item b{font:600 16px "Oswald"}.item span{display:block;font-size:13px;color:var(--tinta2)}
+.item .av{color:var(--urg);font-weight:700}
+.dos{padding:22px 26px;background:linear-gradient(rgba(240,222,180,.45),rgba(240,222,180,.45)),url("../../assets/ligacoes/bx-papel.webp") center/cover;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.cab{display:flex;gap:16px;align-items:flex-start;margin-bottom:14px}
+.cab img{width:96px;height:116px;object-fit:cover;background:#2b2620;filter:sepia(.4);transform:rotate(-1.5deg);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.cab h2{margin:0;font:600 28px/1.05 "Oswald";letter-spacing:.03em}
+.cab p{margin:4px 0 0;font-size:14px;color:var(--tinta2)}
+.carimbo{margin-left:auto;padding:6px 12px;border:3px double var(--rot);color:var(--rot);font:700 16px/1.1 "Oswald";letter-spacing:.12em;text-align:center;transform:rotate(-7deg);opacity:.85}
+.c-bloco{padding:12px 0;border-top:1px dashed #b9a27a}
+.c-bloco h4{margin:0 0 4px;font:600 12px "Oswald";letter-spacing:.12em;text-transform:uppercase;color:var(--tinta2)}
+.c-bloco p{margin:0;font-size:15px}
+.c-exp{margin-top:6px!important;display:inline-block;padding:2px 8px;border:1.5px dashed var(--prz);color:var(--prz);font-weight:600;font-size:13px!important}
+.c-pede{padding:12px 14px;margin:6px 0;border:2px solid var(--urg);border-radius:4px;background:rgba(163,38,38,.06)}
+.c-pede.c-prazo{border-color:var(--prz);background:rgba(147,96,12,.07)}.c-pede.c-rotina{border-color:var(--rot);background:rgba(44,79,124,.06)}
+.c-faltas ol,.c-hist ol{list-style:none;margin:0;padding:0}
+.c-faltas ol{display:flex;flex-wrap:wrap;gap:6px}
+.c-faltas li{display:flex;flex-direction:column;min-width:92px;padding:5px 9px;border:1px solid #b9a27a;background:rgba(255,255,255,.45);font-size:12px;line-height:1.3}
+.f-d{font:700 14px "Courier Prime"}
+.f-antes,.f-depois,.f-aguardando{border-color:var(--urg)!important;color:var(--urg)}
+.f-depois,.f-aguardando{background:rgba(163,38,38,.1)!important}
+.f-conversa{border-color:var(--rot)!important;color:var(--rot)}
+.f-abonada{border-color:var(--prz)!important;color:var(--prz)}
+.c-res{margin-top:8px!important;font-size:13px!important;color:var(--tinta2)}
+.c-hist li{display:grid;grid-template-columns:60px 1fr;gap:10px;padding:4px 0;font-size:14px}
+.h-d{font:700 13px "Courier Prime";color:var(--tinta2)}
+.c-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.c-bt{height:40px;padding:0 16px;border:1.5px solid var(--tinta);border-radius:4px;background:transparent;font:600 14px "Plus Jakarta Sans"}
+.c-pri{background:var(--tinta);color:var(--papel)}
+@media (max-width:900px){.grade{grid-template-columns:1fr}}
+</style></head><body>
+<main class="sala">
+  <header class="top">
+    <svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#24170d" stroke="#d9a441" stroke-width="2.5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#7a5a2a" stroke-width="1"/><path d="M50 22l7 14.6 16 2-11.8 11 3.1 15.8L50 57.6l-14.3 7.8 3.1-15.8L27 38.6l16-2z" fill="#d9a441"/></svg>
+    <div><h1>PONTO DE <em>DECISÃO</em></h1><p>Onde a coordenação decide o que fazer com cada caso</p></div>
+    <div class="hoje">Hoje<b>07/12/2026</b></div>
+  </header>
+  <section class="quadro" aria-label="Para decidir hoje"><span class="fita" id="fita"></span><div class="cartoes" id="cartoes"></div></section>
+  <nav class="abas" role="tablist" id="abas"></nav>
+  <section class="pasta"><p class="desc" id="desc"></p><div class="grade"><div class="lista" id="lista" role="listbox"></div><article class="dos" id="dos"></article></div></section>
+</main>
+<script src="dados.js"></script>
+<script>
+let ET="convocacao",SEL=PESSOAS.find(p=>p.etapa===ET);
+const $=i=>document.getElementById(i);
+$("fita").textContent="PARA DECIDIR HOJE · "+PEDIDOS.length+" CASOS";
+$("cartoes").innerHTML=PEDIDOS.map((p,i)=>'<button class="cartao" style="--r:'+[-1.5,1.2,-.8,1.6,-1.2][i]+'deg" onclick="abrir(\''+p.re+'\')"><div class="quem"><img src="'+FOTO(p.s)+'" alt=""><div><b>'+p.nome+'</b><small>'+p.cargo+' · '+p.posto+'</small></div></div><span class="tom t-'+p.pedido.tom+'">'+TOM[p.pedido.tom]+'</span><h3>'+p.pedido.titulo+'</h3><p>'+p.pedido.detalhe+'</p><span class="ir">'+p.pedido.acao+' →</span></button>').join("");
+function abrir(re){SEL=PESSOAS.find(p=>p.re===re);ET=SEL.etapa;tela();$("dos").scrollIntoView({behavior:"smooth"});}
+function tela(){
+  $("abas").innerHTML=ETAPAS.map(e=>'<button class="aba" role="tab" aria-selected="'+(e.k===ET)+'" onclick="ET=\''+e.k+'\';SEL=porEtapa(ET)[0];tela()">'+e.nome+'<b>'+porEtapa(e.k).length+'</b></button>').join("")+'<button class="aba bl" role="tab">BLACK <em>LIST</em><b>'+BLACK_LIST.total+'</b></button>';
+  $("desc").textContent=ETAPA(ET).desc;
+  $("lista").innerHTML=porEtapa(ET).map(p=>'<button class="item" role="option" aria-selected="'+(p===SEL)+'" onclick="SEL=PESSOAS.find(x=>x.re===\''+p.re+'\');tela()"><b>'+p.nome+'</b><span>'+ENTRADAS[p.entrada]+'</span><span>'+p.dias+(p.dias===1?' dia':' dias')+' nesta etapa'+(p.pedido?' · <span class="av">'+p.pedido.titulo+'</span>':'')+'</span></button>').join("")||'<p>Ninguém nesta etapa.</p>';
+  const p=SEL;if(!p){$("dos").innerHTML="";return;}
+  $("dos").innerHTML='<div class="cab"><img src="'+FOTO(p.s)+'" alt=""><div><h2>'+p.nome.toUpperCase()+'</h2><p>'+p.cargo+' · '+p.posto+'</p><p>Supervisor: '+p.sup+' · RE '+p.re+'</p></div><span class="carimbo">'+ETAPA(p.etapa).curto.toUpperCase()+'<br><small>desde '+p.desde+'</small></span></div>'+casoHTML(p)+acoesHTML(p);
+}
+tela();
+</script></body></html>

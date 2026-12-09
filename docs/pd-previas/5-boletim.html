@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5 · Boletim da Coordenação</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--papel:#f3eee2;--tinta:#1b1915;--tinta2:#5c564a;--fio:#1b1915;--urg:#9f1d14;--prz:#875300;--rot:#1f4b80;--serif:Georgia,"Times New Roman",serif}
+body{min-height:100vh;background:#d9d3c4;color:var(--tinta);font:16px/1.55 var(--serif);font-variant-numeric:lining-nums}
+.jornal{max-width:1260px;margin:20px auto 40px;padding:22px 34px 34px;background:var(--papel);background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1.2px);background-size:4px 4px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.linha1{display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--fio);font:600 12px "Roboto Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.mast{padding:10px 0 8px;text-align:center;border-bottom:4px double var(--fio)}
+.mast h1{margin:0;font:700 64px/1 var(--serif);letter-spacing:-.01em}
+.mast p{margin:6px 0 0;font:italic 15px var(--serif);color:var(--tinta2)}
+.manchete{padding:16px 0 12px;border-bottom:1px solid var(--fio);text-align:center}
+.manchete h2{margin:0;font:700 40px/1.1 var(--serif)}
+.manchete p{margin:6px 0 0;font-size:16px;color:var(--tinta2)}
+.capa{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:0;margin-top:16px}
+.mat{padding-right:24px;border-right:1px solid var(--fio)}
+.lateral{padding-left:22px}
+.chap{display:inline-block;margin-bottom:4px;font:700 12px "Roboto Condensed";letter-spacing:.12em;text-transform:uppercase}
+.t-urgente{color:var(--urg)}.t-prazo{color:var(--prz)}.t-rotina{color:var(--rot)}
+.lead{display:grid;grid-template-columns:200px 1fr;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--fio)}
+.lead img,.nota img{width:100%;object-fit:cover;background:#2c2924;filter:grayscale(1) contrast(1.1)}
+.lead img{height:240px}
+figcaption{margin-top:4px;font:12px "Roboto Condensed";color:var(--tinta2)}
+.lead h3{margin:0;font:700 34px/1.1 var(--serif)}
+.lead .sub{margin:8px 0 10px;font:italic 17px/1.4 var(--serif);color:var(--tinta2)}
+.lead p{margin:0 0 8px}
+.ler{padding:0;border:0;background:none;font:700 14px "Roboto Condensed";letter-spacing:.04em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px}
+.notas{display:grid;grid-template-columns:repeat(2,1fr)}
+.nota{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:16px 16px 16px 0;border:0;border-bottom:1px solid var(--fio);background:none;text-align:left}
+.nota:hover h3{text-decoration:underline}
+.nota:nth-child(2n){padding:16px 0 16px 16px;border-left:1px solid var(--fio)}
+.nota img{height:100px}
+.nota h3{margin:0 0 4px;font:700 21px/1.15 var(--serif)}
+.nota p{margin:0 0 6px;font-size:14px;line-height:1.45}
+.nota .quem{font:13px "Roboto Condensed";color:var(--tinta2)}
+.lateral h4{margin:0 0 8px;padding-bottom:4px;border-bottom:2px solid var(--fio);font:700 14px "Roboto Condensed";letter-spacing:.12em;text-transform:uppercase}
+.placar{list-style:none;margin:0 0 18px;padding:0}
+.placar li{display:grid;grid-template-columns:44px 1fr;gap:0 10px;padding:8px 0;border-bottom:1px dotted var(--tinta2)}
+.placar .n{grid-row:span 2;font:700 34px/1 var(--serif);text-align:right}
+.placar b{font:700 15px "Roboto Condensed";letter-spacing:.02em}
+.placar small{font-size:12px;line-height:1.35;color:var(--tinta2)}
+.bl{padding:12px 14px;background:var(--tinta);color:#efe9dc}
+.bl b{font:700 18px "Roboto Condensed";letter-spacing:.1em}.bl b em{font-style:normal;color:#ef6a5d}
+.bl p{margin:4px 0 8px;font-size:14px}
+.bl button{height:34px;padding:0 12px;border:1px solid #efe9dc;background:none;color:#efe9dc;font:700 12px "Roboto Condensed";letter-spacing:.08em;text-transform:uppercase}
+.cadernos{display:grid;grid-template-columns:repeat(5,1fr);margin-top:22px;border-top:4px double var(--fio)}
+.cad{padding:10px 12px 4px;border-right:1px solid var(--fio)}
+.cad:last-child{border-right:0}
+.cad h4{margin:0 0 2px;font:700 15px "Roboto Condensed";letter-spacing:.08em;text-transform:uppercase}
+.cad .d{margin:0 0 8px;font-size:12px;line-height:1.35;color:var(--tinta2)}
+.cad button{display:block;width:100%;padding:6px 0;border:0;border-top:1px dotted var(--tinta2);background:none;text-align:left;font:15px var(--serif)}
+.cad button small{display:block;font:12px "Roboto Condensed";color:var(--tinta2)}
+.cad button:hover b{text-decoration:underline}
+dialog{width:min(780px,94vw);max-height:90vh;padding:0;border:0;background:var(--papel);color:var(--tinta);box-shadow:0 30px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(27,25,21,.55)}
+.rep{padding:26px 34px 30px}
+.rep .fechar{float:right;height:34px;padding:0 12px;border:1px solid var(--tinta);background:none;font:700 12px "Roboto Condensed";letter-spacing:.08em;text-transform:uppercase}
+.rep .cab{display:grid;grid-template-columns:120px 1fr;gap:18px;margin:8px 0 6px;padding-bottom:14px;border-bottom:4px double var(--fio)}
+.rep .cab img{width:120px;height:146px;object-fit:cover;filter:grayscale(1) contrast(1.1);background:#2c2924}
+.rep h2{margin:0;font:700 34px/1.1 var(--serif)}
+.rep .cab p{margin:4px 0 0;font:14px "Roboto Condensed";color:var(--tinta2)}
+.c-bloco{padding:12px 0;border-bottom:1px solid var(--fio)}
+.c-bloco h4{margin:0 0 4px;font:700 13px "Roboto Condensed";letter-spacing:.1em;text-transform:uppercase}
+.c-bloco p{margin:0}
+.c-exp{margin-top:6px!important;font-style:italic;color:var(--prz)}
+.c-pede{padding:12px 14px;margin:10px 0;border:2px solid var(--urg)}
+.c-pede h4{color:var(--urg)}.c-pede.c-prazo{border-color:var(--prz)}.c-pede.c-prazo h4{color:var(--prz)}.c-pede.c-rotina{border-color:var(--rot)}.c-pede.c-rotina h4{color:var(--rot)}
+.c-faltas ol,.c-hist ol{list-style:none;margin:0;padding:0}
+.c-faltas ol{display:flex;flex-wrap:wrap;gap:0}
+.c-faltas li{display:flex;flex-direction:column;padding:4px 12px 4px 0;margin-right:12px;border-right:1px solid #c9c1ae;font:13px/1.3 "Roboto Condensed"}
+.f-d{font:700 16px var(--serif)}
+.f-antes,.f-depois,.f-aguardando{color:var(--urg)}.f-depois .f-d,.f-aguardando .f-d{text-decoration:underline;text-decoration-thickness:2px}
+.f-conversa{color:var(--rot)}.f-abonada{color:var(--prz)}
+.c-res{margin-top:8px!important;font-size:14px;font-style:italic;color:var(--tinta2)}
+.c-hist li{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:3px 0;font-size:15px}
+.h-d{font:700 14px "Roboto Condensed"}
+.c-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.c-bt{height:40px;padding:0 15px;border:1px solid var(--tinta);background:none;font:700 13px "Roboto Condensed";letter-spacing:.06em;text-transform:uppercase}
+.c-pri{background:var(--tinta);color:var(--papel)}
+@media (max-width:1000px){.capa{grid-template-columns:1fr}.mat{padding:0;border:0}.lateral{padding:16px 0 0}.cadernos{grid-template-columns:1fr 1fr}.notas{grid-template-columns:1fr}.nota:nth-child(2n){padding:16px 0;border-left:0}}
+</style></head><body>
+<main class="jornal">
+  <div class="linha1"><span>Segunda-feira, 07 de dezembro de 2026</span><span>Uso interno da coordenação</span></div>
+  <header class="mast"><h1>Ponto de Decisão</h1><p>Boletim diário da coordenação · Feedback de Faltas</p></header>
+  <div class="manchete"><h2 id="man"></h2><p>Os casos abaixo têm uma decisão pendente da coordenação. Os mais urgentes vêm primeiro.</p></div>
+  <div class="capa">
+    <div class="mat"><article class="lead" id="lead"></article><div class="notas" id="notas"></div></div>
+    <aside class="lateral"><h4>Placar da coordenação</h4><ul class="placar" id="placar"></ul>
+      <div class="bl"><b>BLACK <em>LIST</em> · <span id="bln"></span></b><p id="bld"></p><button type="button">Abrir a Black List</button></div></aside>
+  </div>
+  <section class="cadernos" id="cad" aria-label="Todos os casos por etapa"></section>
+</main>
+<dialog id="dlg" aria-labelledby="rnome"><div class="rep" id="rep"></div></dialog>
+<script src="dados.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const ORD={urgente:0,prazo:1,rotina:2};
+const lista=[...PEDIDOS].sort((a,b)=>ORD[a.pedido.tom]-ORD[b.pedido.tom]);
+const L=lista[0],dia=n=>n+(n===1?" dia":" dias");
+$("man").textContent=lista.length+" casos pedem decisão hoje";
+$("lead").innerHTML='<figure style="margin:0"><img src="'+FOTO(L.s)+'" alt=""><figcaption>'+L.nome+', '+L.cargo.toLowerCase()+' no '+L.posto+'</figcaption></figure><div><span class="chap t-'+L.pedido.tom+'">'+TOM[L.pedido.tom]+' · '+ETAPA(L.etapa).nome+'</span><h3>'+L.pedido.titulo+'</h3><p class="sub">'+L.nome+', '+L.cargo.toLowerCase()+', está '+dia(L.dias)+' no Ponto de Decisão.</p><p>'+L.pedido.detalhe+'</p><p>'+L.entradaTexto+'</p><button class="ler" onclick="abrir(\''+L.re+'\')">'+L.pedido.acao+': ver o caso completo</button></div>';
+$("notas").innerHTML=lista.slice(1).map(p=>'<button class="nota" onclick="abrir(\''+p.re+'\')"><img src="'+FOTO(p.s)+'" alt=""><span><span class="chap t-'+p.pedido.tom+'">'+TOM[p.pedido.tom]+'</span><h3>'+p.pedido.titulo+'</h3><p>'+p.pedido.detalhe+'</p><span class="quem">'+p.nome+' · '+ETAPA(p.etapa).nome+'</span></span></button>').join("");
+$("placar").innerHTML=ETAPAS.map(e=>'<li><span class="n">'+porEtapa(e.k).length+'</span><b>'+e.nome+'</b><small>'+e.desc+'</small></li>').join("");
+$("bln").textContent=BLACK_LIST.total;$("bld").textContent=BLACK_LIST.desc;
+$("cad").innerHTML=ETAPAS.map(e=>'<div class="cad"><h4>'+e.nome+'</h4><p class="d">'+e.desc+'</p>'+(porEtapa(e.k).map(p=>'<button onclick="abrir(\''+p.re+'\')"><b>'+p.nome+'</b><small>'+(p.pedido?p.pedido.titulo:dia(p.dias)+' nesta etapa')+'</small></button>').join("")||'<p class="d">Ninguém nesta etapa.</p>')+'</div>').join("");
+function abrir(re){const p=PESSOAS.find(x=>x.re===re);
+  $("rep").innerHTML='<button class="fechar" onclick="dlg.close()">Fechar</button><span class="chap">'+ETAPA(p.etapa).nome+' desde '+p.desde+'</span><div class="cab"><img src="'+FOTO(p.s)+'" alt=""><div><h2 id="rnome">'+p.nome+'</h2><p>'+p.cargo+' · '+p.posto+'</p><p>Supervisor: '+p.sup+' · RE '+p.re+'</p></div></div>'+casoHTML(p)+acoesHTML(p);
+  $("dlg").showModal();$("dlg").scrollTop=0;}
+</script></body></html>

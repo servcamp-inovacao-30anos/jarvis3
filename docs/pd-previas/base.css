@@ -1,0 +1,12 @@
+/* fontes que o Jarvis já tem (as mesmas da Black List) */
+@font-face{font-family:"Oswald";src:url("../../assets/fonts/oswald/oswald-latin.woff2") format("woff2");font-weight:200 700}
+@font-face{font-family:"Courier Prime";src:url("../../assets/fonts/courier-prime/courier-prime-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Courier Prime";src:url("../../assets/fonts/courier-prime/courier-prime-700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Roboto Condensed";src:url("../../assets/fonts/roboto-condensed/roboto-condensed-latin.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Plus Jakarta Sans";src:url("../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:200 800}
+*{box-sizing:border-box}
+html,body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.fb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

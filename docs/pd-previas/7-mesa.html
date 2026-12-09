@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponto de Decisão: Mesa do Investigador</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<style>
+/* ===== 7 · Mesa do Investigador (painel de tela inteira) =====
+   Luz: uma luminária, acima e à esquerda. Toda sombra cai para baixo e para a direita (contato + ambiente).
+   Movimento: curva expo-out; só transform e opacity; só o que é clicável reage ao ponteiro. */
+:root{
+  --tinta:#251c14;--papel:#efe5cf;--ambar:#f2b35c;
+  --f-tit:"Oswald","Arial Narrow",sans-serif;--f-ler:"Plus Jakarta Sans",system-ui,sans-serif;--f-ficha:"Courier Prime","Courier New",monospace;--f-rot:"Roboto Condensed","Arial Narrow",sans-serif;
+  --curva:cubic-bezier(.16,1,.3,1);--t-hover:140ms;--t-press:80ms;--t-luz:280ms;
+  --s-contato:0 1px 1px rgba(0,0,0,.5),1px 2px 2px rgba(0,0,0,.26);
+  --s-amb:3px 9px 18px -5px rgba(0,0,0,.55);
+  --s-alta:2px 4px 4px rgba(0,0,0,.28),9px 24px 34px -10px rgba(0,0,0,.72);
+  --mv-fundo:#f1e8d4;--mv-texto:#251c14;--mv-texto-2:#5a4834;--mv-linha:rgba(37,28,20,.24);--mv-acento:#2a1f15;--mv-acento-texto:#f7ecd4;--mv-erro:#9d2b20;--mv-raio:3px;
+  --mv-sombra:0 1px 1px rgba(0,0,0,.45),6px 26px 50px -12px rgba(0,0,0,.8);
+  --mv-sombra-arrasto:2px 4px 4px rgba(0,0,0,.3),14px 34px 44px -12px rgba(0,0,0,.75);
+  --mv-fonte:"Plus Jakarta Sans",system-ui,sans-serif;--mv-fonte-titulo:"Oswald","Arial Narrow",sans-serif;--mv-duracao:240ms;--mv-curva:cubic-bezier(.16,1,.3,1);
+  --tx-veio:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .12' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .03 0 0 0 0 .015 1.6 0 0 0 -.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
+  --tx-feltro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .86 0 0 0 0 .72 1.2 0 0 0 -.56'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tx-papel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .14 .3 0 0 0 -.11'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --tx-pardo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .12 0 0 0 0 .05 .6 0 0 0 -.24'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .65' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .78 1.3 0 0 0 -.86'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --tx-tinta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 0 0 0 2.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+  --seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23251c14' stroke-width='1.6'/%3E%3C/svg%3E");
+  --kraft:var(--tx-pardo),linear-gradient(172deg,#cda46f 0%,#b98d57 100%);
+  --creme:var(--tx-papel),linear-gradient(168deg,#f8f1e2 0%,#ebdfc5 100%);
+}
+html{background:#170f0a;color:var(--papel)}
+body{position:relative;font:15px/1.45 var(--f-ler);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(55% 60% at 8% -8%,rgba(255,184,96,.18),transparent 64%),
+  radial-gradient(130% 120% at 50% 40%,transparent 50%,rgba(0,0,0,.62) 100%),
+  repeating-linear-gradient(180deg,transparent 0 228px,rgba(0,0,0,.5) 228px 230px,rgba(255,214,170,.055) 230px 231px,transparent 231px 232px),
+  var(--tx-veio),linear-gradient(172deg,#33231a 0%,#251910 50%,#1b120c 100%);
+  background-size:auto,auto,auto,640px 640px,auto}
+h1,h2,h3,h4,p{margin:0}
+.fb-sr{white-space:nowrap}
+
+/* luz da luminária: desliza até o caso aberto ou até o clicável sob o ponteiro (não segue o ponteiro livre) */
+.luz{position:fixed;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none;transition:transform var(--t-luz) var(--curva),opacity var(--t-luz) ease-out}
+.luz::before{content:"";position:absolute;left:-560px;top:-560px;width:1120px;height:1120px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,198,116,.32),rgba(255,176,86,.14) 40%,rgba(255,160,70,.05) 68%,rgba(255,160,70,0))}
+
+/* ---------- esqueleto do painel (o mesmo da Black List) ---------- */
+.app{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px;height:100vh;height:100dvh;padding:10px 16px 14px}
+.central{position:relative;min-height:0;display:grid;grid-template-columns:clamp(270px,21vw,390px) minmax(0,1fr) clamp(380px,31vw,620px);gap:14px}
+
+/* ---------- barra do topo ---------- */
+.topo{position:relative;z-index:6;display:flex;align-items:center;gap:12px 18px;min-height:58px}
+.marca{display:flex;align-items:center;gap:14px;min-width:0}
+.emblema{flex:none;width:52px;height:52px;filter:drop-shadow(1px 3px 2px rgba(0,0,0,.65)) drop-shadow(4px 10px 12px rgba(0,0,0,.45))}
+.tit h1{font:600 30px/1 var(--f-tit);letter-spacing:.012em;white-space:nowrap;color:transparent;
+  background:linear-gradient(180deg,#f6dfa6 0%,#d0a659 46%,#a07836 54%,#dcbb74 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 #000)}
+.tit p{margin-top:5px;padding-top:5px;border-top:1px solid rgba(214,180,112,.28);font:500 12.5px/1.2 var(--f-rot);letter-spacing:.03em;color:#d3bf98;white-space:nowrap}
+.ferr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.busca{position:relative;width:clamp(200px,17vw,320px)}
+.busca input{width:100%;height:36px;padding:0 40px 0 34px;border:0;border-radius:2px;font:14.5px var(--f-ficha);color:var(--tinta);background:var(--creme);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.28),var(--s-contato),var(--s-amb)}
+.busca input::placeholder{color:#6b5a45}
+.busca input::-webkit-search-cancel-button{display:none}
+.lupa{position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;color:#5a4834;pointer-events:none}
+.busca>kbd{position:absolute;right:8px;top:50%;margin-top:-11px;pointer-events:none}
+#busca-res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;margin:0;padding:6px;list-style:none;max-height:360px;overflow:auto;border-radius:2px;color:var(--tinta);background:var(--creme);box-shadow:var(--mv-sombra)}
+#busca-res li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:2px;cursor:pointer}
+#busca-res li:hover{background:rgba(37,28,20,.07)}
+#busca-res li.ativo{background:rgba(214,150,52,.28)}
+#busca-res img{width:34px;height:38px;object-fit:cover;padding:2px 2px 5px;background:#fbf8f1;box-shadow:0 1px 1px rgba(0,0,0,.3)}
+#busca-res b{display:block;font:500 16px/1.15 var(--f-tit)}
+#busca-res small{display:block;font:12.5px/1.3 var(--f-ficha);color:#5a4834}
+#busca-res .nada{cursor:default;font:14px/1.4 var(--f-ficha);color:#5a4834}
+#busca-res .nada:hover{background:none}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:4px;font:700 12px/1 var(--f-ficha);color:#2a2118;
+  background:linear-gradient(180deg,#faf4e7,#ddd0b4);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.45)}
+.sel select{height:36px;max-width:190px;padding:0 28px 0 10px;border:0;border-radius:2px;appearance:none;-webkit-appearance:none;font:14px var(--f-ler);color:var(--tinta);cursor:pointer;
+  background:var(--seta) right 10px center/10px 6px no-repeat,linear-gradient(180deg,#f6eedd,#e6d9bd);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),var(--s-contato),var(--s-amb)}
+.bt-mesa{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:0;border-radius:3px;font:600 13.5px/1 var(--f-rot);letter-spacing:.02em;color:#f1e4c8;white-space:nowrap;
+  background:linear-gradient(180deg,#3d2a1c,#2a1c12);box-shadow:inset 0 1px 0 rgba(255,220,170,.14),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.6),2px 5px 10px -4px rgba(0,0,0,.6);transition:transform var(--t-press) ease-out}
+.bt-mesa::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,220,170,.12);opacity:0;transition:opacity var(--t-hover) ease-out}
+.bt-mesa:hover::before{opacity:1}
+.bt-mesa kbd{min-width:20px;height:20px}
+.bt-ouro{color:#2a1b08;background:linear-gradient(180deg,#e9c77f 0%,#c99d50 50%,#b58a3e 100%);box-shadow:inset 0 1px 0 rgba(255,246,215,.8),inset 0 -1px 0 rgba(80,52,12,.6),0 1px 1px rgba(0,0,0,.6),2px 5px 10px -4px rgba(0,0,0,.6)}
+.bt-ouro::before{background:rgba(255,248,225,.3)}
+.bt-texto{padding:4px 2px;border:0;background:none;font:600 13.5px var(--f-rot);color:#f2c47e;text-decoration:underline;text-underline-offset:3px;transition:transform var(--t-press) ease-out}
+.bt-texto:hover{color:#ffd99c}
+.bt-mesa:active,.bt-texto:active{transform:scale(.98)}
+
+/* hover de clicável: só elevação e luz no fundo, por opacidade */
+.hv{position:relative;isolation:isolate}
+.hv::before,.hv::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity var(--t-hover) ease-out}
+.hv::before{background:rgba(255,250,238,.34)}
+.hv::after{box-shadow:var(--s-alta)}
+.hv:hover::before,.hv:hover::after{opacity:1}
+.hv:active{transform:scale(.98)}
+
+/* ---------- indicadores (filtram o quadro e recebem cartões) ---------- */
+.kpis{position:relative;z-index:4;display:grid;grid-template-columns:1.3fr repeat(5,minmax(0,1fr)) 1.25fr;gap:10px}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:end;gap:4px 8px;min-height:68px;padding:8px 11px 8px;border:0;border-radius:3px;text-align:left;color:var(--tinta);
+  background:var(--kraft);box-shadow:inset 0 1px 0 rgba(255,236,200,.5),inset 0 -1px 0 rgba(0,0,0,.25),var(--s-contato),var(--s-amb);transition:transform var(--t-press) ease-out}
+.kpi-rot{grid-column:1/-1;justify-self:start;max-width:100%;padding:3px 6px 2px;border-radius:1px;background:linear-gradient(180deg,#fcf8ef,#efe7d6);box-shadow:inset 0 0 0 1px rgba(60,40,20,.14);
+  font:700 12.5px/1.15 var(--f-rot);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font:700 11.5px/1.25 var(--f-ficha);color:#3d2e1e;min-width:0}
+.kpi-n{display:inline-block;font:500 clamp(24px,2.1vw,34px)/.9 var(--f-tit);font-variant-numeric:tabular-nums}
+.kpi[aria-pressed="true"]{background:var(--tx-pardo),linear-gradient(172deg,#e2bd86 0%,#cfa36b 100%);box-shadow:inset 0 0 0 2px var(--tinta),inset 0 1px 0 rgba(255,236,200,.6),var(--s-contato),var(--s-amb)}
+.kpi-ped .kpi-n{color:#7e2219}
+.kpi-bl{color:#eef0f2;background:linear-gradient(100deg,transparent 22%,rgba(255,255,255,.1) 40%,transparent 56%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.05) 1px 2px,transparent 2px 4px),linear-gradient(180deg,#6f747a 0%,#50555b 48%,#43474c 52%,#5a5f65 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.7),4px 10px 20px -6px rgba(0,0,0,.75)}
+.kpi-bl .kpi-rot{display:flex;align-items:center;gap:7px;padding:2px;background:linear-gradient(180deg,#d8b872,#8f6c30);box-shadow:inset 0 1px 0 rgba(255,242,205,.7),0 1px 1px rgba(0,0,0,.55)}
+.kpi-bl .kpi-rot span{padding:3px 7px 2px;background:#f3ecdc;color:#1d140c;font:700 12.5px/1 var(--f-ficha)}
+.kpi-bl .kpi-sub{color:#e6e9ec;font-family:var(--f-rot);font-weight:600}
+.fecho{position:relative;flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f1f3f5,#9aa1a8 52%,#50565c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.6)}
+.fecho::after{content:"";position:absolute;left:6px;top:4px;width:4px;height:7px;border-radius:2px 2px 1px 1px;background:#1b1d20}
+
+/* ---------- painéis ---------- */
+.painel{position:relative;z-index:2;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:3px}
+.p-cab{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:12px 14px 10px}
+.p-cab h2{font:500 18px/1.1 var(--f-tit);letter-spacing:.01em}
+.p-rola{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(60,40,20,.45) transparent}
+.p-pe{padding:8px 14px 10px;font:12px/1.3 var(--f-ficha);color:#3d2e1e;border-top:1px solid rgba(60,40,20,.25)}
+.etq{display:inline-block;padding:4px 7px 3px;border-radius:1px;font:700 12px/1 var(--f-ficha);color:#241a11;background:#f2eadb;box-shadow:var(--s-contato);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* fila de prioridade: pasta parda com as fotos presas */
+.fila{color:var(--tinta);background:var(--kraft);box-shadow:inset 0 1px 0 rgba(255,236,200,.5),inset 0 -1px 0 rgba(0,0,0,.25),var(--s-contato),var(--s-amb)}
+.fila .p-cab{border-bottom:1px solid rgba(60,40,20,.28);box-shadow:0 1px 0 rgba(255,236,200,.35)}
+.fila .p-cab p{flex-basis:100%;font-size:12.5px;line-height:1.35;color:#33251a}
+.fila-lista{display:grid;gap:20px;margin:0;padding:22px 12px 16px;list-style:none}
+.faixa-vazia{padding:8px 2px;font:14px/1.45 var(--f-ficha);color:#33251a}
+.pedido{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;width:100%;padding:11px 11px 12px;border:0;border-radius:2px;text-align:left;color:var(--tinta);
+  background:var(--creme);box-shadow:var(--s-contato),var(--s-amb);transform:rotate(var(--r,0deg));transition:transform var(--t-press) ease-out}
+.pedido.hv:active{transform:rotate(var(--r,0deg)) scale(.98)}
+.pedido.aberto{box-shadow:0 0 0 2px var(--tinta),var(--s-contato),var(--s-amb)}
+.ped-txt{display:grid;gap:4px;min-width:0}
+.ped-nome{font:500 17px/1.1 var(--f-tit)}
+.ped-tit{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 13px/1.35 var(--f-ler)}
+.ped-acao{font:700 12px/1.3 var(--f-rot);letter-spacing:.01em;color:#3d2e1e}
+.selo{justify-self:start;display:inline-block;padding:3px 6px 2px;border:1.5px solid currentColor;border-radius:2px;font:700 11.5px/1.1 var(--f-rot);letter-spacing:.03em;white-space:nowrap}
+.s-urgente{color:#962a1f;background:rgba(150,42,31,.07)}
+.s-prazo{color:#74490d;background:rgba(160,110,30,.1)}
+.s-rotina{color:#33475d;background:rgba(51,71,93,.07)}
+
+/* fotos instantâneas com clipe */
+.pol{position:relative;display:block;flex:none;padding:5px 5px 17px;border-radius:1px;background:linear-gradient(170deg,#fcf9f2,#eee8da);box-shadow:0 1px 1px rgba(0,0,0,.35),2px 4px 8px -3px rgba(0,0,0,.45)}
+.pol img{display:block;width:56px;height:64px;object-fit:cover;background:#d3cab8;filter:sepia(.18) contrast(1.05)}
+.pol::after{content:"";position:absolute;left:5px;top:5px;right:5px;bottom:17px;pointer-events:none;
+  background:linear-gradient(155deg,rgba(255,255,255,.24),rgba(255,255,255,0) 38%),radial-gradient(120% 90% at 50% 40%,transparent 58%,rgba(40,25,10,.26))}
+.pol-leg{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 10.5px/1 var(--f-ficha);letter-spacing:.02em;color:#4a3c2c}
+.clipe{position:absolute;top:-17px;left:9px;z-index:2;width:14px;height:40px;overflow:visible;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.45))}
+.pol-ped{margin:-3px 0 0 -2px;transform:rotate(-2.2deg)}
+.pol-mini{padding:3px 3px 6px}.pol-mini img{width:38px;height:44px}.pol-mini::after{left:3px;top:3px;right:3px;bottom:6px}
+.pol-grande{padding:7px 7px 24px}.pol-grande img{width:96px;height:110px}.pol-grande::after{left:7px;top:7px;right:7px;bottom:24px}
+.pol-grande .pol-leg{bottom:7px;font-size:12px}.pol-grande .clipe{left:14px}
+
+/* ---------- quadro das etapas: o feltro com as pastas de cada etapa ---------- */
+.quadro{padding:10px 12px 12px;border-radius:6px;background:var(--tx-feltro),radial-gradient(120% 90% at 28% 0%,#2c3e32 0%,#1d2a21 72%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 44px rgba(0,0,0,.38),0 1px 1px rgba(0,0,0,.6),5px 16px 30px -8px rgba(0,0,0,.7)}
+.quadro::before{content:"";position:absolute;inset:6px;border:1px dashed rgba(214,196,150,.2);border-radius:4px;pointer-events:none}
+.quadro::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+  background:linear-gradient(135deg,#4a2e1c 0 24px,rgba(0,0,0,.35) 24px 25px,transparent 25px) top left/40px 40px no-repeat,linear-gradient(225deg,#4a2e1c 0 24px,rgba(0,0,0,.35) 24px 25px,transparent 25px) top right/40px 40px no-repeat,
+  linear-gradient(45deg,#4a2e1c 0 24px,rgba(0,0,0,.35) 24px 25px,transparent 25px) bottom left/40px 40px no-repeat,linear-gradient(315deg,#4a2e1c 0 24px,rgba(0,0,0,.35) 24px 25px,transparent 25px) bottom right/40px 40px no-repeat}
+.quadro .p-cab{position:relative;z-index:1;padding:4px 12px 8px 18px;color:#f1e5ca}
+.quadro .p-cab p{font-size:12.5px;color:#cbbd9c}
+.dica{position:relative;z-index:3;display:flex;align-items:center;gap:12px;margin:6px 8px 8px;padding:9px 10px 8px 14px;color:var(--tinta);
+  background:var(--tx-papel),linear-gradient(180deg,#fbf3cb,#f0e2a4);box-shadow:var(--s-contato),var(--s-amb);transform:rotate(-.3deg)}
+.dica p{flex:1;font:13px/1.35 var(--f-ficha)}
+.dica[hidden]{display:none}
+.fita{position:absolute;top:-9px;left:14px;width:80px;height:19px;background:linear-gradient(180deg,rgba(244,236,210,.78),rgba(226,213,176,.66));box-shadow:0 1px 1px rgba(0,0,0,.16);transform:rotate(-3deg);
+  clip-path:polygon(0 10%,5% 0,12% 8%,20% 0,100% 4%,97% 30%,100% 58%,96% 100%,88% 92%,8% 100%,3% 92%,0 70%)}
+.bt-mini{flex:none;height:30px;padding:0 12px;border:1px solid #120c07;border-radius:3px;font:700 13px/1 var(--f-rot);color:#f7ecd4;background:linear-gradient(180deg,#3b2c1f,#221810)}
+.bt-mini.hv::before{background:rgba(255,214,150,.18)}
+.raias{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-auto-rows:minmax(min-content,1fr);gap:10px;padding:4px 8px 6px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(214,196,150,.35) transparent}
+.raia{position:relative;display:grid;grid-template-columns:clamp(104px,9vw,150px) minmax(0,1fr);min-height:72px;border-radius:3px;color:var(--tinta);background:var(--kraft);
+  box-shadow:inset 0 1px 0 rgba(255,236,200,.5),inset 0 -1px 0 rgba(0,0,0,.25),var(--s-contato),var(--s-amb)}
+.raia-cab{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:9px 10px 9px 11px;border-right:1px solid rgba(60,40,20,.3);box-shadow:1px 0 0 rgba(255,236,200,.35)}
+.raia-nome{font:500 15px/1.1 var(--f-tit);letter-spacing:.005em}
+.raia-n{font:700 12px/1 var(--f-ficha);color:#3d2e1e;font-variant-numeric:tabular-nums}
+.raia-n b{font:500 24px/1 var(--f-tit);margin-right:4px;color:var(--tinta)}
+.raia-cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));align-content:start;gap:8px;margin:0;padding:9px 10px 10px;list-style:none}
+.raia-vazia{display:flex;align-items:center;min-height:52px;padding:0 12px;border:1.5px dashed rgba(60,40,20,.38);border-radius:2px;font:12.5px/1.35 var(--f-ficha);color:#33251a}
+.pessoa{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:center;width:100%;padding:6px 9px 7px 6px;border:0;border-radius:2px;text-align:left;color:var(--tinta);
+  background:var(--tx-papel),repeating-linear-gradient(180deg,transparent 0 17px,rgba(60,100,150,.1) 17px 18px) 0 22px/100% calc(100% - 26px) no-repeat,linear-gradient(170deg,#f8f1e3 0%,#ece1ca 100%);
+  box-shadow:var(--s-contato),var(--s-amb);transition:transform var(--t-press) ease-out}
+.pessoa.aberto{box-shadow:0 0 0 2px var(--tinta),var(--s-contato),var(--s-amb)}
+.p-txt{display:grid;gap:2px;min-width:0}
+.p-nome{font:500 15.5px/1.1 var(--f-tit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-meta{display:flex;flex-wrap:wrap;gap:0 10px;font:700 11.5px/1.35 var(--f-ficha);color:#5a4834;font-variant-numeric:tabular-nums}
+.pessoa .selo{padding:2px 5px 1px;font-size:11px}
+.p-cargo{font-size:12px;line-height:1.3;color:#3a2c1f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gaveta{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px 6px 12px;border-radius:4px;color:#eef0f2;
+  background:linear-gradient(100deg,transparent 22%,rgba(255,255,255,.1) 40%,transparent 56%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.05) 1px 2px,transparent 2px 4px),linear-gradient(180deg,#6f747a 0%,#50555b 48%,#43474c 52%,#5a5f65 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.7),4px 10px 20px -6px rgba(0,0,0,.75)}
+.g-moldura{flex:none;padding:3px;border-radius:2px;background:linear-gradient(180deg,#d8b872,#8f6c30);box-shadow:inset 0 1px 0 rgba(255,242,205,.7),0 1px 1px rgba(0,0,0,.55)}
+.g-cartao{display:block;padding:4px 9px 3px;background:#f3ecdc;color:#1d140c;font:700 13px/1 var(--f-ficha);white-space:nowrap;box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}
+.g-txt{font-size:12.5px;line-height:1.3;color:#e8ebee}
+.g-txt b{font:500 18px/1 var(--f-tit);margin-right:4px;font-variant-numeric:tabular-nums}
+.g-puxador{flex:none;margin-left:auto;width:64px;height:10px;border-radius:5px;background:linear-gradient(180deg,#e9ecef,#8d949b 55%,#c5cad0);box-shadow:0 1px 1px rgba(0,0,0,.6),2px 4px 6px -2px rgba(0,0,0,.5)}
+
+/* ---------- ficha do caso: o dossiê aberto, sob a luz ---------- */
+.ficha{flex:1;min-height:0;display:flex;flex-direction:column}
+.pasta{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:11px;border-radius:3px 8px 4px 4px;background:var(--tx-pardo),linear-gradient(168deg,#cfa36b 0%,#b48650 100%);
+  box-shadow:inset 0 1px 0 rgba(255,236,200,.45),inset 0 -1px 0 rgba(0,0,0,.3),var(--s-contato),4px 18px 36px -10px rgba(0,0,0,.8)}
+.folha{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:1px;color:var(--tinta);
+  background:var(--tx-papel),radial-gradient(130% 90% at 18% 0%,#fdf7ea 0%,#f2e8d2 55%,#e9dcc0 100%);box-shadow:0 1px 1px rgba(0,0,0,.32),3px 7px 14px -5px rgba(0,0,0,.45)}
+.folha::before{content:"";position:absolute;left:0;right:0;top:44%;height:14px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(120,90,50,.07) 45%,rgba(255,255,255,.3) 56%,transparent)}
+.grampo{position:absolute;top:9px;left:20px;z-index:2;width:28px;height:5px;border-radius:2px;background:linear-gradient(180deg,#f6f7f8,#8e959c 62%,#c9ced3);box-shadow:0 1px 1px rgba(0,0,0,.45),1px 2px 2px -1px rgba(0,0,0,.3);transform:rotate(-9deg)}
+.f-rolagem{position:relative;flex:1;min-height:0;overflow:auto;padding:14px 22px 16px;scrollbar-width:thin;scrollbar-color:rgba(60,40,20,.35) transparent}
+.f-vazio{display:grid;align-content:center;gap:8px;height:100%;min-height:180px;max-width:44ch;font-size:14.5px;color:#3a2c1f}
+.f-vazio .vazio-t{font:500 20px/1.2 var(--f-tit)}
+.trilha{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0 0 10px 40px;font:12.5px/1.3 var(--f-ficha);color:#5a4834}
+.trilha button{padding:2px;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:rgba(90,72,52,.45);text-underline-offset:3px}
+.trilha button:hover{color:#1f160e;text-decoration-color:currentColor}
+.trilha [aria-current]{font-weight:700;color:var(--tinta)}
+.f-cab{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:start;padding-bottom:14px;border-bottom:1px dashed rgba(37,28,20,.3)}
+.f-foto{position:relative;display:block;margin:8px 0 0 4px;border-radius:1px}
+.f-foto .pol{transform:rotate(-2.5deg)}
+.f-id{min-width:0;padding-right:4px}
+.f-nome{margin-top:2px;font:500 clamp(26px,2.3vw,36px)/1.02 var(--f-tit);text-wrap:balance}
+.f-cargo{margin:5px 0 10px;font-size:14px;color:#3a2c1f}
+.f-dl{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.f-dl dt{font:600 11.5px/1.2 var(--f-rot);letter-spacing:.03em;color:#6a5640}
+.f-dl dd{margin:2px 0 0;font:700 13px/1.25 var(--f-ficha);font-variant-numeric:tabular-nums}
+.carimbo{display:inline-block;margin-top:12px;max-width:170px;padding:5px 9px 4px;border:3px double currentColor;border-radius:4px;text-align:center;font:600 14px/1.05 var(--f-tit);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink);opacity:.86;transform:rotate(-7deg);-webkit-mask-image:var(--tx-tinta);mask-image:var(--tx-tinta);-webkit-mask-size:160px;mask-size:160px;pointer-events:none}
+.k-convocacao{--ink:#2c4f8f}.k-acordo{--ink:#2f6b45}.k-concluido{--ink:#4c5d52}.k-alerta{--ink:#8a5212}.k-desligado{--ink:#a3261b}
+.f-corpo{display:grid;gap:15px;padding-top:14px}
+.c-bloco h4{margin:0 0 6px;font:600 12.5px/1.2 var(--f-rot);letter-spacing:.04em;color:#5d4a35}
+.c-bloco p{font-size:14.5px;line-height:1.55;max-width:70ch}
+.c-exp{margin-top:6px;font:700 13px/1.4 var(--f-ficha)!important;color:#74490d}
+.c-pede{padding:10px 12px;border:1.5px solid;border-radius:2px}
+.c-urgente{border-color:rgba(150,42,31,.55);background:rgba(150,42,31,.06)}.c-urgente h4{color:#962a1f}
+.c-prazo{border-color:rgba(116,73,13,.5);background:rgba(160,110,30,.08)}.c-prazo h4{color:#74490d}
+.c-rotina{border-color:rgba(51,71,93,.45);background:rgba(51,71,93,.06)}.c-rotina h4{color:#33475d}
+.c-faltas ol{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}
+.c-faltas li{display:grid;gap:1px;min-width:108px;padding:5px 8px 6px;border:1px solid rgba(37,28,20,.22);border-radius:2px;background:rgba(255,255,255,.4)}
+.f-d{font:700 13px/1.2 var(--f-ficha);font-variant-numeric:tabular-nums}
+.f-t{font-size:11.5px;line-height:1.25;color:#4b3c2b}
+.c-faltas .f-conversa{border-color:rgba(44,79,143,.45);background:rgba(44,79,143,.08)}
+.c-faltas .f-depois{border-color:rgba(150,42,31,.55);background:rgba(150,42,31,.06)}
+.c-faltas .f-aguardando{border:1.5px dashed rgba(150,42,31,.7)}
+.c-faltas .f-abonada{border-style:dotted}
+.c-res{font-size:13.5px!important;color:#3d2e1e}
+.c-hist ol{position:relative;z-index:0;margin:0;padding:0;list-style:none}
+.c-hist li{position:relative;display:grid;grid-template-columns:52px 1fr;gap:10px;padding:7px 0;border-top:1px dotted rgba(37,28,20,.28);font-size:14px;line-height:1.45}
+.h-d{font:700 13px/1.45 var(--f-ficha);color:#5d4a35;font-variant-numeric:tabular-nums}
+.c-hist li.novo::after{content:"";position:absolute;inset:0 -8px;z-index:-1;border-radius:2px;background:rgba(242,179,92,.42);opacity:0;animation:marca 2.6s ease-out}
+@keyframes marca{0%,45%{opacity:1}to{opacity:0}}
+.f-acoes{display:flex;flex-wrap:wrap;gap:8px;padding:11px 16px 12px;border-top:1px solid rgba(37,28,20,.22);background:linear-gradient(180deg,#efe5cf,#e6d9bd);box-shadow:0 -8px 14px -10px rgba(60,40,20,.4)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 13px;border:1px solid rgba(37,28,20,.38);border-radius:3px;font:600 13.5px/1 var(--f-ler);color:var(--tinta);white-space:nowrap;
+  background:linear-gradient(180deg,#fbf5e8,#eadfc6);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 1px 1px rgba(0,0,0,.22);transition:transform var(--t-press) ease-out}
+.bt-pri{border-color:#120c07;color:#f7ecd4;background:linear-gradient(180deg,#3b2c1f,#221810);box-shadow:inset 0 1px 0 rgba(255,228,180,.22),0 1px 1px rgba(0,0,0,.45),1px 3px 6px -2px rgba(0,0,0,.4)}
+.bt.hv::before{background:rgba(255,255,255,.42)}.bt-pri.hv::before{background:rgba(255,214,150,.16)}
+.bt.hv::after{box-shadow:0 1px 1px rgba(0,0,0,.25),2px 5px 10px -3px rgba(0,0,0,.35)}
+.bt kbd{min-width:20px;height:20px;font-size:11px}
+
+.nota{position:fixed;left:20px;bottom:20px;z-index:60;max-width:min(460px,calc(100vw - 40px));padding:11px 14px;color:#2a2118;font:13.5px/1.4 var(--f-ficha);
+  background:var(--tx-papel),linear-gradient(180deg,#fbf3cb,#f0e2a4);box-shadow:var(--s-contato),var(--s-amb)}
+.nota[hidden]{display:none}
+
+/* ---------- diálogos de papel (atalhos, Black List, sistema de design e o de mover do módulo) ---------- */
+.papel-dlg,dialog.mv-dialogo{border:0;border-radius:3px;color:var(--tinta);background:var(--tx-papel),linear-gradient(176deg,#f8f0df 0%,#ebdfc5 100%);box-shadow:var(--mv-sombra)}
+.papel-dlg{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 24px 18px;overflow:auto}
+.papel-dlg::backdrop,dialog.mv-dialogo::backdrop{background:radial-gradient(60% 60% at 50% 45%,rgba(20,12,6,.45),rgba(8,5,2,.74))}
+.papel-dlg h2{margin-bottom:14px;font:500 22px/1.15 var(--f-tit)}
+.papel-dlg h3{margin:16px 0 6px;font:600 13px/1.2 var(--f-rot);letter-spacing:.04em;color:#5d4a35}
+.papel-dlg p{font-size:14px;line-height:1.5}
+.atalhos-dl{display:grid;gap:8px;margin:0}
+.atalhos-dl div{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;padding-bottom:8px;border-bottom:1px dotted rgba(37,28,20,.25)}
+.atalhos-dl dt{display:flex;gap:4px;flex-wrap:wrap}
+.atalhos-dl dd{margin:0;font-size:14px}
+.dlg-nota{margin-top:12px;font:13px/1.45 var(--f-ficha)!important;color:#4b3c2b}
+.dlg-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.ds-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ds-cores li{display:flex;align-items:center;gap:8px;font:12.5px/1.25 var(--f-ficha)}
+.ds-cores i{flex:none;width:26px;height:26px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.ds-tipos{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:14px}
+dialog.mv-dialogo .mv-cab{border-bottom:1px dashed var(--mv-linha)}
+dialog.mv-dialogo .mv-titulo{font:500 22px/1.15 var(--f-tit)}
+dialog.mv-dialogo .mv-pessoa img{width:46px;height:54px;padding:3px 3px 8px;border-radius:0;background:#fbf8f1;box-shadow:0 1px 1px rgba(0,0,0,.3),1px 3px 6px -2px rgba(0,0,0,.35);transform:rotate(-2deg)}
+dialog.mv-dialogo .mv-pessoa b{font:500 17px/1.15 var(--f-tit)}
+dialog.mv-dialogo .mv-pessoa small,dialog.mv-dialogo .mv-de-para{font-family:var(--f-ficha)}
+dialog.mv-dialogo .mv-rotulo{font:700 13px/1.2 var(--f-rot);letter-spacing:.02em}
+dialog.mv-dialogo .mv-campo textarea,dialog.mv-dialogo .mv-campo input{border:0;border-bottom:1.5px solid rgba(37,28,20,.45);border-radius:0;font:15px/24px var(--f-ficha);padding:4px 8px;
+  background:repeating-linear-gradient(180deg,transparent 0 23px,rgba(60,100,150,.14) 23px 24px) local,rgba(255,255,255,.45)}
+dialog.mv-dialogo .mv-campo input{height:40px}
+dialog.mv-dialogo [aria-invalid="true"]{border-bottom-color:var(--mv-erro)}
+dialog.mv-dialogo .mv-apoio{border:1.5px solid rgba(150,42,31,.45);border-radius:2px;background:rgba(150,42,31,.05);color:#5c2419;font:13.5px/1.45 var(--f-ficha)}
+dialog.mv-dialogo .mv-destino{border:1px solid rgba(37,28,20,.3);border-radius:3px;background:linear-gradient(180deg,#fcf7ec,#efe4cc);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1px rgba(0,0,0,.15);transition:transform var(--t-press) ease-out}
+dialog.mv-dialogo .mv-destino:hover:not(:disabled){border-color:var(--tinta);background:linear-gradient(180deg,#fffbf2,#f4ead6)}
+dialog.mv-dialogo .mv-destino b{font:500 16px/1.2 var(--f-tit)}
+dialog.mv-dialogo .mv-destino .mv-n{font:500 20px/1 var(--f-tit)}
+dialog.mv-dialogo .mv-acoes{background:linear-gradient(180deg,#efe5cf,#e8dcc1);border-top:1px solid var(--mv-linha)}
+dialog.mv-dialogo .mv-bt{border-radius:3px;border:1px solid rgba(37,28,20,.38);background:linear-gradient(180deg,#fbf5e8,#eadfc6);font:600 14px/1 var(--f-ler);transition:transform var(--t-press) ease-out}
+dialog.mv-dialogo .mv-bt:hover{border-color:var(--tinta)}
+dialog.mv-dialogo .mv-bt-pri{border-color:#120c07;color:#f7ecd4;background:linear-gradient(180deg,#3b2c1f,#221810)}
+dialog.mv-dialogo .mv-bt-pri:hover{filter:none;background:linear-gradient(180deg,#4b3827,#2b1f15)}
+.mv-aviso{border-radius:3px;color:#f6ecd6;background:linear-gradient(180deg,#2e2218,#1f160f);font:14px/1.35 var(--f-ficha);box-shadow:0 1px 1px rgba(0,0,0,.5),8px 22px 40px -12px rgba(0,0,0,.75)}
+.mv-desfazer{border-radius:3px;color:#f2b35c;font-family:var(--f-rot)}
+.mv-dica{border-radius:1px;color:#1d140c;background:#f3ecdc;font:700 12.5px/1.2 var(--f-ficha);box-shadow:var(--s-contato),var(--s-amb)}
+.mv-dica.mv-dica-nao{color:#4a3c2c;background:#d9cfbd}
+
+/* ---------- arrastar: alvos e espaço reservado ---------- */
+.pedido.mv-origem,.pessoa.mv-origem,.f-foto.mv-origem{opacity:1;outline:2px dashed rgba(60,40,20,.55);outline-offset:-2px;background:rgba(20,12,6,.12);box-shadow:none}
+.mv-origem>*{opacity:0}
+html.mv-arrastando .kpi.mv-alvo,html.mv-arrastando .raia.mv-alvo,html.mv-arrastando .gaveta.mv-alvo{outline:2px dashed rgba(242,179,92,.85);outline-offset:3px}
+html.mv-arrastando .mv-alvo.mv-aqui{outline-color:rgba(239,228,204,.32)}
+html.mv-arrastando .mv-alvo.mv-sobre{outline:3px solid var(--ambar);outline-offset:3px}
+html.mv-arrastando .raia.mv-sobre{box-shadow:inset 0 0 0 999px rgba(255,205,120,.2),var(--s-contato),var(--s-amb)}
+html.mv-arrastando .kpi[data-mv-rotulo] .kpi-sub{opacity:0}
+html.mv-arrastando .kpi[data-mv-rotulo]::after{content:attr(data-mv-rotulo);position:absolute;left:11px;right:46px;bottom:7px;font:700 11.5px/1.15 var(--f-rot);pointer-events:none}
+html.mv-arrastando .kpi{position:relative}
+html.mv-arrastando .raia[data-mv-rotulo] .raia-n{opacity:0}
+html.mv-arrastando .raia[data-mv-rotulo]::after{content:attr(data-mv-rotulo);position:absolute;left:11px;bottom:8px;width:calc(clamp(104px,9vw,150px) - 20px);font:700 11.5px/1.15 var(--f-rot);color:#1d140c;pointer-events:none}
+html.mv-arrastando .gaveta[data-mv-rotulo] .g-txt{opacity:0}
+html.mv-arrastando .gaveta[data-mv-rotulo]::after{content:attr(data-mv-rotulo);position:absolute;left:150px;right:90px;top:0;bottom:0;display:flex;align-items:center;font:700 12.5px/1.15 var(--f-rot);color:#fff;pointer-events:none}
+html.mv-arrastando .luz{opacity:.6}
+
+/* foco visível: âmbar sobre a madeira e o feltro, tinta sobre o papel */
+:root :focus-visible{outline:3px solid var(--ambar);outline-offset:2px}
+.fila :focus-visible,.raia :focus-visible,.folha :focus-visible,.papel-dlg :focus-visible,dialog.mv-dialogo :focus-visible,.busca :focus-visible,.dica :focus-visible,.kpi:focus-visible{outline-color:#1d140c}
+
+/* elemento compartilhado ao abrir o caso */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(pd-foto),::view-transition-group(pd-nome){animation-duration:320ms;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+::view-transition-old(pd-foto),::view-transition-new(pd-foto),::view-transition-old(pd-nome),::view-transition-new(pd-nome){animation-duration:320ms;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+
+/* ---------- larguras ---------- */
+@media (min-width:1600px){
+  .app{padding:14px 22px 18px;gap:14px}
+  .central{gap:18px}
+  .kpi{min-height:78px;padding:10px 14px}
+  .pol-mini img{width:44px;height:50px}
+  .p-nome{font-size:17px}
+  .raia-cartoes{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .f-rolagem{padding:18px 30px 20px}
+}
+@media (max-width:1279px) and (min-width:900px){
+  .tit p{display:none}
+  .kpis{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .kpi-sub{display:none}
+  .central{grid-template-columns:250px minmax(0,1fr) 360px}
+  .sel select{max-width:150px}
+}
+/* celular: os painéis empilham e a página rola */
+@media (max-width:899px){
+  .app{height:auto;min-height:100dvh;grid-template-rows:none;padding:10px 12px 24px}
+  .topo{flex-wrap:wrap}
+  .tit h1{font-size:25px}.tit p{white-space:normal}
+  .ferr{flex:1 1 100%;flex-wrap:wrap}
+  .busca{flex:1 1 100%;width:auto}
+  .sel{flex:1 1 40%}.sel select{width:100%;max-width:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-ped,.kpi-bl{grid-column:1/-1}
+  .central{grid-template-columns:minmax(0,1fr);gap:16px}
+  .fila .p-rola{max-height:440px}
+  .raias{overflow:visible}
+  .raia{grid-template-columns:minmax(0,1fr)}
+  .raia-cab{flex-direction:row;align-items:baseline;border-right:0;border-bottom:1px solid rgba(60,40,20,.3);box-shadow:0 1px 0 rgba(255,236,200,.35)}
+  html.mv-arrastando .raia[data-mv-rotulo]::after{left:auto;right:12px;top:9px;bottom:auto;width:auto}
+  .gaveta{flex-wrap:wrap}.g-puxador{display:none}
+  html.mv-arrastando .gaveta[data-mv-rotulo]::after{left:130px;right:10px}
+  .ficha{min-height:0}
+  .f-rolagem{overflow:visible;padding:14px 16px 14px}
+  .f-acoes{position:sticky;bottom:0;z-index:4;padding:10px 12px 12px}
+  .f-acoes .bt{flex:1 1 auto}
+  .carimbo{position:static;justify-self:start;grid-column:1/-1;margin-top:6px}
+  .nota{left:12px;right:12px;bottom:76px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".45" stop-color="#9aa1a8"/><stop offset=".55" stop-color="#dde1e5"/><stop offset="1" stop-color="#6f767d"/></linearGradient>
+<linearGradient id="latao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d99a"/><stop offset=".48" stop-color="#c99d50"/><stop offset=".52" stop-color="#9c7433"/><stop offset="1" stop-color="#d8b46e"/></linearGradient>
+</defs></svg>
+<div class="luz" id="luz" aria-hidden="true"></div>
+<div id="vivo" class="fb-sr" aria-live="polite"></div>
+<div class="app">
+  <header class="topo">
+    <div class="marca">
+      <svg class="emblema" viewBox="0 0 60 60" aria-hidden="true" focusable="false">
+        <circle cx="30" cy="30" r="28.5" fill="url(#latao)"/>
+        <circle cx="30" cy="30" r="25" fill="none" stroke="#5b3f14" stroke-width=".9" opacity=".75"/>
+        <circle cx="30" cy="30" r="22.5" fill="#2a1c12"/>
+        <path d="M15 22.5h9.5l3 3H45v17H15z" fill="#c49863" stroke="#120c07" stroke-width=".8"/>
+        <path d="M15 27h30" stroke="#8a6237" stroke-width=".8"/>
+        <circle cx="33.5" cy="33.5" r="7" fill="rgba(255,226,170,.28)" stroke="url(#latao)" stroke-width="2.4"/>
+        <path d="M38.6 38.6l5.6 5.6" stroke="url(#latao)" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+      <div class="tit"><h1>Ponto de Decisão</h1><p>Faltas que pedem decisão da coordenação. Hoje, 07/12/2026.</p></div>
+    </div>
+    <div class="ferr">
+      <div class="busca" role="search">
+        <svg class="lupa" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.2 10.2l4.3 4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <label for="busca" class="fb-sr">Buscar por nome, RE ou posto</label>
+        <input id="busca" type="search" placeholder="Nome, RE ou posto" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="busca-res" aria-autocomplete="list" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+        <ul id="busca-res" role="listbox" aria-label="Casos encontrados" hidden></ul>
+      </div>
+      <label class="sel"><span class="fb-sr">Filtrar por prioridade</span><select id="f-prio"><option value="">Todas as prioridades</option><option value="urgente">Decidir agora</option><option value="prazo">Tem prazo</option><option value="rotina">Acompanhar</option><option value="sem">Sem pedido hoje</option></select></label>
+      <label class="sel"><span class="fb-sr">Filtrar por supervisor</span><select id="f-sup"><option value="">Todos os supervisores</option></select></label>
+      <button class="bt-texto" id="f-limpar" type="button" data-acao="limpar" hidden>Limpar filtros</button>
+      <button class="bt-mesa" id="bt-atalhos" type="button" aria-keyshortcuts="?">Atalhos <kbd aria-hidden="true">?</kbd></button>
+      <button class="bt-mesa bt-ouro" type="button" data-acao="mover" aria-keyshortcuts="M">Mover para…</button>
+    </div>
+  </header>
+
+  <nav class="kpis" id="kpis" aria-label="Indicadores. Clique para filtrar o quadro; solte um cartão numa etapa para mover."></nav>
+
+  <div class="central">
+    <aside class="painel fila" aria-labelledby="fila-t">
+      <div class="p-cab"><h2 id="fila-t">Pedem decisão hoje</h2><span class="etq" id="fila-n"></span><p>Em ordem: decidir agora, tem prazo, acompanhar. Clique para abrir o caso; arraste até uma etapa para decidir.</p></div>
+      <div class="p-rola"><ul class="fila-lista" id="fila"></ul></div>
+      <p class="p-pe"><kbd>↑</kbd> <kbd>↓</kbd> trocam de caso na fila</p>
+    </aside>
+
+    <section class="painel quadro" aria-labelledby="quadro-t">
+      <div class="p-cab"><h2 id="quadro-t">Quadro das etapas</h2><span class="etq" id="quadro-n"></span><p id="quadro-sub"></p></div>
+      <div class="dica" id="dica" hidden><span class="fita" aria-hidden="true"></span><p>Arraste o cartão de uma pessoa até uma etapa para mover. Ou abra o caso e use Mover para…</p><button type="button" class="bt-mini hv" id="dica-ok">Entendi</button></div>
+      <div class="raias" id="raias"></div>
+      <div class="gaveta" id="gaveta" data-etapa="blacklist" role="group" style="margin:8px 8px 0;z-index:1">
+        <i class="fecho" aria-hidden="true"></i>
+        <span class="g-moldura"><span class="g-cartao">Black List</span></span>
+        <span class="g-txt"><b data-conta="gaveta">0</b><span id="g-desc"></span></span>
+        <span class="g-puxador" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <aside class="painel ficha" id="ficha" aria-label="Ficha do caso"></aside>
+  </div>
+</div>
+
+<dialog class="papel-dlg" id="atalhos" aria-labelledby="atalhos-t"><form method="dialog">
+  <h2 id="atalhos-t">Atalhos do teclado</h2>
+  <dl class="atalhos-dl">
+    <div><dt><kbd>/</kbd></dt><dd>Buscar por nome, RE ou posto</dd></div>
+    <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>Enter</kbd></dt><dd>Escolher na busca ou na fila e abrir o caso</dd></div>
+    <div><dt><kbd>M</kbd></dt><dd>Mover o cartão em foco ou o caso aberto</dd></div>
+    <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Desfazer a última mudança enquanto o aviso aparece</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Cancelar o arrasto, fechar a janela, a busca ou o caso</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>Mostrar esta lista</dd></div>
+  </dl>
+  <p class="dlg-nota">Arrastar: segure o cartão e leve até uma etapa do quadro, um indicador ou a gaveta da Black List. No celular, segure o cartão por um instante antes de arrastar.</p>
+  <div class="dlg-acoes"><button class="bt hv" type="button" data-acao="ds">Sistema de design</button><button class="bt bt-pri hv" value="ok">Fechar</button></div>
+</form></dialog>
+
+<dialog class="papel-dlg" id="dlg-bl" aria-labelledby="bl-t"><form method="dialog">
+  <h2 id="bl-t">Black List</h2>
+  <p><b id="bl-total"></b> no arquivo. <span id="bl-desc"></span></p>
+  <p class="dlg-nota">Os nomes ficam no módulo Black List, com acesso só da coordenação. Para enviar alguém, arraste o cartão até a gaveta ou use Mover para… na ficha.</p>
+  <div class="dlg-acoes"><button class="bt bt-pri hv" value="ok">Fechar</button></div>
+</form></dialog>
+
+<dialog class="papel-dlg" id="ds" aria-labelledby="ds-t"><form method="dialog">
+  <h2 id="ds-t">Sistema de design da Mesa</h2>
+  <h3>Cores</h3>
+  <ul class="ds-cores">
+    <li><i style="background:#22170f"></i>Madeira #22170f</li><li><i style="background:#1e2b23"></i>Feltro #1e2b23</li>
+    <li><i style="background:#c49863"></i>Papel pardo #c49863</li><li><i style="background:#efe5cf"></i>Papel creme #efe5cf</li>
+    <li><i style="background:#251c14"></i>Tinta #251c14</li><li><i style="background:#f2b35c"></i>Luz da luminária #f2b35c</li>
+    <li><i style="background:#962a1f"></i>Decidir agora #962a1f</li><li><i style="background:#74490d"></i>Tem prazo #74490d</li>
+    <li><i style="background:#33475d"></i>Acompanhar #33475d</li><li><i style="background:#5a5f65"></i>Gaveta de aço #5a5f65</li>
+  </ul>
+  <h3>Tipos</h3>
+  <ul class="ds-tipos"><li style="font-family:Oswald">Oswald: títulos, nomes e números</li><li>Plus Jakarta Sans: leitura</li><li style="font-family:'Courier Prime'">Courier Prime: dados de ficha e etiquetas datilografadas</li><li style="font-family:'Roboto Condensed'">Roboto Condensed: rótulos e botões da mesa</li></ul>
+  <h3>Luz e sombra</h3>
+  <p>Uma luminária só, acima e à esquerda. Toda sombra cai para baixo e para a direita, em duas camadas: contato (curta e escura) e ambiente (larga e suave). A luz desliza até o caso aberto ou até o cartão clicável sob o ponteiro.</p>
+  <h3>Movimento</h3>
+  <p>Curva expo-out (.16, 1, .3, 1). Passar o mouse 140 ms, pressionar 80 ms, luz 280 ms, abrir caso 320 ms, contadores 500 ms. Só transform e opacity; com movimento reduzido, só opacidade.</p>
+  <div class="dlg-acoes"><button class="bt bt-pri hv" value="ok">Fechar</button></div>
+</form></dialog>
+
+<div class="nota" id="nota" role="status" hidden></div>
+
+<script src="dados.js"></script>
+<script src="interacoes.js?v=3"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const reduz = matchMedia("(prefers-reduced-motion: reduce)");
+  const estreito = () => innerWidth < 900;
+  const KEYS = ETAPAS.map(e => e.k);
+  const ORDEM = { urgente: 0, prazo: 1, rotina: 2 };
+  const ROT = [-1, .7, -.5, .9, -.8, .5];
+  const DICA = "pd-dica-7";
+  const estado = { foco: "", caso: null, prio: "", sup: "" };
+  const vistos = {};
+  const noQuadro = () => PESSOAS.filter(p => KEYS.includes(p.etapa));
+  const porRE = re => PESSOAS.find(p => p.re === String(re) && KEYS.includes(p.etapa));
+  const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const plural = (n, um, v) => n + " " + (n === 1 ? um : v);
+  const filtrando = () => !!(estado.prio || estado.sup);
+  const ordem = (a, b) => (a.pedido ? ORDEM[a.pedido.tom] : 9) - (b.pedido ? ORDEM[b.pedido.tom] : 9) || b.dias - a.dias;
+  const pedidosHoje = () => PEDIDOS.filter(p => p.pedido && KEYS.includes(p.etapa));
+  const temMover = () => !!(window.PD_MOVER && PD_MOVER.abrirMover);
+  function passa(p) {
+    const fora = estado.prio === "sem" ? !!p.pedido : !!estado.prio && (!p.pedido || p.pedido.tom !== estado.prio);
+    return !fora && (!estado.sup || p.sup === estado.sup);
+  }
+  function anunciar(t) {
+    if (window.PD_MOVER) { PD_MOVER.anunciar(t); return; }
+    const v = $("#vivo"); v.textContent = ""; setTimeout(() => { v.textContent = t; }, 40);
+  }
+  function comFlip(fn) { if (window.PD_MOVER && !reduz.matches) PD_MOVER.flip(fn); else fn(); }
+
+  const CLIPE = '<svg class="clipe" viewBox="-1 2 16 40" aria-hidden="true" focusable="false"><path d="M4 12V31a3 3 0 0 0 6 0V8a5 5 0 0 0-10 0v25a7 7 0 0 0 14 0V12" fill="none" stroke="url(#metal)" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const pol = (p, cls, leg, clipe) => '<span class="pol ' + cls + '">' + (clipe ? CLIPE : "") + '<img src="' + FOTO(p.s) + '" alt="" draggable="false">' + (leg ? '<span class="pol-leg">' + leg + "</span>" : "") + "</span>";
+
+  /* contadores: interpolam 500 ms a partir do número que estava na tela */
+  function conta(k, n) {
+    const de = vistos[k]; vistos[k] = n;
+    $$('[data-conta="' + k + '"]').forEach(el => {
+      if (de === undefined || de === n || reduz.matches) { el.textContent = n; return; }
+      const t0 = performance.now();
+      (function passo(t) {
+        const x = Math.min(1, (t - t0) / 500), e = 1 - Math.pow(1 - x, 4);
+        el.textContent = Math.round(de + (n - de) * e);
+        if (x < 1) requestAnimationFrame(passo);
+      })(t0);
+    });
+  }
+
+  /* ---------- indicadores ---------- */
+  function montarKpis() {
+    $("#kpis").innerHTML = '<button class="kpi kpi-ped hv" type="button" data-foco="pedidos" aria-pressed="false"><span class="kpi-rot">Pedem decisão hoje</span><span class="kpi-sub" id="kpi-sub-pedidos"></span><span class="kpi-n" data-conta="pedidos">0</span></button>'
+      + ETAPAS.map(e => '<button class="kpi hv" type="button" data-foco="' + e.k + '" data-etapa="' + e.k + '" aria-pressed="false"><span class="kpi-rot">' + e.nome + '</span><span class="kpi-sub" id="kpi-sub-' + e.k + '"></span><span class="kpi-n" data-conta="' + e.k + '">0</span></button>').join("")
+      + '<button class="kpi kpi-bl hv" type="button" data-acao="bl" data-etapa="blacklist"><span class="kpi-rot"><i class="fecho" aria-hidden="true"></i><span>' + BLACK_LIST.nome + '</span></span><span class="kpi-sub">' + BLACK_LIST.desc + '</span><span class="kpi-n" data-conta="blacklist">0</span></button>';
+    $("#g-desc").textContent = "no arquivo. " + BLACK_LIST.desc + " Solte aqui para arquivar.";
+  }
+  function renderKpis() {
+    const ped = pedidosHoje(), urg = ped.filter(p => p.pedido.tom === "urgente").length;
+    $("#kpi-sub-pedidos").textContent = urg ? urg + " para decidir agora" : "nada urgente";
+    conta("pedidos", ped.length);
+    $('.kpi[data-foco="pedidos"]').setAttribute("aria-label", "Pedem decisão hoje: " + plural(ped.length, "caso", "casos"));
+    ETAPAS.forEach(e => {
+      const l = porEtapa(e.k), m = l.reduce((a, p) => Math.max(a, p.dias), 0);
+      $("#kpi-sub-" + e.k).textContent = l.length ? "mais antigo: " + plural(m, "dia", "dias") : "ninguém";
+      $('.kpi[data-foco="' + e.k + '"]').setAttribute("aria-label", e.nome + ": " + plural(l.length, "caso", "casos"));
+      conta(e.k, l.length);
+    });
+    conta("blacklist", BLACK_LIST.total); conta("gaveta", BLACK_LIST.total);
+    $('.kpi-bl').setAttribute("aria-label", BLACK_LIST.nome + ": " + plural(BLACK_LIST.total, "pessoa", "pessoas") + " no arquivo restrito");
+    $("#gaveta").setAttribute("aria-label", BLACK_LIST.nome + ", gaveta trancada: " + plural(BLACK_LIST.total, "pessoa", "pessoas") + " no arquivo. Solte um cartão aqui para arquivar.");
+    $$(".kpi[data-foco]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.foco === estado.foco)));
+  }
+
+  /* ---------- fila de prioridade ---------- */
+  function renderFila() {
+    const todos = pedidosHoje(), l = todos.filter(passa).sort(ordem);
+    $("#fila-n").textContent = plural(todos.length, "caso", "casos");
+    $("#fila").innerHTML = l.length ? l.map((p, i) => {
+      const ab = p.re === estado.caso;
+      return '<li><button class="pedido hv' + (ab ? " aberto" : "") + '" type="button" data-pessoa="' + p.re + '" style="--r:' + ROT[i % ROT.length] + 'deg"' + (ab ? ' aria-current="true"' : "") + ' aria-keyshortcuts="M">'
+        + pol(p, "pol-ped", "RE " + p.re, true)
+        + '<span class="ped-txt"><span class="selo s-' + p.pedido.tom + '">' + TOM[p.pedido.tom] + '</span><span class="ped-nome">' + esc(p.nome) + '</span><span class="ped-tit">' + esc(p.pedido.titulo) + '</span><span class="ped-acao">Ação: ' + esc(p.pedido.acao) + "</span></span></button></li>";
+    }).join("") : '<li class="faixa-vazia">' + (todos.length ? "Nenhum pedido com estes filtros. Use Limpar filtros para ver todos." : "Nenhuma decisão pendente hoje. Os casos seguem no quadro.") + "</li>";
+  }
+
+  /* ---------- quadro das etapas ---------- */
+  const cartao = p => {
+    const ab = p.re === estado.caso;
+    return '<button class="pessoa hv' + (ab ? " aberto" : "") + '" type="button" data-pessoa="' + p.re + '"' + (ab ? ' aria-current="true"' : "") + ' aria-keyshortcuts="M">'
+      + pol(p, "pol-mini", "", false)
+      + '<span class="p-txt"><span class="p-nome">' + esc(p.nome) + '</span><span class="p-meta"><span>RE ' + p.re + "</span><span>há " + plural(p.dias, "dia", "dias") + "</span></span>"
+      + (p.pedido ? '<span class="selo s-' + p.pedido.tom + '">' + TOM[p.pedido.tom] + "</span>" : '<span class="p-cargo">' + esc(p.cargo) + "</span>") + "</span></button>";
+  };
+  function renderQuadro() {
+    const f = estado.foco, etapas = KEYS.includes(f) ? ETAPAS.filter(e => e.k === f) : ETAPAS;
+    let vis = 0;
+    $("#raias").innerHTML = etapas.map(e => {
+      const todos = porEtapa(e.k), l = todos.filter(p => passa(p) && (f !== "pedidos" || p.pedido)).sort(ordem), ant = vistos["raia-" + e.k];
+      vis += l.length;
+      return '<section class="raia" data-etapa="' + e.k + '" aria-label="' + e.nome + ": " + plural(todos.length, "caso", "casos") + '">'
+        + '<div class="raia-cab"><h3 class="raia-nome">' + e.nome + '</h3><span class="raia-n"><b data-conta="raia-' + e.k + '">' + (ant === undefined ? todos.length : ant) + "</b>" + (todos.length === 1 ? "caso" : "casos") + "</span></div>"
+        + (l.length ? '<ul class="raia-cartoes">' + l.map(p => "<li>" + cartao(p) + "</li>").join("") + "</ul>"
+          : '<div class="raia-cartoes" style="display:block"><p class="raia-vazia">' + (todos.length ? "Ninguém nesta etapa com estes filtros." : "Ninguém nesta etapa.") + "</p></div>")
+        + "</section>";
+    }).join("");
+    etapas.forEach(e => conta("raia-" + e.k, porEtapa(e.k).length));
+    $("#quadro-n").textContent = plural(vis, "caso", "casos");
+    $("#quadro-sub").textContent = KEYS.includes(f) ? "Só " + ETAPA(f).nome + ". Clique de novo no indicador para ver todas."
+      : f === "pedidos" ? "Só quem pede decisão hoje. Clique de novo no indicador para ver todos." : "Arraste um cartão para outra etapa para decidir.";
+  }
+
+  /* ---------- ficha do caso ---------- */
+  function renderFicha() {
+    const el = $("#ficha"), p = estado.caso && porRE(estado.caso);
+    if (!p) {
+      el.innerHTML = '<div class="pasta"><div class="folha"><span class="grampo" aria-hidden="true"></span><div class="f-rolagem"><div class="f-vazio"><p class="vazio-t">Nenhum caso aberto.</p><p>Escolha uma pessoa na fila ou no quadro para abrir a ficha. A tecla / abre a busca.</p></div></div></div></div>';
+      return;
+    }
+    const e = ETAPA(p.etapa);
+    el.innerHTML = '<div class="pasta"><article class="folha" aria-labelledby="f-nome"><span class="grampo" aria-hidden="true"></span><div class="f-rolagem">'
+      + '<nav class="trilha" aria-label="Trilha"><button type="button" data-acao="fechar">Ponto de Decisão</button><span aria-hidden="true">›</span><button type="button" data-acao="foco" data-k="' + e.k + '">' + e.nome + '</button><span aria-hidden="true">›</span><span aria-current="page">' + esc(p.nome) + "</span></nav>"
+      + '<header class="f-cab"><div class="f-foto" data-pessoa="' + p.re + '" tabindex="0" role="button" aria-label="Cartão de ' + esc(p.nome) + '. Arraste até uma etapa ou tecle M para mover." aria-keyshortcuts="M">' + pol(p, "pol-grande", "RE " + p.re, true) + "</div>"
+      + '<div class="f-id"><h2 class="f-nome" id="f-nome">' + esc(p.nome) + '</h2><p class="f-cargo">' + esc(p.cargo) + ", " + esc(p.posto) + "</p>"
+      + '<dl class="f-dl"><div><dt>RE</dt><dd>' + p.re + "</dd></div><div><dt>Supervisor</dt><dd>" + esc(p.sup) + "</dd></div><div><dt>Na etapa</dt><dd>desde " + p.desde + "</dd></div></dl>"
+      + '<span class="carimbo k-' + e.k + '" aria-hidden="true">' + e.nome + "</span></div></header>"
+      + '<div class="f-corpo">' + casoHTML(p) + "</div></div>"
+      + '<footer class="f-acoes">' + (p.pedido ? '<button class="bt bt-pri hv" type="button" data-acao="pedido">' + esc(p.pedido.acao) + "</button>" : "")
+      + '<button class="bt hv' + (p.pedido ? "" : " bt-pri") + '" type="button" data-acao="mover" aria-keyshortcuts="M">Mover para… <kbd aria-hidden="true">M</kbd></button>'
+      + '<button class="bt hv" type="button" data-acao="conversa">Registrar conversa</button><button class="bt hv" type="button" data-acao="termo">Gerar termo</button></footer></article></div>';
+  }
+  function marcarAbertos() {
+    $$("[data-pessoa]").forEach(b => {
+      if (b.closest("#ficha")) return;
+      const on = b.dataset.pessoa === estado.caso;
+      b.classList.toggle("aberto", on);
+      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
+  }
+  function renderTudo() { renderKpis(); renderFila(); renderQuadro(); renderFicha(); uiFiltros(); }
+
+  /* ---------- abrir e fechar caso (elemento compartilhado: foto e nome) ---------- */
+  function abrir(re, origem, modo) {
+    const p = porRE(re); if (!p) return;
+    const h = "#caso=" + p.re;
+    if (modo === "troca") history.replaceState(null, "", h);
+    else if (modo !== false && location.hash !== h) history.pushState(null, "", h);
+    if (estado.caso === p.re) { mirar(null); return; }
+    const aplicar = () => { estado.caso = p.re; marcarAbertos(); renderFicha(); };
+    if (document.startViewTransition && !reduz.matches && origem && origem.isConnected && !estreito()) {
+      const fo = origem.querySelector("img"), no = origem.querySelector(".p-nome,.ped-nome");
+      if (fo) fo.style.viewTransitionName = "pd-foto";
+      if (no) no.style.viewTransitionName = "pd-nome";
+      const t = document.startViewTransition(() => {
+        if (fo) fo.style.viewTransitionName = "";
+        if (no) no.style.viewTransitionName = "";
+        aplicar();
+        const ff = $("#ficha .pol-grande img"), fn = $("#ficha .f-nome");
+        if (ff) ff.style.viewTransitionName = "pd-foto";
+        if (fn) fn.style.viewTransitionName = "pd-nome";
+      });
+      t.ready.catch(() => {});
+      t.finished.catch(() => {}).then(() => { $$("#ficha img,#ficha .f-nome").forEach(n => { n.style.viewTransitionName = ""; }); mirar(null); });
+    } else {
+      aplicar();
+      const f = $("#ficha .folha"); if (f) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+      mirar(null);
+      if (estreito() && modo !== false) $("#ficha").scrollIntoView({ behavior: reduz.matches ? "auto" : "smooth", block: "start" });
+    }
+    anunciar("Caso de " + p.nome + " aberto. " + ETAPA(p.etapa).nome + ".");
+  }
+  function fecharCaso(push) {
+    if (!estado.caso) return;
+    estado.caso = null;
+    if (push) history.pushState(null, "", location.pathname + location.search);
+    marcarAbertos(); renderFicha(); mirar(null);
+    anunciar("Caso fechado.");
+  }
+  function lerHash() { const m = /caso=(\d+)/.exec(location.hash); if (m && porRE(m[1])) abrir(m[1], null, false); else fecharCaso(false); }
+
+  /* ---------- filtro pelo indicador (o quadro mostra uma etapa ou só quem pede decisão) ---------- */
+  function trocarFoco(k, forcar) {
+    const novo = !forcar && estado.foco === k ? "" : k;
+    if (novo === estado.foco) return;
+    const run = () => { estado.foco = novo; renderQuadro(); renderKpis(); };
+    if (window.PD_MOVER && !reduz.matches) comFlip(run);
+    else { run(); $("#raias").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); }
+    anunciar(KEYS.includes(novo) ? "O quadro mostra só " + ETAPA(novo).nome + "." : novo ? "O quadro mostra só quem pede decisão hoje." : "O quadro mostra todas as etapas.");
+  }
+
+  /* ---------- ações ---------- */
+  let notaT = 0;
+  function nota(t) {
+    const n = $("#nota"); n.textContent = t; n.hidden = false;
+    if (!reduz.matches) n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.16,1,.3,1)" });
+    clearTimeout(notaT); notaT = setTimeout(() => { n.hidden = true; }, 5000);
+  }
+  function acao(a, el) {
+    if (a === "limpar") return limparFiltros();
+    if (a === "fechar") return fecharCaso(true);
+    if (a === "foco") return trocarFoco(el.dataset.k, true);
+    if (a === "bl") { $("#bl-total").textContent = plural(BLACK_LIST.total, "pessoa", "pessoas"); $("#bl-desc").textContent = BLACK_LIST.desc; return $("#dlg-bl").showModal(); }
+    if (a === "ds") { $("#atalhos").close(); return $("#ds").showModal(); }
+    const p = estado.caso && porRE(estado.caso);
+    if (a === "mover") {
+      if (!p) return nota("Abra um caso para mover. Ou arraste o cartão da pessoa até uma etapa.");
+      if (!temMover()) return nota("O módulo de mover não carregou. Recarregue a página.");
+      return PD_MOVER.abrirMover(p.re);
+    }
+    if (!p) return;
+    const nome = a === "pedido" ? p.pedido.acao : el.textContent;
+    if (a === "pedido" && /^(Decidir|Revisar)/.test(nome) && temMover()) return PD_MOVER.abrirMover(p.re);
+    nota("Na prévia, “" + nome + "” ainda não grava nada. Para mudar de etapa, use Mover para…");
+  }
+  function uiFiltros() { $("#f-limpar").hidden = !filtrando(); $("#f-prio").value = estado.prio; $("#f-sup").value = estado.sup; }
+  function aplicarFiltros() { comFlip(() => { renderFila(); renderQuadro(); }); uiFiltros(); anunciar(filtrando() ? "Filtros aplicados." : "Filtros limpos."); }
+  function limparFiltros() { estado.prio = ""; estado.sup = ""; aplicarFiltros(); }
+
+  /* ---------- busca ---------- */
+  const inp = $("#busca"), res = $("#busca-res");
+  let achados = [], ativo = -1;
+  function fecharBusca() { res.hidden = true; res.innerHTML = ""; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); achados = []; ativo = -1; }
+  function marcarAtivo() {
+    $$("li[data-re]", res).forEach((li, i) => { li.setAttribute("aria-selected", String(i === ativo)); li.classList.toggle("ativo", i === ativo); });
+    if (ativo >= 0) { inp.setAttribute("aria-activedescendant", "br-" + achados[ativo].re); $("#br-" + achados[ativo].re).scrollIntoView({ block: "nearest" }); }
+    else inp.removeAttribute("aria-activedescendant");
+  }
+  function buscar() {
+    const q = inp.value.trim();
+    if (!q) { fecharBusca(); return; }
+    const nq = norm(q);
+    achados = noQuadro().filter(p => norm(p.nome + " " + p.re + " " + p.posto).includes(nq)).slice(0, 8);
+    ativo = achados.length ? 0 : -1;
+    res.innerHTML = achados.length ? achados.map(p => '<li role="option" id="br-' + p.re + '" data-re="' + p.re + '" aria-selected="false"><img src="' + FOTO(p.s) + '" alt="" draggable="false"><span><b>' + esc(p.nome) + "</b><small>RE " + p.re + ", " + esc(p.posto) + ", " + ETAPA(p.etapa).nome + "</small></span></li>").join("")
+      : '<li class="nada" role="option" aria-disabled="true" aria-selected="false">Nenhum caso com “' + esc(q) + "”.</li>";
+    res.hidden = false; inp.setAttribute("aria-expanded", "true");
+    marcarAtivo();
+  }
+  function abrirDaBusca(re) {
+    inp.value = ""; fecharBusca(); inp.blur();
+    abrir(re, null, true);
+    const c = $('#raias [data-pessoa="' + re + '"]') || $('#fila [data-pessoa="' + re + '"]');
+    if (c) c.focus();
+  }
+  inp.addEventListener("input", buscar);
+  inp.addEventListener("focus", () => { if (inp.value.trim()) buscar(); });
+  inp.addEventListener("blur", () => setTimeout(fecharBusca, 150));
+  inp.addEventListener("keydown", ev => {
+    if ((ev.key === "ArrowDown" || ev.key === "ArrowUp") && achados.length) {
+      ev.preventDefault(); ativo = (ativo + (ev.key === "ArrowDown" ? 1 : -1) + achados.length) % achados.length; marcarAtivo();
+    } else if (ev.key === "Enter" && ativo >= 0) { ev.preventDefault(); abrirDaBusca(achados[ativo].re); }
+  });
+  res.addEventListener("mousedown", ev => ev.preventDefault());
+
+  /* ---------- luz: desliza até o caso aberto ou até o clicável sob o ponteiro ---------- */
+  const luz = $("#luz");
+  let alvoLuz = null, rafLuz = 0, voltaT = 0;
+  function posLuz() {
+    rafLuz = 0;
+    const el = alvoLuz && alvoLuz.isConnected ? alvoLuz : ($("#ficha .folha") || $("#raias"));
+    if (!el) return;
+    const r = el.getBoundingClientRect(), s = Math.max(.3, Math.min(1.2, Math.max(r.width, r.height) / 700));
+    luz.style.transform = "translate3d(" + Math.round(r.left + r.width / 2) + "px," + Math.round(r.top + r.height / 2) + "px,0) scale(" + s.toFixed(2) + ")";
+  }
+  function mirar(el) { alvoLuz = el; if (!rafLuz) rafLuz = requestAnimationFrame(posLuz); }
+  function sobre(el) { clearTimeout(voltaT); if (el) { if (el !== alvoLuz) mirar(el); } else if (alvoLuz) voltaT = setTimeout(() => mirar(null), 160); }
+  document.addEventListener("pointerover", ev => {
+    if (document.documentElement.classList.contains("mv-arrastando")) return;
+    sobre(ev.target.closest ? ev.target.closest("[data-pessoa],.kpi") : null);
+  }, { passive: true });
+  document.addEventListener("focusin", ev => { const c = ev.target.closest && ev.target.closest("[data-pessoa],.kpi"); if (c) mirar(c); });
+  addEventListener("resize", () => mirar(alvoLuz));
+  document.addEventListener("scroll", () => mirar(alvoLuz), { capture: true, passive: true });
+
+  /* ---------- cliques e teclado ---------- */
+  document.addEventListener("click", ev => {
+    const t = ev.target;
+    const ac = t.closest("[data-acao]"); if (ac) { acao(ac.dataset.acao, ac); return; }
+    const k = t.closest(".kpi[data-foco]"); if (k) { trocarFoco(k.dataset.foco); return; }
+    const r = t.closest("#busca-res [data-re]"); if (r) { abrirDaBusca(r.dataset.re); return; }
+    const c = t.closest("[data-pessoa]"); if (c && !c.closest("#ficha")) abrir(c.dataset.pessoa, c);
+  });
+  $("#fila").addEventListener("keydown", ev => {
+    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+    const l = $$("#fila .pedido"), i = l.indexOf(document.activeElement); if (i < 0) return;
+    ev.preventDefault();
+    const j = Math.max(0, Math.min(l.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)));
+    l[j].focus(); abrir(l[j].dataset.pessoa, null, "troca");
+  });
+  function teclar(ev) {
+    if (ev.defaultPrevented || document.documentElement.classList.contains("mv-arrastando") || document.querySelector("dialog[open]")) return;
+    const t = ev.target, digitando = t.closest && t.closest("input,textarea,select,[contenteditable]");
+    if (ev.key === "Escape") {
+      if (!res.hidden) { ev.preventDefault(); fecharBusca(); return; }
+      if (digitando) { t.blur(); return; }
+      if (estado.caso) { ev.preventDefault(); fecharCaso(true); }
+      return;
+    }
+    if (digitando || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === "/") { ev.preventDefault(); inp.focus(); }
+    else if (ev.key === "?") { ev.preventDefault(); $("#atalhos").showModal(); }
+    else if ((ev.key === "m" || ev.key === "M") && estado.caso && temMover()) { ev.preventDefault(); PD_MOVER.abrirMover(estado.caso); }
+  }
+
+  /* ---------- depois de mover ou desfazer (o módulo já mudou os dados e faz o FLIP) ---------- */
+  function aoMudar(ev) {
+    ev = ev || {};
+    const re = ev.pessoa && typeof ev.pessoa === "object" ? ev.pessoa.re : ev.pessoa, antes = estado.caso;
+    if (re && porRE(re) && (ev.tipo === "mover" || !estado.caso)) estado.caso = String(re);
+    if (estado.caso && !porRE(estado.caso)) estado.caso = null;
+    renderTudo();
+    if (estado.caso !== antes) history.pushState(null, "", estado.caso ? "#caso=" + estado.caso : location.pathname + location.search);
+    if (ev.tipo === "mover" && re && String(re) === estado.caso) { const li = $("#ficha .c-hist li"); if (li) li.classList.add("novo"); }
+    mirar(null);
+  }
+
+  /* ---------- início: a primeira tela já aparece pronta ---------- */
+  montarKpis();
+  const sups = [...new Set(PESSOAS.map(p => p.sup))].sort();
+  $("#f-sup").insertAdjacentHTML("beforeend", sups.map(s => '<option value="' + esc(s) + '">' + esc(s) + "</option>").join(""));
+  $("#f-prio").addEventListener("change", e => { estado.prio = e.target.value; aplicarFiltros(); });
+  $("#f-sup").addEventListener("change", e => { estado.sup = e.target.value; aplicarFiltros(); });
+  $("#bt-atalhos").addEventListener("click", () => $("#atalhos").showModal());
+  $("#dica-ok").addEventListener("click", () => {
+    try { localStorage.setItem(DICA, "1"); } catch (e) { /* sem armazenamento, a dica volta na próxima visita */ }
+    const d = $("#dica");
+    if (reduz.matches) { d.hidden = true; return; }
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => { d.hidden = true; mirar(alvoLuz); });
+  });
+  const m = /caso=(\d+)/.exec(location.hash);
+  const prim = m && porRE(m[1]) ? m[1] : (pedidosHoje().sort(ordem)[0] || {}).re;
+  if (prim) { estado.caso = prim; history.replaceState(null, "", "#caso=" + prim); }
+  renderTudo();
+  let viu = false;
+  try { viu = localStorage.getItem(DICA) === "1"; } catch (e) { /* idem */ }
+  $("#dica").hidden = viu;
+  luz.style.transition = "none"; posLuz(); luz.getBoundingClientRect();
+  requestAnimationFrame(() => { luz.style.transition = ""; });
+  if (window.PD_MOVER) PD_MOVER.iniciar({ usuario: "Raphael", aoMudar });
+  addEventListener("keydown", teclar, true);
+  addEventListener("popstate", lerHash);
+})();
+</script>
+</body>
+</html>

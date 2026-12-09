@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4 · Fichário de Aço</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--tx:#e7e9ec;--tx2:#9aa1ab;--aco1:#8d949c;--aco2:#5f666e;--man:#e9d3a2;--man2:#d9bd80;--tinta:#2a2318;--tinta2:#62553f;--urg:#a3261f;--prz:#8a5a06;--rot:#25507f}
+body{min-height:100vh;color:var(--tx);font:15px/1.5 "Plus Jakarta Sans",sans-serif;background:
+  radial-gradient(70% 50% at 30% 0,rgba(255,255,255,.07),transparent 70%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 4px),#25282c}
+.topo{display:flex;align-items:center;gap:14px;max-width:1380px;margin:0 auto;padding:20px 26px 6px}
+.topo h1{margin:0;font:600 28px/1 "Oswald";letter-spacing:.1em}
+.topo p{margin:3px 0 0;color:var(--tx2);font-size:13px}
+.topo .hoje{margin-left:auto;text-align:right;font-size:12px;color:var(--tx2)}.topo .hoje b{display:block;color:var(--tx);font:500 18px "Oswald"}
+.pl{display:grid;place-items:center;width:46px;height:46px;border-radius:6px;background:linear-gradient(#a7aeb6,#6b727a);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px rgba(0,0,0,.4)}
+.mesa{display:grid;grid-template-columns:330px minmax(0,1fr);gap:26px;max-width:1380px;margin:0 auto;padding:16px 26px 40px;align-items:start}
+/* prancheta: pedem decisão hoje */
+#pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 18px}
+.pran{position:relative;max-width:1328px;margin:22px auto 6px;padding:30px 16px 14px;border-radius:10px;background:#7b5a34;background-image:linear-gradient(rgba(255,255,255,.06),transparent);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.pran::before{content:"";position:absolute;top:-10px;left:50%;width:110px;height:28px;margin-left:-55px;border-radius:6px 6px 10px 10px;background:linear-gradient(#c9ced4,#7d848c);box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.folha{padding:12px 14px 6px;background:#fbf7ee;color:var(--tinta);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.folha h2{margin:0 0 6px;font:600 15px "Oswald";letter-spacing:.1em}
+.pd{display:block;align-self:start;width:100%;padding:9px 0;border:0;border-top:1px solid #e4dccb;background:transparent;text-align:left}
+.pd b{font-size:14px}.pd span{display:block;font-size:13px;line-height:1.35}.pd small{font-size:12px;color:var(--tinta2)}
+.tom{font:700 11px "Courier Prime";letter-spacing:.04em;text-transform:uppercase}
+.t-urgente{color:var(--urg)}.t-prazo{color:var(--prz)}.t-rotina{color:var(--rot)}
+/* arquivo de aço */
+.arq{padding:14px 12px 18px;border-radius:6px;background:linear-gradient(90deg,#4c5259,#70777f 12%,#868d95 50%,#70777f 88%,#4c5259);box-shadow:0 20px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.gav{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:70px;margin-bottom:10px;padding:0 16px;border:0;border-radius:4px;text-align:left;color:#1d2126;
+  background:linear-gradient(#a3aab2,#7f868e);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 6px rgba(0,0,0,.35);transition:transform .25s ease,box-shadow .25s}
+.gav:last-child{margin-bottom:0}
+.gav[aria-selected=true]{transform:translateX(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 20px rgba(0,0,0,.45)}
+.porta{display:flex;align-items:center;width:214px;height:42px;padding:0 12px;border:2px solid #5b6168;border-radius:3px;background:#f4efe2;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+.porta b{font:600 17px/1.05 "Oswald";letter-spacing:.03em;color:var(--tinta)}
+.puxa{width:70px;height:16px;margin-left:auto;border-radius:8px;background:linear-gradient(#d9dde1,#7a8189);box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.qt{min-width:34px;font:600 22px "Oswald";text-align:right;color:#1d2126}
+.gav.bl{background:linear-gradient(#26282b,#141517);color:#e5e5e5}
+.gav.bl .porta{border-color:#3d1f1f;background:#1b1b1d}.gav.bl .porta b{color:#e5e5e5}.gav.bl .porta b em{font-style:normal;color:#e05a5a}
+.gav.bl .qt{color:#e5e5e5}
+.tranca{width:22px;height:22px;margin-left:auto;border-radius:50%;background:radial-gradient(#55595e 35%,#2a2c2f 36%);box-shadow:0 0 0 3px #3a3d41}
+/* gaveta aberta: pastas suspensas + ficha */
+.aberta h2{margin:0;font:600 22px "Oswald";letter-spacing:.06em}
+.aberta .desc{margin:2px 0 14px;color:var(--tx2);font-size:14px}
+.pastas{display:flex;gap:6px;align-items:flex-end;min-height:58px;padding:0 6px;border-bottom:10px solid #3a3e43;overflow-x:auto}
+.pasta{position:relative;flex:0 0 auto;padding:9px 16px 12px;border:0;border-radius:8px 8px 0 0;background:var(--man2);color:var(--tinta);text-align:left;transition:transform .15s,background .15s}
+.pasta b{display:block;font:600 15px "Oswald";letter-spacing:.02em}
+.pasta small{display:block;font-size:11px;color:var(--tinta2)}
+.pasta .av{color:var(--urg);font-weight:700}
+.pasta[aria-selected=true]{background:var(--man);transform:translateY(-8px)}
+.ficha{position:relative;padding:22px 26px 24px;border-radius:0 0 6px 6px;background:var(--man);color:var(--tinta);background-image:linear-gradient(rgba(255,255,255,.18),transparent 40%);box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.ficha::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/ligacoes/bx-papel.webp") center/cover;mix-blend-mode:multiply;opacity:.25}
+.cab{display:flex;gap:16px;align-items:flex-start;margin-bottom:8px}
+.cab img{width:92px;height:110px;object-fit:cover;background:#3a352d;border:4px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);filter:grayscale(.3)}
+.clipe{position:absolute;top:-12px;left:52px;width:18px;height:46px;border:3px solid #9aa1a8;border-radius:9px;z-index:1}
+.cab h2{margin:0;font:600 28px/1.05 "Oswald";letter-spacing:.04em}
+.cab p{margin:3px 0 0;font-size:14px;color:var(--tinta2)}
+.etq{margin-left:auto;padding:8px 12px;background:#f4efe2;border:2px solid #5b6168;font:600 14px/1.15 "Oswald";letter-spacing:.06em;text-align:center}
+.etq small{display:block;font:400 12px "Plus Jakarta Sans";letter-spacing:0;color:var(--tinta2)}
+.c-bloco{position:relative;z-index:1;padding:12px 0;border-top:1px solid rgba(98,85,63,.35)}
+.c-bloco h4{margin:0 0 4px;font:700 12px "Courier Prime";letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.c-bloco p{margin:0}
+.c-exp{display:inline-block;margin-top:6px!important;padding:2px 8px;border:1.5px solid var(--prz);color:var(--prz);font-weight:700;font-size:13px}
+.c-pede{margin:4px 0;padding:12px 14px;border:2px solid var(--urg);background:rgba(255,255,255,.55)}
+.c-pede h4{color:var(--urg)}.c-pede.c-prazo{border-color:var(--prz)}.c-pede.c-prazo h4{color:var(--prz)}.c-pede.c-rotina{border-color:var(--rot)}.c-pede.c-rotina h4{color:var(--rot)}
+.c-faltas ol,.c-hist ol{list-style:none;margin:0;padding:0}
+.c-faltas ol{display:flex;flex-wrap:wrap;gap:6px}
+.c-faltas li{display:flex;flex-direction:column;padding:5px 9px;background:rgba(255,255,255,.55);border:1px solid rgba(98,85,63,.4);font-size:12px;line-height:1.3}
+.f-d{font:700 14px "Courier Prime"}
+.f-antes,.f-depois,.f-aguardando{border-color:var(--urg)!important;color:var(--urg)}.f-depois,.f-aguardando{background:rgba(163,38,31,.12)!important}
+.f-conversa{border-color:var(--rot)!important;color:var(--rot)}.f-abonada{border-color:var(--prz)!important;color:var(--prz)}
+.c-res{margin-top:8px!important;font-size:13px;color:var(--tinta2)}
+.c-hist li{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:4px 0;font-size:14px}
+.h-d{font:700 13px "Courier Prime";color:var(--tinta2)}
+.c-acoes{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.c-bt{height:40px;padding:0 15px;border:1.5px solid var(--tinta);border-radius:3px;background:rgba(255,255,255,.4);font-weight:600;font-size:14px}
+.c-pri{background:var(--tinta);color:#fbf7ee}
+@media (max-width:1000px){.mesa{grid-template-columns:1fr}}
+</style></head><body>
+<header class="topo">
+  <span class="pl" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d2126" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg></span>
+  <div><h1>PONTO DE DECISÃO</h1><p>Cada gaveta é uma etapa. Cada pasta é um caso.</p></div>
+  <div class="hoje">Hoje<b>07/12/2026</b></div>
+</header>
+<section class="pran" aria-label="Pedem decisão hoje"><div class="folha"><h2>PEDEM DECISÃO HOJE · <span id="qt"></span></h2><div id="pend"></div></div></section>
+<main class="mesa">
+  <nav class="arq" id="arq" role="tablist" aria-label="Etapas"></nav>
+  <section class="aberta"><h2 id="tit"></h2><p class="desc" id="desc"></p><div class="pastas" id="pastas" role="tablist"></div><article class="ficha" id="ficha"></article></section>
+</main>
+<script src="dados.js"></script>
+<script>
+const $=i=>document.getElementById(i);let ET="convocacao",SEL=porEtapa(ET)[0];
+$("qt").textContent=PEDIDOS.length;
+$("pend").innerHTML=PEDIDOS.map(p=>'<button class="pd" onclick="abrir(\''+p.re+'\')"><b>'+p.nome+'</b> <span class="tom t-'+p.pedido.tom+'">'+TOM[p.pedido.tom]+'</span><span>'+p.pedido.titulo+'</span><small>'+ETAPA(p.etapa).nome+' · '+p.pedido.acao+' →</small></button>').join("");
+function abrir(re){SEL=PESSOAS.find(p=>p.re===re);ET=SEL.etapa;tela();}
+function tela(){
+  $("arq").innerHTML=ETAPAS.map(e=>'<button class="gav" role="tab" aria-selected="'+(e.k===ET)+'" onclick="ET=\''+e.k+'\';SEL=porEtapa(ET)[0];tela()"><span class="porta"><b>'+e.nome+'</b></span><span class="puxa"></span><span class="qt">'+porEtapa(e.k).length+'</span></button>').join("")
+    +'<button class="gav bl" role="tab" title="'+BLACK_LIST.desc+'"><span class="porta"><b>BLACK <em>LIST</em></b></span><span class="tranca"></span><span class="qt">'+BLACK_LIST.total+'</span></button>';
+  const e=ETAPA(ET),ps=porEtapa(ET);$("tit").textContent=e.nome+" · "+ps.length+(ps.length===1?" caso":" casos");$("desc").textContent=e.desc;
+  $("pastas").innerHTML=ps.map(p=>'<button class="pasta" role="tab" aria-selected="'+(p===SEL)+'" onclick="SEL=PESSOAS.find(x=>x.re===\''+p.re+'\');tela()"><b>'+p.nome+'</b><small>'+(p.pedido?'<span class="av">'+p.pedido.titulo+'</span>':p.dias+(p.dias===1?' dia':' dias')+' nesta etapa')+'</small></button>').join("");
+  const p=SEL;if(!p){$("ficha").innerHTML='<p>Gaveta vazia.</p>';return;}
+  $("ficha").innerHTML='<span class="clipe" aria-hidden="true"></span><div class="cab"><img src="'+FOTO(p.s)+'" alt=""><div><h2>'+p.nome.toUpperCase()+'</h2><p>'+p.cargo+' · '+p.posto+'</p><p>Supervisor: '+p.sup+' · RE '+p.re+'</p></div><span class="etq">'+e.nome.toUpperCase()+'<small>desde '+p.desde+'</small></span></div>'+casoHTML(p)+acoesHTML(p);
+}
+tela();
+</script></body></html>
