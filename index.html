@@ -4033,7 +4033,7 @@ const USERS={
   "jeankleber":{nome:"Jean Kleber",cargo:"Supervisor",admin:false,sup:true},
   "paulosergio":{nome:"Paulo Sérgio",cargo:"Supervisor",admin:false,sup:true},
   "ronaldocimadon":{nome:"Ronaldo Cimadon",cargo:"Supervisor",admin:false,sup:true},
-  "joyce":{nome:"Joyce",cargo:"Inovação",admin:false,fm:true,bdv:true,rh:true,rhDash:true,com:true,comDash:true,prj:true,qual:true,lig:true,metas:true}
+  "joyce":{nome:"Joyce",cargo:"Inovação",admin:true}
 };
 // Usuário criado pela tela de Configurações não está na lista acima: o perfil veio
 // do servidor no login e fica na sessão, para sobreviver a um recarregar da página.
@@ -11220,7 +11220,7 @@ function cfgGuias(k){
 /* Bloquear / liberar o acesso de quem já existe. Bloqueado não entra e quem está com o
    painel aberto volta ao login em ~15 s. Senha e permissões ficam guardadas: liberar
    devolve tudo como estava. */
-const CFG_ADMINS_FIXOS=["joaoygor","raphaelvictor"];
+const CFG_ADMINS_FIXOS=["joaoygor","raphaelvictor","joyce"];
 function cfgBotaoAcesso(k,bloq){
   if(k===sessionStorage.getItem("userKey")||CFG_ADMINS_FIXOS.indexOf(k)>=0)return "";
   // o botão de bloquear saiu (pedido de 30/10); quem já estiver bloqueado ainda pode ser liberado
