@@ -573,6 +573,8 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 /* Modo "só RH": a tela de RH aberta sozinha dentro do menu RH do Jarvis (ferias.html?so=rh). Sem barra lateral nem cabeçalho da Programação. */
 html.so-rh .lateral,html.so-rh header,html.so-rh .wrap > .nav{display:none!important}
 html.so-rh .app-grid{display:block}
+/* o quadro do Cartão modelo sobe para o espaço do cabeçalho (top:-50px); sem o cabeçalho ele ficava cortado, então aqui ele fica dentro da tela */
+html.so-rh #tela-rh #rh-b-modelo{top:6px}
 /* Modo "só Financeiro" (ferias.html?so=fin), aberto pelo menu Diretoria do Jarvis: sem barra lateral; o cabeçalho fica (título, Atualizado em e cartão são do Financeiro) mas o título deixa de levar à Programação. */
 html.so-fin .lateral{display:none!important}
 html.so-fin .app-grid{display:block}

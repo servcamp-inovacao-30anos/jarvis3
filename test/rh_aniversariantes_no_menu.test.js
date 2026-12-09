@@ -156,3 +156,8 @@ test("Jarvis: Programação de Férias ganha os submódulos Afastados e Históri
   assert.ok(f < a && a < h && h < aso, "Programação, Afastados, Histórico, ASO");
   assert.ok(index.includes('n.dataset.pai&&typeof niSubAbre==="function"'), "abrir um submódulo mantém o grupo aberto");
 });
+
+test("RH aberto sozinho: o quadro do Cartão modelo não fica cortado no topo (sem cabeçalho, ele desce do -50px)", () => {
+  assert.match(ferias, /html\.so-rh #tela-rh #rh-b-modelo\{top:6px\}/);
+  assert.ok(ferias.includes("#tela-rh #rh-b-modelo{position:absolute;top:-50px;"), "no modo normal o quadro continua subindo para o cabeçalho");
+});
