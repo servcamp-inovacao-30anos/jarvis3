@@ -5,13 +5,12 @@ const PD_ORDEM=["convocacao","acordo","concluido","alerta","desligado"];
 const PD_ENT={sem_retorno:"Não respondeu as mensagens do SAC",feedback:"Faltou no monitoramento de 30 dias após o feedback"};
 function pdBr(d){d=String(d||"").slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(d)?d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4):(d||"");}
 function pdBotao(){return LIG_PODE_BAIXAR?'<button type="button" class="pd-btn" onclick="ligPD()" aria-label="Ponto de Decisão: casos que o SAC não resolveu"><b>PONTO DE</b> <em>DECISÃO</em></button>':"";}
+// a tela é a do Território (assets/ligacoes/pd/territorio.html), com os dados reais; abre por cima do Feedback de Faltas
 function ligPD(){
-  if(!document.getElementById("lig-pd")){
-    const ov=document.createElement("div");ov.id="lig-pd";ov.className="fb-ov pd-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Ponto de Decisão");
-    ov.innerHTML='<div class="pd-tela"><header class="pd-top"><div><h2>Ponto de Decisão</h2><p>Casos que o SAC não conseguiu resolver. A coordenação decide o próximo passo.</p></div><button type="button" class="pd-x" onclick="fbFechar(\'lig-pd\')" aria-label="Fechar">×</button></header><div id="pd-corpo" class="pd-corpo"><p class="pd-vazio">Carregando…</p></div></div>';
-    document.body.appendChild(ov);
-  }
-  pdCarrega();
+  if(document.getElementById("lig-pd"))return;
+  const ov=document.createElement("div");ov.id="lig-pd";ov.className="fb-ov pd-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Ponto de Decisão");
+  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/territorio.html?v=1" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
+  document.body.appendChild(ov);
 }
 function pdCarrega(msg){
   return ligApi("/api/ligacoes?acao=pd").then(j=>{PD_D=j;if(PD_SEL){const c=PD_SEL.chave;PD_SEL=pdTodos().find(p=>p.chave===c)||null;}if(!PD_SEL)PD_SEL=(PD_D.pessoas.slice().sort(pdPri)[0])||null;pdDesenha();if(msg)fbToast(msg);})
