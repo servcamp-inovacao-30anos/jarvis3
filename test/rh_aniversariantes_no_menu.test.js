@@ -112,3 +112,13 @@ test("Jarvis: o menu Gestão tem ASO logo abaixo da Programação de Férias, e 
   assert.match(index, /ev\.data\.fe!=="sem-acesso"/, "o item some quando o ferias.html avisa que não há acesso");
   assert.match(index, /ev\.origin!==location\.origin/, "só aceita aviso do próprio site");
 });
+
+test("ícones: RH (pessoas com a mão) no trilho da categoria RH e ASO com o ícone que tinha na Programação de Férias", () => {
+  assert.match(index, /var SB_CAT=\{[^}]*rh:"rhgente"/, "a categoria RH usa o ícone novo, não mais a pasta");
+  assert.match(index, /var SB_P=\{rhgente:'M[^']+',aso:'M[^']+',home:/);
+  assert.match(index, /asoferias:"aso"/, "o ASO não usa mais o coração");
+  assert.ok(!/asoferias:"heart"/.test(index));
+  // o desenho do ASO é o mesmo do botão que existia na barra lateral da Programação (prancheta com o batimento)
+  assert.ok(index.includes("M6.5 14h2.3l1.5-3.6 2.3 7 1.5-3.4h3.4"));
+  assert.ok(ferias.includes("M6.5 14h2.3l1.5-3.6 2.3 7 1.5-3.4h3.4"));
+});
