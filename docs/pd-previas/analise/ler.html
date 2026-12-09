@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponto de Decisão · análise</title>
+<link rel="stylesheet" href="../base.css">
+<style>
+body{margin:0;background:#f2f1ed;color:#16181d;font:16px/1.65 "Plus Jakarta Sans",sans-serif}
+.topo{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 26px;background:rgba(242,241,237,.95);border-bottom:1px solid #e0ddd4}
+.topo a{padding:6px 12px;border-radius:8px;color:#16181d;font-size:14px;font-weight:600;text-decoration:none}
+.topo a:hover{background:#e6e3da}
+.topo a[aria-current]{background:#16181d;color:#fff}
+.topo .volta{margin-right:auto}
+article{max-width:780px;margin:0 auto;padding:34px 26px 72px}
+h1,h2,h3{font-family:"Oswald",sans-serif;font-weight:600;letter-spacing:.03em;line-height:1.2}
+h1{margin:0 0 18px;font-size:32px}
+h2{margin:34px 0 10px;padding-top:18px;border-top:1px solid #e0ddd4;font-size:22px}
+h3{margin:24px 0 6px;font-size:17px}
+p,ul,ol,table,blockquote{margin:0 0 14px}
+li{margin:3px 0}
+code{padding:1px 5px;border-radius:5px;background:#e8e5dc;font:14px "JetBrains Mono",ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #e0ddd4;text-align:left;vertical-align:top}
+th{background:#ebe8df;font-weight:700}
+blockquote{padding:10px 16px;border-radius:10px;background:#ebe8df;color:#3f4450}
+hr{margin:26px 0;border:0;border-top:1px solid #e0ddd4}
+.vazio{color:#5d6370}
+</style></head><body>
+<nav class="topo" aria-label="Análises das versões">
+  <a class="volta" href="../index.html">Voltar às propostas</a>
+  <a href="?f=7-mesa">7 · Mesa do Investigador</a><a href="?f=8-comando">8 · Central de Comando</a><a href="?f=10-territorio">10 · Território</a><a href="?f=12-fluxo">12 · Fluxo Vivo</a>
+</nav>
+<article id="a" aria-live="polite"><p class="vazio">Carregando a análise…</p></article>
+<script>
+/* lê o .md em UTF-8 (o servidor de prévia não diz a codificação) e mostra formatado; cobre títulos, listas, tabelas, citações, negrito e código */
+const f = new URLSearchParams(location.search).get("f") || "7-mesa", A = document.getElementById("a");
+document.querySelectorAll(".topo a[href^='?']").forEach(a => { if (a.getAttribute("href") === "?f=" + f) { a.setAttribute("aria-current", "page"); document.title = "Análise · " + a.textContent; } });
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inl = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+const ITEM = /^\s*([-*]|\d+[.)])\s+(.*)/, BLOCO = /^(#{1,4}\s|\s*\||\s*>|\s*([-*]|\d+[.)])\s+|(-{3,}|\*{3,})\s*$)/;
+function tabela(rows) {
+  const cel = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  const sep = rows.length > 1 && /^[\s|:-]+$/.test(rows[1]), cab = sep ? cel(rows[0]) : null;
+  return "<table>" + (cab ? "<thead><tr>" + cab.map(c => "<th>" + inl(c) + "</th>").join("") + "</tr></thead>" : "")
+    + "<tbody>" + rows.slice(sep ? 2 : 0).map(r => "<tr>" + cel(r).map(c => "<td>" + inl(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+}
+function md(t) {
+  const L = t.replace(/\r/g, "").split("\n"), out = [];
+  let i = 0, m;
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { const n = Math.min(m[1].length, 3); out.push("<h" + n + ">" + inl(m[2]) + "</h" + n + ">"); i++; continue; }
+    if (/^(-{3,}|\*{3,})\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+    if (/^\s*\|/.test(l)) { const r = []; while (i < L.length && /^\s*\|/.test(L[i])) r.push(L[i++]); out.push(tabela(r)); continue; }
+    if (/^\s*>/.test(l)) { const b = []; while (i < L.length && /^\s*>/.test(L[i])) b.push(L[i++].replace(/^\s*>\s?/, "")); out.push("<blockquote>" + inl(b.join(" ")) + "</blockquote>"); continue; }
+    if ((m = l.match(ITEM))) {
+      const ord = /\d/.test(m[1]), it = [];
+      while (i < L.length && (m = L[i].match(ITEM))) {
+        let x = m[2]; i++;
+        while (i < L.length && L[i].trim() && !BLOCO.test(L[i])) x += " " + L[i++].trim();
+        it.push("<li>" + inl(x) + "</li>");
+      }
+      out.push((ord ? "<ol>" : "<ul>") + it.join("") + (ord ? "</ol>" : "</ul>")); continue;
+    }
+    const p = [];
+    while (i < L.length && L[i].trim() && !BLOCO.test(L[i])) p.push(L[i++].trim());
+    if (!p.length) p.push(L[i++].trim()); // linha que nenhum bloco reconhece não pode travar o laço
+    out.push("<p>" + inl(p.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
+if (!/^[\w-]+$/.test(f)) A.innerHTML = '<p class="vazio">Escolha uma análise no menu acima.</p>';
+else fetch(f + ".md", { cache: "no-store" })
+  .then(r => r.ok ? r.text() : Promise.reject(r.status))
+  .then(t => { A.innerHTML = md(t); })
+  .catch(() => { A.innerHTML = '<p class="vazio">A análise desta versão ainda não foi escrita.</p>'; });
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3 · Na Mira</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#0a110f;--pn:#101a17;--ln:#1f2f2a;--tx:#e3ece8;--tx2:#93a69f;--fos:#4fd1a5;--urg:#ff6257;--prz:#f5b544;--rot:#79a8ff;--sem:#7d8f88}
+body{min-height:100vh;color:var(--tx);font:15px/1.5 "Plus Jakarta Sans",sans-serif;background:
+  linear-gradient(rgba(79,209,165,.04) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(79,209,165,.04) 1px,transparent 1px) 0 0/32px 32px,radial-gradient(80% 60% at 50% 30%,#0f1c18,var(--bg))}
+.topo{display:flex;align-items:center;gap:14px;padding:18px 28px;border-bottom:1px solid var(--ln)}
+.topo h1{margin:0;font:600 26px/1 "Oswald";letter-spacing:.1em}
+.topo h1 em{font-style:normal;color:var(--fos)}
+.topo p{margin:3px 0 0;color:var(--tx2);font-size:13px}
+.topo .hoje{margin-left:auto;text-align:right;font-size:12px;color:var(--tx2)}.topo .hoje b{display:block;color:var(--tx);font:500 18px "Oswald";letter-spacing:.06em}
+.grade{display:grid;grid-template-columns:290px 470px minmax(0,1fr);gap:18px;max-width:1440px;margin:0 auto;padding:20px 24px 36px;align-items:start}
+.pn{border:1px solid var(--ln);border-radius:12px;background:rgba(16,26,23,.85)}
+.pn>h2{margin:0;padding:12px 16px;border-bottom:1px solid var(--ln);font:600 13px "Oswald";letter-spacing:.14em;text-transform:uppercase;color:var(--tx2)}
+.pn>h2 b{color:var(--tx)}
+.alvo{display:grid;grid-template-columns:34px 1fr;gap:2px 10px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid var(--ln);background:transparent;text-align:left;transition:background .15s}
+.alvo:last-child{border-bottom:0}
+.alvo:hover,.alvo[aria-pressed=true]{background:rgba(79,209,165,.08)}
+.ini{grid-row:span 3;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font:700 12px "Plus Jakarta Sans";color:#0a110f}
+.i-urgente{background:var(--urg)}.i-prazo{background:var(--prz)}.i-rotina{background:var(--rot)}.i-sem{background:var(--sem)}
+.alvo b{font-size:14px}.alvo .t{font-size:13px;font-weight:600;line-height:1.3}.alvo small{color:var(--tx2);font-size:12px}
+.tom{font:700 11px "Plus Jakarta Sans";letter-spacing:.06em;text-transform:uppercase}
+.t-urgente{color:var(--urg)}.t-prazo{color:var(--prz)}.t-rotina{color:var(--rot)}
+.radar{padding:12px}
+.radar svg{display:block;width:100%;height:auto}
+.anel{fill:none;stroke:rgba(79,209,165,.28);stroke-width:1}
+.raio{stroke:rgba(79,209,165,.18);stroke-width:1}
+.rot-anel{fill:var(--tx2);font:600 11px "Plus Jakarta Sans"}
+.rot-set{fill:var(--tx);font:500 15px "Oswald";letter-spacing:.06em}
+.rot-set tspan{fill:var(--tx2)}
+.varre{animation:gira 7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.ponto{cursor:pointer}
+.ponto circle{stroke:#0a110f;stroke-width:2}
+.ponto text{font:700 11px "Plus Jakarta Sans";fill:#0a110f;pointer-events:none}
+.ponto .halo{fill:none;stroke-width:2;opacity:0}
+.ponto.sel .halo{opacity:1;animation:pulsa 1.6s ease-out infinite}
+@keyframes pulsa{from{r:17px;opacity:.9}to{r:30px;opacity:0}}
+.ponto:focus{outline:none}.ponto:focus-visible circle:first-of-type{stroke:#fff}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 6px 2px;font-size:12px;color:var(--tx2)}
+.leg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;vertical-align:-1px}
+.bl{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;border:1px solid #3a1b1b;border-radius:12px;background:#120b0b}
+.bl b{font:600 16px "Oswald";letter-spacing:.08em}.bl b em{font-style:normal;color:#e05a5a}
+.bl small{display:block;color:#a99}
+.bl button{margin-left:auto;height:34px;padding:0 14px;border:1px solid #5b2a2a;border-radius:8px;background:transparent;color:#f1dada;font-weight:600;font-size:13px}
+.caso{padding:20px 22px 22px}
+.cab{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.cab img{width:76px;height:90px;border-radius:8px;object-fit:cover;background:#1b2622;filter:grayscale(.2) contrast(1.05)}
+.cab h2{margin:0;font:600 26px/1.1 "Oswald";letter-spacing:.04em}
+.cab p{margin:2px 0 0;font-size:13px;color:var(--tx2)}
+.etq{display:inline-block;margin-top:6px;padding:2px 10px;border:1px solid var(--fos);border-radius:99px;color:var(--fos);font-size:12px;font-weight:700}
+.c-bloco{padding:13px 0;border-top:1px solid var(--ln)}
+.c-bloco h4{margin:0 0 4px;font:600 12px "Oswald";letter-spacing:.14em;text-transform:uppercase;color:var(--tx2)}
+.c-bloco p{margin:0}
+.c-exp{display:inline-block;margin-top:6px!important;padding:2px 10px;border:1px solid var(--prz);border-radius:99px;color:var(--prz);font-size:13px;font-weight:700}
+.c-pede{margin:4px 0;padding:13px 15px;border:1px solid var(--urg);border-radius:10px;background:rgba(255,98,87,.08)}
+.c-pede h4{color:var(--urg)}
+.c-pede.c-prazo{border-color:var(--prz);background:rgba(245,181,68,.08)}.c-pede.c-prazo h4{color:var(--prz)}
+.c-pede.c-rotina{border-color:var(--rot);background:rgba(121,168,255,.08)}.c-pede.c-rotina h4{color:var(--rot)}
+.c-faltas ol,.c-hist ol{list-style:none;margin:0;padding:0}
+.c-faltas ol{display:flex;flex-wrap:wrap;gap:6px}
+.c-faltas li{display:flex;flex-direction:column;padding:5px 10px;border:1px solid var(--ln);border-radius:8px;font-size:12px;line-height:1.3;color:var(--tx2)}
+.f-d{font-weight:800;font-size:13px;color:var(--tx)}
+.f-antes{border-color:rgba(255,98,87,.5)!important}.f-depois,.f-aguardando{border-color:var(--urg)!important;background:rgba(255,98,87,.16);color:#ffd2ce!important}
+.f-conversa{border-color:var(--rot)!important;color:var(--rot)!important}.f-abonada{border-color:var(--prz)!important;color:var(--prz)!important}
+.c-res{margin-top:8px!important;font-size:13px;color:var(--tx2)}
+.c-hist li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:4px 0;font-size:14px}
+.h-d{font-weight:700;color:var(--fos)}
+.c-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.c-bt{height:40px;padding:0 15px;border:1px solid #2f4640;border-radius:8px;background:transparent;font-weight:600;font-size:14px}
+.c-bt:hover{border-color:var(--fos)}
+.c-pri{border-color:var(--fos);background:var(--fos);color:#06231a}
+@media (max-width:1200px){.grade{grid-template-columns:290px 1fr}.caso-col{grid-column:1/-1}}
+</style></head><body>
+<header class="topo">
+  <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#4fd1a5" stroke-width="2"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="9"/><path d="M24 2v10M24 36v10M2 24h10M36 24h10"/><circle cx="24" cy="24" r="2" fill="#4fd1a5"/></svg>
+  <div><h1>PONTO DE <em>DECISÃO</em></h1><p>Quem está na mira da coordenação, e o que precisa ser decidido</p></div>
+  <div class="hoje">Hoje<b>07/12/2026</b></div>
+</header>
+<main class="grade">
+  <section class="pn"><h2>Na mira hoje · <b id="qt"></b></h2><div id="alvos"></div></section>
+  <section>
+    <div class="pn radar"><svg id="radar" viewBox="-260 -260 520 520" role="group" aria-label="Radar: cada ponto é uma pessoa; quanto mais perto do centro, mais urgente a decisão"></svg>
+      <div class="leg"><span><i style="background:var(--urg)"></i>Decidir agora</span><span><i style="background:var(--prz)"></i>Tem prazo</span><span><i style="background:var(--rot)"></i>Acompanhar</span><span><i style="background:var(--sem)"></i>Sem pendência</span></div></div>
+    <div class="bl"><div><b>BLACK <em>LIST</em> · <span id="bln"></span></b><small id="bld"></small></div><button type="button">Abrir</button></div>
+  </section>
+  <section class="pn caso caso-col" id="caso" aria-live="polite"></section>
+</main>
+<script src="dados.js"></script>
+<script>
+const $=i=>document.getElementById(i);let SEL=PEDIDOS[0];
+const tomDe=p=>p.pedido?p.pedido.tom:"sem";
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const RAIO={urgente:48,prazo:108,rotina:166,sem:214};
+$("qt").textContent=PEDIDOS.length+" casos";$("bln").textContent=BLACK_LIST.total;$("bld").textContent=BLACK_LIST.desc;
+function radar(){
+  let s='<g class="varre"><path d="M0 0L0 -232A232 232 0 0 1 120 -198.6Z" fill="url(#gv)"/></g>'
+    +'<defs><linearGradient id="gv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4fd1a5" stop-opacity="0"/><stop offset="1" stop-color="#4fd1a5" stop-opacity=".22"/></linearGradient></defs>';
+  [[78,"Decidir agora"],[138,"Tem prazo"],[194,"Acompanhar"],[232,"Sem pendência"]].forEach(a=>{s+='<circle class="anel" r="'+a[0]+'"/><text class="rot-anel" text-anchor="middle" x="0" y="'+(a[0]-6)+'">'+a[1]+'</text>';});
+  ETAPAS.forEach((e,i)=>{const a0=(i*72-90-36)*Math.PI/180,am=(i*72-90)*Math.PI/180;
+    s+='<line class="raio" x1="0" y1="0" x2="'+232*Math.cos(a0)+'" y2="'+232*Math.sin(a0)+'"/>';
+    const x=248*Math.cos(am),y=248*Math.sin(am)+4,anc=Math.abs(x)<30?"middle":(x>0?"end":"start");
+    s+='<text class="rot-set" text-anchor="'+anc+'" x="'+(x>0&&anc!=="middle"?x+12:x-(anc==="start"?12:0))+'" y="'+y+'">'+e.curto.toUpperCase()+' <tspan>'+porEtapa(e.k).length+'</tspan></text>';
+    porEtapa(e.k).forEach((p,j,arr)=>{const ang=(i*72-90+(arr.length>1?(j/(arr.length-1)-.5)*44:0))*Math.PI/180,r=RAIO[tomDe(p)];
+      const cx=r*Math.cos(ang),cy=r*Math.sin(ang),c=tomDe(p)==="sem"?"var(--sem)":"var(--"+{urgente:"urg",prazo:"prz",rotina:"rot"}[tomDe(p)]+")";
+      s+='<g class="ponto'+(p===SEL?' sel':'')+'" tabindex="0" role="button" aria-label="'+p.nome+', '+e.nome+(p.pedido?', '+p.pedido.titulo:'')+'" data-re="'+p.re+'"><circle class="halo" cx="'+cx+'" cy="'+cy+'" r="17" stroke="'+c+'"/><circle cx="'+cx+'" cy="'+cy+'" r="17" fill="'+c+'"/><text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle">'+ini(p.nome)+'</text><title>'+p.nome+'</title></g>';});
+  });
+  $("radar").innerHTML=s+'<circle r="3" fill="#4fd1a5"/>';
+  $("radar").querySelectorAll(".ponto").forEach(g=>{g.onclick=()=>sel(g.dataset.re);g.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();sel(g.dataset.re);}};});
+}
+function tela(){
+  $("alvos").innerHTML=PEDIDOS.map(p=>'<button class="alvo" aria-pressed="'+(p===SEL)+'" onclick="sel(\''+p.re+'\')"><span class="ini i-'+p.pedido.tom+'">'+ini(p.nome)+'</span><b>'+p.nome+'</b><span class="t">'+p.pedido.titulo+'</span><small><span class="tom t-'+p.pedido.tom+'">'+TOM[p.pedido.tom]+'</span> · '+ETAPA(p.etapa).nome+'</small></button>').join("");
+  radar();const p=SEL;
+  $("caso").innerHTML='<div class="cab"><img src="'+FOTO(p.s)+'" alt=""><div><h2>'+p.nome.toUpperCase()+'</h2><p>'+p.cargo+' · '+p.posto+'</p><p>Supervisor: '+p.sup+' · RE '+p.re+'</p><span class="etq">'+ETAPA(p.etapa).nome+' desde '+p.desde+'</span></div></div>'+casoHTML(p)+acoesHTML(p);
+}
+function sel(re){SEL=PESSOAS.find(p=>p.re===re);tela();}
+tela();
+</script></body></html>

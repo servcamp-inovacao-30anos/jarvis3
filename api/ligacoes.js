@@ -20,6 +20,8 @@
 //   GET    ?acao=blacklist_busca&q=   procura na lista de ativos da última planilha, por nome ou RE
 //   POST   ?acao=blacklist        { re, nome, obs? } inclui · { chave, obs } edita a anotação · { chave, remover:true } retira
 //                                  · { chave, ocorrencia } registra uma ocorrência datada no perfil
+//   GET    ?acao=pd            Ponto de Decisão (só coordenação): casos, experiência, números (regras em _pd_regras.js)
+//   POST   ?acao=pd_mover      { chave | re+nome, para, motivo, ... } muda de etapa · ?acao=pd_registro { chave, tipo, ... } registra na ficha
 //   GET/POST ?acao=zap_autorizar | zap_registrar | zap_modelo   WhatsApp do SAC (o Baileys roda no PC do SAC, wa-sac/; a tela fala com ele)
 //
 // Regras em _lig_regras.js. Autorização no servidor: quem não tem "lig" não lê nem grava nada,
@@ -31,6 +33,7 @@ const L = require("./_lig_regras");
 const P = require("./_lig_painel");
 const IND = require("./_lig_indicadores");
 const FR = require("./_faltas_regras");
+const PD = require("./_pd_regras");
 
 const erro = (res, status, mensagem, codigo) => res.status(status).json({ error: mensagem, codigo });
 const hojeSP = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
@@ -141,6 +144,20 @@ async function listar({ res, db, ator }) {
 
 // ── painel: cada pessoa em uma situação (mensagem, aguardando, base, acompanhando) ──
 async function painel({ res, db, ator }) {
+  const { hoje, r } = await dadosPainel(db);
+  // Ponto de Decisão: quem entrou agora fica registrado; quem a coordenação está tratando sai da fila de mensagens do SAC
+  try {
+    const casos = await sincronizarPD(db, r.pessoas);
+    r.pessoas = r.pessoas.filter(p => {
+      const c = casos[p.key], tratando = c && c.etapa && c.etapa !== "concluido";
+      if (tratando) p.pd = c.etapa;
+      if (tratando && (p.situacao === "mensagem" || p.situacao === "aguardando")) { r.resumo[p.situacao]--; return false; }
+      return true;
+    });
+  } catch (e) { console.error("[ligacoes] Ponto de Decisão no painel:", e && e.message); }
+  return res.status(200).json({ ok: true, hoje, pode_baixar: L.podeBaixar(ator), prazo_resposta_dias: P.PRAZO_RESPOSTA_DIAS, tentativas_para_base: P.TENTATIVAS_PARA_BASE, ...r });
+}
+async function dadosPainel(db) {
   const hoje = hojeSP(), desde = L.somaDias(hoje, -105), desdeEnvios = L.somaDias(hoje, -45);
   const [lista, faltas, envEv] = await Promise.all([
     contatosCompletos(db),
@@ -162,8 +179,7 @@ async function painel({ res, db, ator }) {
       linhas.forEach(l => { const n = l.enviavel ? L.celular(l.telefone_e164) : null; if (n) telefones[L.reDe(l.re)] = n; });
     }
   } catch (e) { console.error("[ligacoes] telefones do cadastro:", e && e.message); }
-  const r = P.montarPainel({ hoje, faltas, contatos, envios, telefones, pastas });
-  return res.status(200).json({ ok: true, hoje, pode_baixar: L.podeBaixar(ator), prazo_resposta_dias: P.PRAZO_RESPOSTA_DIAS, tentativas_para_base: P.TENTATIVAS_PARA_BASE, ...r });
+  return { hoje, r: P.montarPainel({ hoje, faltas, contatos, envios, telefones, pastas }) };
 }
 
 async function criar({ res, db, ator, body }) {
@@ -288,6 +304,7 @@ async function historicoBL(db, lista, ocorrenciasEv) {
       medidas: medidas.filter(m => mesma(m, p) && !/CANCEL/i.test(String(m.fase || ""))).map(m => ({ data: String(m.data).slice(0, 10), tipo: m.tipo || "", grau: m.grau || "", dias: Number(m.dias) || 0, motivo: m.motivo || m.motivo_sar2g || "" })),
       injustificadas: fs.filter(f => BL_INJUST.includes(f.codigo || "I")).map(f => String(f.data).slice(0, 10)),
       abonadas: fs.filter(f => BL_ABONO.includes(f.codigo)).map(f => [String(f.data).slice(0, 10), f.codigo]),
+      deslig: fs.filter(f => f.codigo === "D").map(f => String(f.data).slice(0, 10)),
       semRetorno: P.semRetorno(envEv.filter(e => String(e.chave) === p.chave).map(e => P.dataSP(e.criado_em)).sort(),
         contatos.filter(c => L.norm(c.colaborador) === L.norm(p.nome) || (c.baixa && L.reDe(c.baixa.re) === L.reDe(p.re)))
           .map(c => ({ data_contato: c.data_contato, criado_em: c.criado_em, efetivo: L.efetivo(c.resultado), rot: (L.RESULTADOS[c.resultado] || {}).rot || "" })), hoje),
@@ -342,15 +359,91 @@ async function blacklistSalvar({ res, db, ator, body }) {
     await db.inserir("fm_auditoria", [evento(ator, L.ACAO_BLACKLIST, chave, dados, depois)]);
     return res.status(200).json({ ok: true });
   }
-  // incluir: só quem está na lista de ativos (os dados vêm de lá, não da tela)
+  const r = await incluirNaBL(db, ator, body, atual);
+  if (r.erro) return erro(res, r.status, r.erro, r.codigo);
+  return res.status(200).json({ ok: true, chave: r.chave });
+}
+// incluir: só quem está na lista de ativos (os dados vêm de lá, não da tela). O Ponto de Decisão usa a mesma inclusão.
+async function incluirNaBL(db, ator, body, atual) {
   const re = reNum(body.re), nome1 = L.primeiroNome(body.nome);
-  if (re == null || !nome1) return erro(res, 400, "Escolha o colaborador na busca.", "DADOS_INVALIDOS");
+  if (re == null || !nome1) return { status: 400, erro: "Escolha o colaborador na busca.", codigo: "DADOS_INVALIDOS" };
   const at = (await ativosDaUltimaPlanilha(db)).find(a => L.reDe(a.RE) === String(re) && L.primeiroNome(a.NOME) === nome1);
-  if (!at) return erro(res, 404, "Colaborador não encontrado na lista de ativos.", "NAO_ENCONTRADO");
+  if (!at) return { status: 404, erro: "Colaborador não encontrado na lista de ativos.", codigo: "NAO_ENCONTRADO" };
   const chave = re + "|" + nome1;
-  if (atual[chave]) return erro(res, 409, "Esse colaborador já está na Black List.", "DUPLICADO");
+  if (atual[chave]) return { status: 409, erro: "Esse colaborador já está na Black List.", codigo: "DUPLICADO", chave };
   await db.inserir("fm_auditoria", [evento(ator, L.ACAO_BLACKLIST, chave, null, { ...dadosDoAtivo(at), obs: L.limpaTexto(body.obs, 2000), ativo: true })]);
-  return res.status(200).json({ ok: true, chave });
+  return { chave };
+}
+
+// ── Ponto de Decisão (só coordenação) ───────────────────────────────────────
+// Regras em _pd_regras.js. Quem o painel do SAC põe em "base" ou quem faltou depois do feedback entra sozinho
+// (evento com ator "sistema"), na leitura do painel do SAC ou do próprio Ponto de Decisão.
+const PD_NAO = "Só a coordenação acessa o Ponto de Decisão.";
+async function sincronizarPD(db, pessoas) {
+  const ev = await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]);
+  const novos = PD.entradasNovas(pessoas, PD.casos(ev));
+  if (!novos.length) return PD.casos(ev);
+  await db.inserir("fm_auditoria", novos.map(n => evento("sistema", PD.ACAO_ETAPA, n.chave, null,
+    { para: "convocacao", de: null, motivo: PD.PORTAS[n.porta], re: n.re, nome: n.nome, entrada: { porta: n.porta, gatilho: n.gatilho, detalhe: n.detalhe } })));
+  return PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]));
+}
+const pdLinha = c => c.eventos.map(e => ({ em: e.criado_em || null, por: e.ator === "sistema" ? "Sistema" : L.NOMES[e.ator] || e.ator || "",
+  tipo: e.acao === PD.ACAO_ETAPA ? "etapa" : e.depois.tipo, para: e.depois.para || null, de: e.depois.de || null, texto: e.acao === PD.ACAO_ETAPA ? e.depois.motivo || "" : e.depois.texto || "",
+  forma: e.depois.forma || null, data: e.depois.data || null, entrada: e.depois.entrada || null, acordo: e.depois.acordo || null })).reverse();
+async function pdPainel({ res, db, ator }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const hoje = hojeSP(), { r } = await dadosPainel(db);
+  const casos = Object.values(await sincronizarPD(db, r.pessoas)).filter(c => c.etapa);
+  const ativos = (await ativosDaUltimaPlanilha(db)).map(dadosDoAtivo);
+  const emCaso = new Set(casos.map(c => c.chave));
+  const exp = ativos.map(a => ({ ...a, chave: PD.chaveDe(a.re, a.nome), experiencia: PD.experiencia(a.admissao, hoje) })).filter(a => a.experiencia && !emCaso.has(a.chave));
+  const [hist, blEv] = await Promise.all([historicoBL(db, [...casos, ...exp]), eventosDe(db, [L.ACAO_BLACKLIST])]);
+  const porChave = {}; hist.forEach(h => { porChave[h.chave] = h; });
+  const naBL = L.blacklistAtual(blEv), temAtivos = ativos.length > 0;
+  const pessoas = casos.map(c => {
+    const h = porChave[c.chave] || {}, av = PD.avaliar(c, h, hoje, temAtivos), x = PD.experiencia(h.admissao, hoje);
+    if (x && x.janela) av.pedidos.push("Experiência vence em " + x.faltam + (x.faltam === 1 ? " dia" : " dias"));
+    return { ...h, chave: c.chave, re: c.re, nome: h.nome || c.nome, etapa: av.etapa, etapa_registrada: c.etapa, desde: c.desde, por: L.NOMES[c.por] || (c.por === "sistema" ? "Sistema" : c.por), motivo: c.motivo,
+      entrada: c.entrada || null, anteriores: Math.max(0, c.ciclos - 1), experiencia: x, na_blacklist: !!naBL[c.chave], linha: pdLinha(c), ...av };
+  });
+  const experiencia = exp.map(a => {
+    const h = porChave[a.chave] || {}, desde = a.experiencia.admissao;
+    const faltas = (h.injustificadas || []).filter(d => d >= desde), medidas = (h.medidas || []).filter(m => m.data >= desde);
+    return { ...h, ...a, faltas, medidas, sinal: faltas.length + medidas.length > 0, pedidos: a.experiencia.janela && faltas.length + medidas.length ? ["Experiência vence em " + a.experiencia.faltam + (a.experiencia.faltam === 1 ? " dia" : " dias")] : [] };
+  }).sort((a, b) => Number(b.sinal) - Number(a.sinal) || a.experiencia.proximo.localeCompare(b.experiencia.proximo));
+  const numeros = PD.numeros(casos.map(c => ({ ...c, admissao: (porChave[c.chave] || {}).admissao })));
+  return res.status(200).json({ ok: true, hoje, pessoas, experiencia, numeros, etapas: PD.ETAPAS, portas: PD.PORTAS, prazo_acordo_dias: PD.PRAZO_ACORDO_DIAS });
+}
+// { chave, para, motivo, combinado?, prazo?, revisao?, nao_recontratar? } · quem ainda não está: { re, nome, ... } (só Alerta, Desligados, Black List)
+async function pdMover({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const hoje = hojeSP(), casos = PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]));
+  let caso = body.chave != null ? casos[String(body.chave)] : null;
+  if (body.chave != null && !caso) return erro(res, 404, "Essa pessoa não está no Ponto de Decisão.", "NAO_ENCONTRADO");
+  let re = caso ? caso.re : null, nome = caso ? caso.nome : "";
+  if (!caso) {
+    const at = (await ativosDaUltimaPlanilha(db)).find(a => L.reDe(a.RE) === String(reNum(body.re)) && L.primeiroNome(a.NOME) === L.primeiroNome(body.nome));
+    if (!at) return erro(res, 404, "Colaborador não encontrado na lista de ativos.", "NAO_ENCONTRADO");
+    re = L.reDe(at.RE); nome = L.limpa(at.NOME, 120); caso = casos[PD.chaveDe(re, nome)] || null;
+  }
+  const v = PD.validarMovimento(caso, null, body, hoje);
+  if (v.erro) return erro(res, 400, v.erro, "DADOS_INVALIDOS");
+  if (v.depois.para === "blacklist") {
+    const b = await incluirNaBL(db, ator, { re, nome, obs: v.depois.motivo }, L.blacklistAtual(await eventosDe(db, [L.ACAO_BLACKLIST])));
+    if (b.erro && b.codigo !== "DUPLICADO") return erro(res, b.status, b.erro, b.codigo);
+  }
+  const chave = PD.chaveDe(re, nome);
+  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_ETAPA, chave, null, { ...v.depois, re, nome })]);
+  return res.status(200).json({ ok: true, chave, etapa: v.depois.para });
+}
+// { chave, tipo: convocacao|nao_compareceu|conversa|ocorrencia, texto?, forma?, data? }
+async function pdRegistro({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const caso = PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]))[String(body.chave || "")];
+  const v = PD.validarRegistro(caso, body, hojeSP());
+  if (v.erro) return erro(res, caso ? 400 : 404, v.erro, caso ? "DADOS_INVALIDOS" : "NAO_ENCONTRADO");
+  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_REGISTRO, caso.chave, null, { ...v.depois, re: caso.re, nome: caso.nome })]);
+  return res.status(200).json({ ok: true });
 }
 
 async function baixa({ res, db, ator, body }) {
@@ -542,6 +635,7 @@ async function zapRegistrar({ res, db, ator, body }) {
 const ROTAS = {
   "GET ": listar, "POST ": criar, "PATCH ": editar, "DELETE ": excluir,
   "GET painel": painel, "GET indicadores": indicadores, "GET colaborador": colaborador, "GET motivos": motivos, "POST motivo": motivo, "POST baixa": baixa, "POST pasta": pasta, "POST acordo": acordo, "POST atividade": atividade, "GET sem_retorno": semRetorno, "GET blacklist": blacklist, "GET blacklist_busca": blacklistBusca, "POST blacklist": blacklistSalvar,
+  "GET pd": pdPainel, "POST pd_mover": pdMover, "POST pd_registro": pdRegistro,
   "POST zap_autorizar": zapAutorizar, "POST zap_registrar": zapRegistrar,
   "GET zap_modelo": zapModelo, "POST zap_modelo": zapModelo
 };
@@ -557,7 +651,7 @@ module.exports = async function handler(req, res) {
   const acao = String((req.query && req.query.acao) || "");
   const rota = ROTAS[`${req.method} ${acao}`];
   if (!rota) {
-    if (acao === "" || ["baixa", "pasta", "acordo", "atividade", "sem_retorno", "painel", "indicadores", "colaborador", "motivos", "motivo", "blacklist", "blacklist_busca"].includes(acao) || acao.startsWith("zap_")) { res.setHeader("Allow", "GET, POST, PATCH, DELETE"); return erro(res, 405, "Método não permitido.", "METODO"); }
+    if (acao === "" || ["baixa", "pasta", "acordo", "atividade", "sem_retorno", "painel", "indicadores", "colaborador", "motivos", "motivo", "blacklist", "blacklist_busca", "pd", "pd_mover", "pd_registro"].includes(acao) || acao.startsWith("zap_")) { res.setHeader("Allow", "GET, POST, PATCH, DELETE"); return erro(res, 405, "Método não permitido.", "METODO"); }
     return erro(res, 404, "Ação desconhecida.", "ROTA_DESCONHECIDA");
   }
   try {

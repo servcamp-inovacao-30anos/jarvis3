@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: Ponto de Decisão (dados inventados)</title>
+<style>
+@font-face{font-family:"Oswald";src:url("../assets/fonts/oswald/oswald-latin.woff2") format("woff2");font-weight:200 700}
+@font-face{font-family:"Courier Prime";src:url("../assets/fonts/courier-prime/courier-prime-400.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Courier Prime";src:url("../assets/fonts/courier-prime/courier-prime-700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Homemade Apple";src:url("../assets/fonts/homemade-apple/homemade-apple-latin.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";src:url("../assets/fonts/roboto-condensed/roboto-condensed-latin.woff2") format("woff2");font-weight:100 900}
+
+/* Sala de Investigação: madeira escura, cortiça, papel pardo, luz de mesa. Fixo nos dois temas, como a Black List.
+   Cor de etapa só na tinta do carimbo; nada de barra ou borda colorida. Hover só em transform e opacity. */
+:root{
+  --pd-t0:#f6ecd9;--pd-t1:#e6d7bd;--pd-t2:#b9a588;--pd-t3:#8d7a60;
+  --pd-tinta:#231b12;--pd-tinta2:#5a4a36;--pd-ouro:#d9a441;--pd-ouro2:#a8782a;
+  --pd-madeira:#1a120c;--pd-pardo:#cfb383;--pd-pardo2:#b89a68;--pd-papel:#f2ead8;
+  --tn-conv:#27467a;--tn-acordo:#1d1a16;--tn-ok:#2c6b3c;--tn-alerta:#9a6512;--tn-desl:#a32626;
+  --pd-ruido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .25 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pd-cortica:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .15 0 0 0 0 .06 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  --dr:140ms;--dm:240ms;--ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--pd-t1);font:14px/1.45 "Roboto Condensed","Arial Narrow",sans-serif;
+  background:radial-gradient(70% 50% at 50% -5%,rgba(255,196,120,.16),transparent 70%),var(--pd-ruido),
+  repeating-linear-gradient(92deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px),
+  linear-gradient(180deg,#22170f,#120c08);}
+.aviso{font:12px "Courier Prime",monospace;color:var(--pd-t3);text-align:center;padding:6px}
+.sala{max-width:1280px;margin:0 auto;padding:18px 22px 40px}
+
+/* cabeçalho */
+.top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.emb{width:64px;height:64px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.tit h1{margin:0;font:600 30px/1 "Oswald",sans-serif;letter-spacing:.1em;color:var(--pd-t0);text-shadow:0 -1px 0 #000}
+.tit h1 em{font-style:normal;color:var(--pd-ouro)}
+.tit p{margin:4px 0 0;font:13px "Courier Prime",monospace;color:var(--pd-t2)}
+.ferr{margin-left:auto;display:flex;gap:8px}
+.campo{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid #4a3a2a;border-radius:4px;background:rgba(0,0,0,.35);color:var(--pd-t2);font:13px "Courier Prime",monospace}
+.campo input,.campo select{background:none;border:0;color:var(--pd-t1);font:inherit;outline:none;width:170px}
+.campo select option{color:#000}
+
+/* quadro de cortiça */
+.quadro{position:relative;padding:34px 22px 26px;border-radius:6px;margin-bottom:22px;
+  background:var(--pd-cortica),#a57a48;border:9px solid #3b2716;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),inset 0 10px 30px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.55)}
+.fita{position:absolute;top:-14px;left:26px;padding:5px 16px;background:rgba(240,228,200,.92);color:var(--pd-tinta);font:600 14px "Oswald",sans-serif;letter-spacing:.12em;transform:rotate(-1.5deg);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.fotos{display:flex;gap:26px;flex-wrap:wrap}
+.pol{position:relative;width:150px;padding:8px 8px 10px;background:var(--pd-papel);color:var(--pd-tinta);cursor:pointer;border:0;text-align:left;
+  box-shadow:0 6px 12px rgba(0,0,0,.45);transform:rotate(var(--r));transition:transform var(--dm) var(--ease)}
+.pol:hover{transform:rotate(0) translateY(-4px) scale(1.03)}
+.pol:focus-visible{outline:2px solid var(--pd-ouro);outline-offset:4px}
+.pol img{display:block;width:100%;height:110px;object-fit:cover;object-position:50% 20%;background:#2b2620;filter:sepia(.35) contrast(1.05)}
+.pol .alf{position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f07a6a,#a3261c 60%,#5a0f0a);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.pol .nm{display:block;margin-top:7px;font:600 16px/1.15 "Oswald",sans-serif;letter-spacing:.03em}
+.pol .mt{display:block;margin-top:5px;font:700 12px/1.25 "Courier Prime",monospace;color:var(--c)}
+
+/* separadores de pasta */
+.abas{display:flex;gap:4px;align-items:flex-end;padding-left:8px}
+.aba{position:relative;border:0;cursor:pointer;padding:9px 16px 8px;border-radius:8px 8px 0 0;background:var(--pd-pardo2);color:var(--pd-tinta);
+  font:500 14px "Oswald",sans-serif;letter-spacing:.07em;transform:translateY(3px);transition:transform var(--dr) var(--ease)}
+.aba b{display:inline-block;min-width:22px;margin-left:6px;padding:0 5px;border-radius:3px;background:rgba(0,0,0,.14);font-weight:600;text-align:center}
+.aba:hover{transform:translateY(0)}
+.aba[aria-selected=true]{background:var(--pd-pardo);transform:translateY(0);z-index:1}
+.aba:focus-visible{outline:2px solid var(--pd-ouro);outline-offset:2px}
+.aba.bl{margin-left:auto;background:#0b0b0c;color:#e4e4e7}
+.aba.bl em{font-style:normal;color:#e05a5a}
+.pasta{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:18px;padding:18px;border-radius:0 6px 6px 6px;
+  background:var(--pd-ruido),var(--pd-pardo);box-shadow:0 18px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* fila: fichas de índice */
+.fila{display:flex;flex-direction:column;gap:8px}
+.ficha{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;padding:10px 12px;border:0;text-align:left;cursor:pointer;color:var(--pd-tinta);
+  background:linear-gradient(transparent 27px,rgba(170,70,60,.35) 27px 28px,transparent 28px),repeating-linear-gradient(transparent 0 19px,rgba(60,90,140,.13) 19px 20px),var(--pd-papel);
+  box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform var(--dr) var(--ease)}
+.ficha:hover{transform:translateX(4px)}
+.ficha[aria-selected=true]{transform:translateX(10px);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.ficha:focus-visible{outline:2px solid var(--pd-tinta);outline-offset:2px}
+.ficha .n{font:600 15px "Oswald",sans-serif;letter-spacing:.03em}
+.ficha .d{grid-column:1/-1;font:12px "Courier Prime",monospace;color:var(--pd-tinta2)}
+.ficha .q{font:700 12px "Courier Prime",monospace;color:var(--tn-desl)}
+.dica{font:12px "Courier Prime",monospace;color:var(--pd-tinta2);margin-top:4px}
+
+/* dossiê */
+.dos{position:relative;padding:22px 26px 22px;color:var(--pd-tinta);background:linear-gradient(rgba(226,196,140,.38),rgba(226,196,140,.38)),url("../assets/ligacoes/bx-papel.webp") center/cover,var(--pd-papel);box-shadow:0 10px 24px rgba(0,0,0,.35);min-height:520px}
+.clipe{position:absolute;top:-12px;left:34px;width:22px;height:54px;border:3px solid #9a9ca0;border-radius:11px;border-bottom-color:transparent}
+.cab{display:grid;grid-template-columns:120px 1fr auto;gap:18px;align-items:start}
+.foto{width:120px;height:146px;object-fit:cover;background:#2b2620;filter:sepia(.4) contrast(1.05);box-shadow:0 3px 6px rgba(0,0,0,.35);transform:rotate(-1.5deg)}
+.num{font:13px "Courier Prime",monospace;color:var(--pd-tinta2)}
+.nome{margin:2px 0 4px;font:600 28px/1.05 "Oswald",sans-serif;letter-spacing:.04em}
+.sub{font:14px "Courier Prime",monospace;color:var(--pd-tinta2)}
+.selo{display:inline-block;margin-top:8px;padding:2px 8px;border:1px dashed var(--tn-alerta);color:var(--tn-alerta);font:700 12px "Courier Prime",monospace}
+.carimbo{display:inline-flex;flex-direction:column;align-items:center;padding:6px 14px;border:3px double var(--c);color:var(--c);border-radius:4px;
+  font:700 19px/1.05 "Oswald",sans-serif;letter-spacing:.14em;transform:rotate(-8deg);opacity:.86;mix-blend-mode:multiply}
+.carimbo small{font:700 11px "Courier Prime",monospace;letter-spacing:.06em}
+.carimbo.bate{animation:bate 420ms var(--ease) both}
+@keyframes bate{0%{transform:rotate(-8deg) scale(2.2);opacity:0}60%{transform:rotate(-8deg) scale(.94);opacity:.95}100%{transform:rotate(-8deg) scale(1);opacity:.86}}
+.blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 22px;margin:18px 0;padding:14px 0;border-top:1px dashed #b9a682;border-bottom:1px dashed #b9a682}
+.blocos dt{font:600 12px "Oswald",sans-serif;letter-spacing:.1em;color:var(--pd-tinta2)}
+.blocos dd{margin:2px 0 0;font:14px "Courier Prime",monospace}
+.prova{margin-bottom:16px}
+.prova h3,.tempo h3{margin:0 0 8px;font:600 13px "Oswald",sans-serif;letter-spacing:.12em;color:var(--pd-tinta2)}
+.dias{display:flex;gap:3px;flex-wrap:wrap}
+.dias span{width:20px;height:24px;display:grid;place-items:center;font:11px "Courier Prime",monospace;color:var(--pd-tinta2);border:1px solid #cdbb98}
+.dias .f{background:var(--tn-desl);border-color:var(--tn-desl);color:#fff}
+.dias .fx{background:repeating-linear-gradient(45deg,var(--tn-desl) 0 3px,#d45a5a 3px 6px);border-color:var(--tn-desl);color:#fff}
+.dias .a{background:#c9a557;border-color:#c9a557;color:#2a1f0c}
+.dias .e{outline:2px solid var(--tn-conv);outline-offset:1px}
+.leg{margin-top:6px;font:12px "Courier Prime",monospace;color:var(--pd-tinta2)}
+.leg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;vertical-align:-1px}
+.tempo ol{list-style:none;margin:0;padding:0}
+.tempo li{display:grid;grid-template-columns:88px 1fr;gap:10px;padding:6px 0;border-bottom:1px dotted #cdbb98;font:13px "Courier Prime",monospace}
+.tempo li b{font-weight:700}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.bt{height:38px;padding:0 16px;border:1px solid var(--pd-tinta);border-radius:3px;background:transparent;color:var(--pd-tinta);cursor:pointer;font:500 14px "Oswald",sans-serif;letter-spacing:.06em;transition:transform var(--dr) var(--ease)}
+.bt:hover{transform:translateY(-2px)}
+.bt.pri{background:var(--pd-tinta);color:var(--pd-papel)}
+.bt:focus-visible{outline:2px solid var(--pd-ouro);outline-offset:2px}
+
+/* despacho: mover de etapa */
+.veu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.72);z-index:9}
+.veu.on{display:flex}
+.despacho{width:min(520px,92vw);padding:26px 28px;color:var(--pd-tinta);background:linear-gradient(rgba(226,196,140,.38),rgba(226,196,140,.38)),url("../assets/ligacoes/bx-papel.webp") center/cover,var(--pd-papel);box-shadow:0 20px 50px rgba(0,0,0,.7);transform:rotate(-.6deg)}
+.despacho h2{margin:0 0 2px;font:600 22px "Oswald",sans-serif;letter-spacing:.14em;text-align:center}
+.despacho .ref{text-align:center;font:12px "Courier Prime",monospace;color:var(--pd-tinta2);margin-bottom:16px}
+.despacho label{display:block;margin:12px 0 4px;font:600 12px "Oswald",sans-serif;letter-spacing:.1em;color:var(--pd-tinta2)}
+.despacho select,.despacho textarea,.despacho input{width:100%;padding:8px 10px;border:1px solid #b9a682;background:rgba(255,255,255,.55);color:var(--pd-tinta);font:14px "Courier Prime",monospace}
+.despacho textarea{min-height:84px;resize:vertical;background:repeating-linear-gradient(transparent 0 21px,rgba(60,90,140,.15) 21px 22px),rgba(255,255,255,.4);line-height:22px}
+.despacho .err{min-height:18px;margin-top:6px;font:700 12px "Courier Prime",monospace;color:var(--tn-desl)}
+.despacho .acoes{justify-content:flex-end}
+.assin{margin-top:14px;font:18px "Homemade Apple",cursive;border-top:1px solid var(--pd-tinta2);padding-top:4px;width:60%}
+
+@media (max-width:860px){.pasta{grid-template-columns:1fr}.cab{grid-template-columns:90px 1fr}.cab .carimbo{grid-column:1/-1;justify-self:start}.foto{width:90px;height:110px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="aviso">PRÉVIA COM DADOS INVENTADOS · nada aqui fala com o sistema</div>
+<main class="sala">
+  <header class="top">
+    <svg class="emb" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d48a"/><stop offset=".5" stop-color="#c08a2e"/><stop offset="1" stop-color="#e8bf6a"/></linearGradient>
+      <path id="anel" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs>
+      <circle cx="50" cy="50" r="48" fill="#24170d" stroke="url(#ouro)" stroke-width="2"/>
+      <text font-family="Oswald" font-size="7.4" font-weight="500" fill="#c9a96e"><textPath href="#anel" textLength="236" lengthAdjust="spacing">COORDENAÇÃO • PONTO DE DECISÃO •</textPath></text>
+      <circle cx="50" cy="50" r="30" fill="#1a110a" stroke="url(#ouro)" stroke-width="1.4"/>
+      <path d="M50 28l5.8 12.2 13.3 1.6-9.8 9.2 2.6 13.2L50 57.6l-11.9 6.6 2.6-13.2-9.8-9.2 13.3-1.6z" fill="url(#ouro)"/>
+    </svg>
+    <div class="tit"><h1>PONTO DE <em>DECISÃO</em></h1><p>Sala da coordenação · acesso restrito</p></div>
+    <div class="ferr">
+      <label class="campo"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar nome ou RE" aria-label="Buscar nome ou RE"></label>
+      <label class="campo"><select aria-label="Filtrar por supervisor"><option>Todos os supervisores</option><option>Frank Pimentel</option><option>Juliana Rocha</option></select></label>
+    </div>
+  </header>
+
+  <section class="quadro" aria-label="Pedem decisão hoje">
+    <span class="fita">PEDEM DECISÃO HOJE · 5</span>
+    <div class="fotos" id="fotos"></div>
+  </section>
+
+  <nav class="abas" role="tablist" aria-label="Etapas" id="abas"></nav>
+  <section class="pasta">
+    <div><div class="fila" role="listbox" aria-label="Pessoas nesta etapa" id="fila"></div><p class="dica">↑ ↓ trocam de pessoa</p></div>
+    <article class="dos" id="dos" aria-live="polite"></article>
+  </section>
+</main>
+
+<div class="veu" id="veu" role="dialog" aria-modal="true" aria-labelledby="dsp-t">
+  <form class="despacho" id="dsp" novalidate>
+    <h2 id="dsp-t">DESPACHO</h2>
+    <div class="ref" id="dsp-ref"></div>
+    <label for="dsp-para">ENCAMINHAR PARA</label>
+    <select id="dsp-para"></select>
+    <div id="dsp-extra"></div>
+    <label for="dsp-mot">MOTIVO</label>
+    <textarea id="dsp-mot" placeholder="O que aconteceu e por que essa decisão"></textarea>
+    <div class="err" id="dsp-err" role="alert"></div>
+    <div class="assin" aria-hidden="true">Raphael Victor</div>
+    <div class="acoes"><button type="button" class="bt" id="dsp-x">Cancelar</button><button type="submit" class="bt pri">Carimbar</button></div>
+  </form>
+</div>
+
+<script>
+const ETAPAS=[["convocacao","CONVOCAÇÃO"],["acordo","ACORDO"],["concluido","CONCLUÍDOS"],["alerta","ALERTA"],["desligado","DESLIGADOS"]];
+const CARIMBO={convocacao:["CONVOCADO","--tn-conv"],acordo:["ACORDO FIRMADO","--tn-acordo"],concluido:["CASO ENCERRADO","--tn-ok"],alerta:["SOB VIGILÂNCIA","--tn-alerta"],desligado:["ARQUIVADO","--tn-desl"]};
+const sil=(f,n)=>"../assets/ligacoes/bx-sil-"+(f?"f"+(n%2+1):"h"+(n%4+1))+".webp";
+const P=[
+ {re:"48213",nome:"Carlos Ribeiro",f:0,cargo:"Vigilante",posto:"Shopping Norte",sup:"Frank Pimentel",etapa:"convocacao",porta:"Faltou após feedback",desde:"04/12",dias:3,
+  entrada:"Feedback em 24/11 com Joyce · faltou em 02/12",antes:3,depois:1,medidas:"2 no ano (advertência escrita, suspensão 1 dia)",exp:"",
+  faltas:{3:"f",8:"f",12:"f",22:"f",26:"fx"},aviso:"Faltou 1 vez esperando a decisão",
+  tempo:[["06/12","Falta sem justificativa","esperando a decisão"],["05/12","Convocação marcada","conversa na base, 09/12"],["04/12","Entrou no Ponto de Decisão","faltou após feedback"],["24/11","Feedback com o SAC","Joyce"]]},
+ {re:"51877",nome:"Ana Prado",f:1,cargo:"Porteira",posto:"Cond. Jardim",sup:"Juliana Rocha",etapa:"convocacao",porta:"Não respondeu",desde:"06/12",dias:1,
+  entrada:"2 mensagens do SAC sem retorno (28/11 e 04/12)",antes:2,depois:0,medidas:"Nenhuma",exp:"Em experiência até 15/12",
+  faltas:{14:"f",20:"f"},aviso:"",tempo:[["06/12","Entrou no Ponto de Decisão","não respondeu"],["04/12","2ª mensagem do SAC","sem retorno"],["28/11","1ª mensagem do SAC","sem retorno"]]},
+ {re:"39004",nome:"Marcos Alves",f:0,cargo:"Aux. de limpeza",posto:"Hospital Sul",sup:"Frank Pimentel",etapa:"acordo",porta:"Faltou após feedback",desde:"10/11",dias:27,
+  entrada:"Acordo: avisar com 1 dia de antecedência · prazo 09/01",antes:4,depois:1,medidas:"1 no ano (advertência escrita)",exp:"",
+  faltas:{2:"f",5:"f",27:"fx"},aviso:"Acordo quebrado em 05/12",tempo:[["05/12","Falta sem justificativa","quebrou o acordo"],["10/11","Acordo firmado","prazo 09/01"]]},
+ {re:"60120",nome:"Juliana Souza",f:1,cargo:"Recepcionista",posto:"Ed. Central",sup:"Juliana Rocha",etapa:"alerta",porta:"Situação pontual",desde:"01/12",dias:6,
+  entrada:"Revisão em 15/12",antes:0,depois:0,medidas:"Nenhuma",exp:"Em experiência até 12/12",faltas:{25:"a"},aviso:"",
+  tempo:[["01/12","Sob vigilância","atrasos repetidos no posto"]]},
+ {re:"22781",nome:"Paulo Mendes",f:0,cargo:"Vigilante",posto:"Indústria Leste",sup:"Frank Pimentel",etapa:"desligado",porta:"Faltou após feedback",desde:"27/11",dias:10,
+  entrada:"Decidido em 27/11 · aguardando o D na planilha",antes:5,depois:3,medidas:"3 no ano",exp:"",faltas:{1:"f",4:"f",9:"f",15:"fx",18:"fx"},aviso:"Desligamento sem confirmação do RH",
+  tempo:[["27/11","Desligamento decidido","não recontratar"]]},
+ {re:"30455",nome:"Rita Lopes",f:1,cargo:"Copeira",posto:"Escritório Centro",sup:"Juliana Rocha",etapa:"concluido",porta:"Não respondeu",desde:"20/11",dias:17,
+  entrada:"Cumpriu o acordo de 60 dias",antes:2,depois:0,medidas:"Nenhuma",exp:"",faltas:{},aviso:"",tempo:[["20/11","Caso encerrado","cumpriu o acordo"]]}
+];
+const PEDE=[[0,"Faltou esperando a decisão","--tn-desl"],[2,"Acordo quebrado","--tn-desl"],[1,"Experiência em 8 dias","--tn-alerta"],[3,"Experiência em 5 dias","--tn-alerta"],[4,"Desligamento sem D","--tn-acordo"]];
+let ETAPA="convocacao",SEL=0;
+const $=id=>document.getElementById(id);
+const cor=v=>"var("+v+")";
+
+$("fotos").innerHTML=PEDE.map(([i,m,c],k)=>'<button class="pol" style="--r:'+[-3,2,-1.5,3,-2][k]+'deg;--c:'+cor(c)+'" onclick="abrir('+i+')"><span class="alf"></span><img src="'+sil(P[i].f,+P[i].re)+'" alt=""><span class="nm">'+P[i].nome+'</span><span class="mt">'+m+'</span></button>').join("");
+
+function abas(){
+  $("abas").innerHTML=ETAPAS.map(([k,r])=>'<button class="aba" role="tab" aria-selected="'+(k===ETAPA)+'" onclick="etapa(\''+k+'\')">'+r+'<b>'+P.filter(p=>p.etapa===k).length+'</b></button>').join("")
+    +'<button class="aba bl" role="tab" aria-selected="false" title="Abre a Black List">BLACK <em>LIST</em></button>';
+}
+function etapa(k){ETAPA=k;const l=lista();SEL=l.length?P.indexOf(l[0]):-1;abas();fila();dossie();}
+const lista=()=>P.filter(p=>p.etapa===ETAPA);
+function fila(){
+  $("fila").innerHTML=lista().map(p=>{const i=P.indexOf(p);return'<button class="ficha" role="option" aria-selected="'+(i===SEL)+'" onclick="sel('+i+')"><span class="n">'+p.nome+'</span>'+(p.aviso?'<span class="q">!</span>':'<span></span>')+'<span class="d">'+p.porta+' · '+p.dias+(p.dias===1?' dia':' dias')+' na etapa</span></button>';}).join("")||'<p class="dica">Ninguém nesta etapa.</p>';
+}
+function sel(i){SEL=i;fila();dossie();}
+function abrir(i){ETAPA=P[i].etapa;SEL=i;abas();fila();dossie();$("dos").scrollIntoView({behavior:"smooth",block:"start"});}
+function dossie(bate){
+  const p=P[SEL];if(!p){$("dos").innerHTML='<p class="dica">Escolha alguém na fila.</p>';return;}
+  const [ct,cc]=CARIMBO[p.etapa];
+  let d="";for(let n=1;n<=30;n++){const k=p.faltas[n]||"";d+='<span class="'+k+(n===24?" e":"")+'" title="'+n+'/11 a 06/12">'+n+'</span>';}
+  $("dos").innerHTML='<span class="clipe" aria-hidden="true"></span>'
+   +'<div class="cab"><img class="foto" src="'+sil(p.f,+p.re)+'" alt=""><div><div class="num">CASO 2026-0'+(140+SEL)+' · RE '+p.re+'</div><h2 class="nome">'+p.nome.toUpperCase()+'</h2><div class="sub">'+p.cargo+' · '+p.posto+'</div><div class="sub">Supervisor: '+p.sup+'</div>'+(p.exp?'<span class="selo">'+p.exp+'</span>':'')+'</div>'
+   +'<span class="carimbo'+(bate?" bate":"")+'" style="--c:'+cor(cc)+'">'+ct+'<small>'+p.desde+'</small></span></div>'
+   +'<dl class="blocos"><div><dt>ENTROU POR</dt><dd>'+p.porta+'</dd></div><div><dt>SITUAÇÃO</dt><dd>'+p.entrada+'</dd></div><div><dt>ANTES × DEPOIS DO FEEDBACK</dt><dd>'+p.antes+' × '+p.depois+'</dd></div><div><dt>MEDIDAS</dt><dd>'+p.medidas+'</dd></div></dl>'
+   +'<div class="prova"><h3>PROVAS · ÚLTIMOS 30 DIAS'+(p.aviso?' · <span style="color:var(--tn-desl)">'+p.aviso.toUpperCase()+'</span>':'')+'</h3><div class="dias">'+d+'</div>'
+   +'<div class="leg"><i style="background:var(--tn-desl)"></i>sem justificativa<i style="background:repeating-linear-gradient(45deg,#a32626 0 3px,#d45a5a 3px 6px)"></i>depois de entrar<i style="background:#c9a557"></i>abonada<i style="outline:2px solid var(--tn-conv)"></i>entrada</div></div>'
+   +'<div class="tempo"><h3>LINHA DO TEMPO</h3><ol>'+p.tempo.map(t=>'<li><span>'+t[0]+'</span><span><b>'+t[1]+'</b> · '+t[2]+'</span></li>').join("")+'</ol></div>'
+   +'<div class="acoes"><button class="bt pri" type="button">Registrar conversa</button><button class="bt" type="button" onclick="despacho()">Mover para</button><button class="bt" type="button">Gerar termo</button><button class="bt" type="button">Copiar resumo</button></div>';
+}
+function despacho(){
+  const p=P[SEL];$("dsp-ref").textContent="Caso de "+p.nome+" · RE "+p.re+" · hoje em "+CARIMBO[p.etapa][0].toLowerCase();
+  $("dsp-para").innerHTML=ETAPAS.filter(([k])=>k!==p.etapa).map(([k,r])=>'<option value="'+k+'">'+r+'</option>').join("")+'<option value="bl">BLACK LIST</option>';
+  $("dsp-mot").value="";$("dsp-err").textContent="";extra();$("veu").classList.add("on");$("dsp-para").focus();
+}
+/* cada destino pede o que a regra exige: acordo (combinado e prazo), alerta (revisão), desligados (não recontratar) */
+function extra(){
+  const v=$("dsp-para").value;
+  $("dsp-extra").innerHTML=v==="acordo"?'<label for="dsp-comb">O QUE FOI COMBINADO</label><textarea id="dsp-comb" placeholder="Avisar o supervisor com 1 dia de antecedência"></textarea><label for="dsp-prazo">PRAZO DO ACORDO</label><input id="dsp-prazo" type="date" value="2027-02-05">'
+   :v==="alerta"?'<label for="dsp-rev">REVISAR EM</label><input id="dsp-rev" type="date" value="2026-12-21">'
+   :v==="desligado"?'<label><input type="checkbox" id="dsp-nr" style="width:auto;margin-right:8px">NÃO RECONTRATAR</label>':"";
+}
+$("dsp-para").onchange=extra;
+$("dsp-x").onclick=()=>$("veu").classList.remove("on");
+$("dsp-mot").oninput=()=>{$("dsp-err").textContent="";};
+$("dsp").onsubmit=e=>{
+  e.preventDefault();
+  if($("dsp-mot").value.trim().length<10){$("dsp-err").textContent="Escreva o motivo (pelo menos 10 letras).";$("dsp-mot").focus();return;}
+  const para=$("dsp-para").value;$("veu").classList.remove("on");
+  if(para==="bl"){alert("Na tela real: a pasta é lacrada e desce para a Black List.");return;}
+  P[SEL].etapa=para;P[SEL].desde="07/12";P[SEL].dias=0;P[SEL].tempo.unshift(["07/12",CARIMBO[para][0].toLowerCase().replace(/^./,c=>c.toUpperCase()),$("dsp-mot").value.trim()]);
+  ETAPA=para;abas();fila();dossie(true);
+};
+document.addEventListener("keydown",e=>{
+  if($("veu").classList.contains("on")){if(e.key==="Escape")$("veu").classList.remove("on");return;}
+  if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;const l=lista(),i=l.indexOf(P[SEL]);if(!l.length)return;
+  e.preventDefault();sel(P.indexOf(l[Math.max(0,Math.min(l.length-1,i+(e.key==="ArrowDown"?1:-1)))]));
+});
+etapa("convocacao");
+</script>
+</body>
+</html>
