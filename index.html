@@ -797,10 +797,13 @@ aside.sb#sidebar #navRoot .ni.ni-sub{height:32px;margin-left:16px;padding-left:1
 aside.sb#sidebar #navRoot .ni.ni-sub .ni-ic svg{width:15px;height:15px}
 aside.sb#sidebar #navRoot .ni.ni-sub.sub-fechado{display:none!important}
 aside.sb#sidebar.sb-buscando #navRoot .ni.ni-sub.sub-fechado{display:flex!important}
-aside.sb#sidebar #navRoot .ni .ni-tog{position:absolute;right:26px;top:50%;width:20px;height:20px;margin:0;padding:0;transform:translateY(-50%);border:0;border-radius:6px;background:none;color:#5f7397;cursor:pointer;opacity:.75;display:grid;place-items:center}
-aside.sb#sidebar #navRoot .ni .ni-tog::before{content:'';width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);transition:transform .15s}
+/* botão que abre/fecha os submódulos: grande, com fundo e borda, na ponta direita da linha (no lugar da estrela, que nesta linha não aparece); a linha ganha folga à direita para o nome não ficar por baixo nem cortado */
+aside.sb#sidebar #navRoot .ni:has(.ni-tog){padding-right:40px}
+aside.sb#sidebar #navRoot .ni:has(.ni-tog) .fav{display:none}
+aside.sb#sidebar #navRoot .ni .ni-tog{position:absolute;right:6px;top:50%;width:28px;height:28px;margin:0;padding:0;transform:translateY(-50%);border:1px solid rgba(147,165,198,.45);border-radius:8px;background:rgba(147,165,198,.16);color:#c3d2ee;cursor:pointer;opacity:1;display:grid;place-items:center;transition:background .15s,border-color .15s,color .15s}
+aside.sb#sidebar #navRoot .ni .ni-tog::before{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);transition:transform .15s}
 aside.sb#sidebar #navRoot .ni .ni-tog[aria-expanded="false"]::before{transform:rotate(-45deg)}
-aside.sb#sidebar #navRoot .ni .ni-tog:hover{opacity:1;color:#e3ecfc;background:rgba(147,165,198,.14)}
+aside.sb#sidebar #navRoot .ni .ni-tog:hover,aside.sb#sidebar #navRoot .ni .ni-tog:focus-visible{background:rgba(74,160,255,.28);border-color:#58a6ff;color:#fff;outline:none}
 aside.sb#sidebar .ni-ic svg{width:17px;height:17px}
 /* nome do módulo em até duas linhas (o painel ficou mais estreito): nada de nome cortado no meio */
 aside.sb#sidebar #navRoot .ni>span:nth-child(2){min-width:0;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
