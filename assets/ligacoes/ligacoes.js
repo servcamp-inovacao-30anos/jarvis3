@@ -2424,7 +2424,7 @@ function blD(d){d=String(d||"");return d.length>=10?d.slice(8,10)+"/"+d.slice(5,
 function blDH(t){if(!t)return"—";const x=new Date(t);return isNaN(x)?"—":x.toLocaleDateString("pt-BR")+" "+x.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}
 function blT(s){return fbTitulo(s)||"—";}
 function blAtual(){return LIG_BL.pessoas.find(p=>p.chave===LIG_BL_SEL)||null;}
-function blBotao(){return LIG_PODE_BAIXAR?'<button type="button" class="fb-blb" id="lig-blb" onclick="ligBL(this)" aria-label="Black List: arquivo restrito da coordenação">'+blEmblema("bxe-b",false)+'<span>BLACK <em>LIST</em></span></button>':"";}
+function blBotao(){return (typeof pdBotao==="function"?pdBotao():"")+(LIG_PODE_BAIXAR?'<button type="button" class="fb-blb" id="lig-blb" onclick="ligBL(this)" aria-label="Black List: arquivo restrito da coordenação">'+blEmblema("bxe-b",false)+'<span>BLACK <em>LIST</em></span></button>':"");}
 
 /* ── página de fichas ── */
 /* ── central de acompanhamento: indicadores, fila de prioridade e o dossiê de quem foi clicado ── */
