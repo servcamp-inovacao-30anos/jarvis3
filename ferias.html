@@ -570,6 +570,9 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 
 /* ---------- barra lateral ---------- */
 .app-grid{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;align-items:start}
+/* Modo "só RH": a tela de RH aberta sozinha dentro do menu RH do Jarvis (ferias.html?so=rh). Sem barra lateral nem cabeçalho da Programação. */
+html.so-rh .lateral,html.so-rh header,html.so-rh .wrap > .nav{display:none!important}
+html.so-rh .app-grid{display:block}
 html[data-lat="min"] .app-grid{grid-template-columns:70px minmax(0,1fr)}
 aside.lateral{position:sticky;top:0;height:100dvh;background:var(--surface);
   border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;
@@ -7642,6 +7645,9 @@ const CAMPOS_DA_FICHA = ['funcao','cliente','supervisor','turno','escala','situa
 const podeAlgum = lista => lista.some(c => pode('campos', c));
 function podeEditarCobertura(){ return pode('campos','cobertura'); }
 
+/* ferias.html?so=rh: só a tela de RH (aberta pelo menu RH do Jarvis). Quem decide quem vê é o menu do Jarvis; aqui não há mais a aba RH na barra lateral. */
+const SO_RH = new URLSearchParams(location.search).get('so') === 'rh';
+document.documentElement.classList.toggle('so-rh', SO_RH);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
@@ -7651,9 +7657,10 @@ function aplicarAbas(){
   $('#nav-hist').hidden    = !pode('abas','historico');
   $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
   $('#nav-fin').hidden     = !pode('abas','financeiro');
-  $('#nav-rh').hidden      = !pode('abas','rh');
+  $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
 }
 function telaInicial(){
+  if(SO_RH) return 'rh';
   if(pode('abas','programacao')) return 'escala';
   return ['aso','fin','hist','user','rh'].find(t => !$('#nav-' + t).hidden) || 'escala';
 }
@@ -8015,7 +8022,7 @@ async function iniciar(){
      acesso. Decisao da Joyce em 09/10/2026 — o Amauri nao entra. A trava de
      verdade esta no RLS do banco; esconder o botao e so o acabamento. */
   $('#nav-fin').hidden  = !pode('abas','financeiro');
-  const volta = telaDeVolta();
+  const volta = SO_RH ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
 
   /* A tela aparece na hora com o que foi visto da última vez, e logo em
@@ -8025,6 +8032,7 @@ async function iniciar(){
   await carregar(await dadosProm);
   // Alertas e Afastados se desenham com os dados: redesenha já com os novos
   if(volta === 'alertas' || volta === 'afast') mostrarTela(volta);
+  if(SO_RH) mostrarTela('rh');   // redesenha o RH já com os dados que acabaram de chegar
 }
 
 /* só busca; quem aplica é o carregar() */
@@ -10440,6 +10448,7 @@ function pendentesSar2g(){
   return lista;
 }
 function avisoSar2gPendente(){
+  if(SO_RH) return;   // o aviso é da Programação, não da tela de RH
   if(!podeSar2g()) return;
   const lista = pendentesSar2g();
   if(!lista.length) return;
@@ -11573,7 +11582,7 @@ let AVISOS_SAR2G = [], AVISOS_DEM = [];
 function avTxt(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
 async function carregarAvisos(){
   AVISOS_SAR2G = []; AVISOS_DEM = [];
-  if(!EU){ desenharAvisos(); return; }
+  if(!EU || SO_RH){ desenharAvisos(); return; }
   if(podeSar2g()){
     const { data, error } = await sb.rpc('sar2g_pendentes');
     if(!error && Array.isArray(data)){
