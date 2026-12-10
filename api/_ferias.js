@@ -18,6 +18,7 @@
 const crypto = require("crypto");
 const _auth = require("./_auth");
 const ponto = require("./_ponto");
+const { ADMINS } = require("./users");   // administradores fixos da Servix (editam por padrão)
 
 // O que a página usa. Nada fora daqui passa (backups, importações, lixeira, snapshots).
 const TABELAS = new Set(["afastamentos", "demissoes_pendentes", "fechamento_prazos", "feriados", "funcionarios",
@@ -36,6 +37,67 @@ const ITENS = {
   campos: ["datas", "dias", "abono", "cobertura", "supervisor", "escala", "situacao", "turno", "funcao", "retorno", "cliente"]
 };
 const ABAS_PADRAO = ["programacao", "afastados", "aso"];
+
+// ---------- quem edita: as marcas "Pode editar" do painel de guias da Servix ----------
+// Na Servix (Configurações › 👁️ Guias › ✏️ Pode editar) a dona marca, pessoa a pessoa, quem edita a Programação de Férias,
+// os Afastados e o ASO (chaves editferias, editafast, editaso dentro de app_users.perms.guias). Administrador da Servix edita
+// por padrão; a marca da pessoa, ligada ou desligada, vale por cima. A trava de verdade continua no banco: aqui a rota
+// só põe a linha da pessoa na tabela usuarios da plataforma no papel certo, e o banco (políticas e travas de coluna)
+// passa a deixar ou barrar as escritas como já fazia para os administradores de lá.
+//  - editferias: o que a tabela da Programação edita;  editafast: situação e retorno dos afastados;
+//  - editaso: o ASO ainda não tem edição na plataforma, então a marca só fica guardada.
+// Só mexe em quem é Consulta ou em quem foi posto no papel por esta rota (permissoes.servix = true): a dona, os Master e
+// os Administradores que ela mesma configurou na tela Usuários da plataforma nunca são alterados.
+const CAMPOS_PROGRAMACAO = ["datas", "dias", "abono", "cobertura", "supervisor", "escala", "turno", "funcao", "cliente"];
+const CAMPOS_AFASTADOS = ["situacao", "retorno"];
+const MARCAS_TTL = 15 * 1000;   // a marca nova vale em até 15 s; antes disso reaproveita a leitura, para não consultar a cada pedido
+const _marcas = new Map();
+
+async function marcasDaServix(db, chave) {
+  const agora = Date.now(), guardada = _marcas.get(chave);
+  if (guardada && agora - guardada.em < MARCAS_TTL) return guardada.v;
+  const [a] = await db.obter(`app_users?select=nome,perms,ativo&user_key=eq.${encodeURIComponent(chave)}&limit=1`);
+  const perms = (a && a.perms && typeof a.perms === "object") ? a.perms : {};
+  const guias = (perms.guias && typeof perms.guias === "object") ? perms.guias : {};
+  const admin = ADMINS.indexOf(chave) >= 0 || !!(a && a.nome && a.ativo !== false && perms.admin === true);
+  const ed = k => typeof guias[k] === "boolean" ? guias[k] : admin;
+  const v = { ferias: ed("editferias"), afast: ed("editafast"), aso: ed("editaso"), admin };
+  _marcas.set(chave, { em: agora, v });
+  return v;
+}
+
+const mesmos = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+
+// Põe a linha da pessoa no papel que as marcas da Servix pedem. Devolve a linha (já atualizada).
+async function aplicarMarcasDaServix(db, u, chave) {
+  if (!u || !u.ativo || u.dono || u.papel === "master") return u;
+  const base = (u.permissoes && typeof u.permissoes === "object") ? u.permissoes : {};
+  // Administrador que a plataforma configurou à mão (sem a marca desta rota) fica como está
+  if (u.papel === "administrador" && base.servix !== true) return u;
+  const m = await marcasDaServix(db, chave);
+  const registrar = resumo => db.inserir("historico", [{
+    tabela: "usuarios", registro_id: 0, operacao: "alteracao", campo: "permissões (Servix)",
+    valor_antigo: u.papel, valor_novo: `${u.nome || chave} → ${resumo}`, autor_id: u.id, autor_nome: u.nome
+  }]);
+  if (m.ferias || m.afast) {
+    const abas = [...new Set([...(Array.isArray(base.abas) ? base.abas : ABAS_PADRAO), ...ABAS_PADRAO])];
+    const campos = [...(m.ferias ? CAMPOS_PROGRAMACAO : []), ...(m.afast ? CAMPOS_AFASTADOS : [])];
+    const acoes = Array.isArray(base.acoes) ? base.acoes : [];
+    if (u.papel === "administrador" && mesmos(base.abas, abas) && mesmos(base.campos, campos) && mesmos(base.acoes, acoes)) return u;
+    const permissoes = { abas, acoes, campos, servix: true };
+    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(u.id)}`, { papel: "administrador", permissoes });
+    await registrar(`edita: ${[m.ferias ? "Programação" : "", m.afast ? "Afastados" : ""].filter(Boolean).join(" e ")}`);
+    return { ...u, papel: "administrador", permissoes };
+  }
+  // sem nenhuma marca: se foi esta rota que deu o papel, volta a Consulta
+  if (u.papel === "administrador") {
+    const permissoes = { abas: Array.isArray(base.abas) && base.abas.length ? base.abas : ABAS_PADRAO, acoes: [], campos: [] };
+    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(u.id)}`, { papel: "consulta", permissoes });
+    await registrar("só consulta");
+    return { ...u, papel: "consulta", permissoes };
+  }
+  return u;
+}
 const SELECT_USUARIO = "id,nome,email,papel,ativo,dono,financeiro,permissoes,jarvis_user,criado_em";
 
 function limpar(p) {
@@ -257,7 +319,7 @@ module.exports = async function ferias(req, res) {
   if (!db) return recusa(res, 500, "SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY não configuradas.");
   try {
     const q = req.query || {};
-    const eu = await euDe(db, ator, q.nome);
+    const eu = await aplicarMarcasDaServix(db, await euDe(db, ator, q.nome), ator);
     if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome });
     const caminho = String(req.headers["x-fe-path"] || "");
     if (caminho === "/functions/v1/usuarios" && req.method === "POST") return await usuarios(req, res, db, eu);
@@ -270,3 +332,5 @@ module.exports = async function ferias(req, res) {
   }
 };
 module.exports.tem = tem;
+module.exports.aplicarMarcasDaServix = aplicarMarcasDaServix;
+module.exports.limparMarcas = () => _marcas.clear();
