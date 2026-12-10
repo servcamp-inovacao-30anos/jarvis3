@@ -43,7 +43,7 @@ const ABAS_PADRAO = ["programacao", "afastados", "aso"];
 // e não mais na tela Usuários da plataforma (que acabou). Tudo vem de app_users.perms.guias, mais a lista de administradores da Servix:
 //   VER      guias ferias, feriasafast, asoferias (padrão: todos veem) e feriashist (padrão: só administrador) → abas da plataforma;
 //   EDITAR   editferias → campos da Programação + marcar o Sar2G;  editafast → situação e retorno dos afastados;
-//            editdemissoes → concluir demissão, reativar e apagar afastado (ação "deletar");  editmeses → fechar e abrir mês (ação "fechar_mes");  editaso → o ASO ainda não tem edição;
+//            editdemissoes → concluir demissão, reativar e apagar afastado (ação "deletar");  editmeses → fechar e abrir mês (ação "fechar_mes");  editaso → editar a data do último periódico do ASO (rota t=aso-ultimo, sem mudar o papel);
 //   FINANCEIRO  guia finferias ligada de propósito (o Financeiro tem campo próprio, ser administrador não dá acesso).
 // Administrador da Servix edita por padrão; a marca da pessoa, ligada ou desligada, vale por cima. A trava de verdade continua no banco:
 // aqui a rota só põe a linha da pessoa na tabela usuarios da plataforma no papel certo (Administrador ou Consulta) a cada pedido,
@@ -205,6 +205,40 @@ async function paginar(res, endereco, consulta, chave, init) {
   return res.status(200).send(JSON.stringify(lista));
 }
 
+// ---------- ASO: a data do último periódico é editável ----------
+// A tabela aso só tem política de leitura no banco, então a gravação passa por esta rota (chave de serviço), travada pela marca
+// "ASO" (editaso) das guias da Servix. Administrador da Servix tem por padrão; dona e Master sempre. Fica no histórico.
+async function podeEditarAso(db, eu, chave) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master") return true;
+  return !!(await marcasDaServix(db, chave)).aso;
+}
+function dataValida(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + "T00:00:00Z");
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v) return false;
+  return v >= "2000-01-01" && v <= new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // não pode ser no futuro (hoje, em Brasília)
+}
+async function gravarUltimoAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const id = Number(b.funcionario_id);
+  if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, "Colaborador inválido.");
+  const nova = b.ultimo_exame === null || b.ultimo_exame === "" ? null : String(b.ultimo_exame);
+  if (nova !== null && !dataValida(nova)) return recusa(res, 400, "Data inválida. Informe uma data real, de 2000 até hoje.");
+  const [f] = await db.obter(`funcionarios?select=id,nome&id=eq.${id}&limit=1`);
+  if (!f) return recusa(res, 404, "Colaborador não encontrado.");
+  const [antes] = await db.obter(`aso?select=ultimo_exame&funcionario_id=eq.${id}&limit=1`);
+  const antiga = (antes && antes.ultimo_exame) || null;
+  if (antiga === nova) return res.status(200).json({ ok: true, funcionario_id: id, ultimo_exame: nova, mudou: false });
+  // exemplo=false: a data deixou de ser de exemplo; carregado_em não muda (é a hora da última carga da planilha)
+  await db.upsert("aso", [{ funcionario_id: id, ultimo_exame: nova, exemplo: false }], "funcionario_id");
+  await db.inserir("historico", [{
+    tabela: "aso", registro_id: id, funcionario_id: id, funcionario_nome: f.nome, operacao: "alteracao", campo: "ultimo_exame",
+    valor_antigo: antiga, valor_novo: nova, autor_id: eu.id, autor_nome: eu.nome
+  }]);
+  return res.status(200).json({ ok: true, funcionario_id: id, ultimo_exame: nova, mudou: true });
+}
+
 // ---------- tela Usuários: acabou. Logins e permissões são da Servix (Configurações › Usuários e 👁️ Guias) ----------
 function usuarios(req, res) {
   return res.status(410).json({ erro: "A gestão de logins e permissões passou para a Servix (Configurações)." });
@@ -219,7 +253,12 @@ module.exports = async function ferias(req, res) {
   try {
     const q = req.query || {};
     const eu = await aplicarMarcasDaServix(db, await euDe(db, ator, q.nome), ator);
-    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome });
+    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator) });
+    if (q.t === "aso-ultimo") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await gravarUltimoAso(db, req, res, eu);
+    }
     const caminho = String(req.headers["x-fe-path"] || "");
     if (caminho === "/functions/v1/usuarios" && req.method === "POST") return usuarios(req, res);
     return await repassar(req, res, eu, caminho);

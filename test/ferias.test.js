@@ -348,6 +348,48 @@ test("Servix: administrador da Servix edita tudo por padrão; a marca desligada 
   assert.strictEqual(linhaDe(b, "joaoygor").papel, "consulta", "com tudo desligado, nem o administrador edita");
 });
 
+test("ASO: a data do último periódico só é gravada por quem tem a marca 'ASO' (ou é dono/Master/administrador da Servix); fica no histórico", async () => {
+  ferias.limparMarcas();
+  const dados = baseServix(marcas("marcelo", { editaso: true }));
+  dados.funcionarios = [{ id: 7, nome: "Fulano de Tal" }];
+  dados.aso = [{ funcionario_id: 7, ultimo_exame: "2025-01-10", exemplo: true, carregado_em: "2026-12-01T10:00:00Z" }];
+  dados.app_users.push({ user_key: "amauri", perms: {}, ativo: true });
+  const a = ambiente(dados);
+  const grava = (u, corpo) => pede(u, { method: "POST", query: { t: "aso-ultimo" }, body: corpo });
+
+  assert.strictEqual((await pede("marcelo", { query: { t: "eu" } })).body.aso, true, "a página recebe o aviso de que pode editar");
+  assert.strictEqual((await pede("amauri", { query: { t: "eu" } })).body.aso, false);
+  assert.strictEqual((await pede("joyce", { query: { t: "eu" } })).body.aso, true, "a dona sempre edita");
+
+  assert.strictEqual((await grava("amauri", { funcionario_id: 7, ultimo_exame: "2026-06-01" })).statusCode, 403, "sem a marca, não grava");
+  assert.strictEqual(a.tabelas.aso[0].ultimo_exame, "2025-01-10");
+
+  const ok = await grava("marcelo", { funcionario_id: 7, ultimo_exame: "2026-06-01" });
+  assert.strictEqual(ok.statusCode, 200);
+  assert.strictEqual(a.tabelas.aso[0].ultimo_exame, "2026-06-01");
+  assert.strictEqual(a.tabelas.aso[0].exemplo, false, "deixou de ser data de exemplo");
+  assert.strictEqual(a.tabelas.aso[0].carregado_em, "2026-12-01T10:00:00Z", "a hora da carga da planilha não muda");
+  const h = a.tabelas.historico.find(x => x.tabela === "aso");
+  assert.ok(h && h.campo === "ultimo_exame" && h.valor_antigo === "2025-01-10" && h.valor_novo === "2026-06-01" && h.funcionario_nome === "Fulano de Tal" && h.autor_nome === "Marcelo");
+
+  assert.strictEqual((await grava("marcelo", { funcionario_id: 7, ultimo_exame: "2026-06-01" })).body.mudou, false, "mesma data: não grava nem registra de novo");
+  assert.strictEqual(a.tabelas.historico.filter(x => x.tabela === "aso").length, 1);
+  for (const ruim of ["31/12/2026", "2026-02-30", "1999-12-31", "2099-01-01", "abc"]) {
+    assert.strictEqual((await grava("marcelo", { funcionario_id: 7, ultimo_exame: ruim })).statusCode, 400, "recusa " + ruim);
+  }
+  assert.strictEqual((await grava("marcelo", { funcionario_id: 999, ultimo_exame: "2026-06-01" })).statusCode, 404);
+  assert.strictEqual((await grava("marcelo", { funcionario_id: "x", ultimo_exame: "2026-06-01" })).statusCode, 400);
+  assert.strictEqual((await pede("marcelo", { query: { t: "aso-ultimo" } })).statusCode, 405, "só POST");
+  assert.strictEqual(linhaDe(a, "marcelo").papel, "consulta", "a marca do ASO não vira Administrador na Programação");
+
+  ferias.limparMarcas();
+  assert.strictEqual((await grava("joaoygor", { funcionario_id: 7, ultimo_exame: "2026-07-01" })).statusCode, 200, "administrador da Servix edita por padrão");
+  a.tabelas.app_users.push({ user_key: "joaoygor", perms: { guias: { editaso: false } }, ativo: true });
+  a.tabelas.app_users = a.tabelas.app_users.filter((x, i, l) => x.user_key !== "joaoygor" || i === l.length - 1);
+  ferias.limparMarcas();
+  assert.strictEqual((await grava("joaoygor", { funcionario_id: 7, ultimo_exame: "2026-08-01" })).statusCode, 403, "a marca desligada vale por cima");
+});
+
 test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica guardado", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix(marcas("amauri", { editafast: true, editaso: true })));
@@ -359,7 +401,7 @@ test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica
   ferias.limparMarcas();
   const b = ambiente(baseServix(marcas("amauri", { editaso: true })));
   await pede("amauri", { query: { t: "eu" } });
-  assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "o ASO ainda não tem edição na plataforma: nada muda");
+  assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "a marca do ASO só vale na rota do ASO; não muda o papel na Programação");
 });
 
 test("Servix: a plataforma não tem mais configuração própria; Administrador antigo sem marca vira Consulta (a Servix é a fonte)", async () => {

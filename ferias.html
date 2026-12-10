@@ -11323,9 +11323,9 @@ const ROTULO_CAMPO = {
   situacao:'Situação', codigo:'Código', inicio_aquisitivo:'Início do aquisitivo',
   fim_aquisitivo:'Fim do aquisitivo', funcionario_id:'Colaborador',
   sar2g_1:'Lançado no Sar2G (1ª saída)', sar2g_2:'Lançado no Sar2G (2ª saída)',
-  ferias_combinadas:'Férias combinadas com o supervisor'
+  ferias_combinadas:'Férias combinadas com o supervisor', ultimo_exame:'Último periódico (ASO)'
 };
-const CAMPO_DATA = ['data_saida','admissao','inicio_aquisitivo','fim_aquisitivo'];
+const CAMPO_DATA = ['data_saida','admissao','inicio_aquisitivo','fim_aquisitivo','ultimo_exame'];
 let HIST = [];
 
 let TELA_ATUAL = 'escala';
@@ -11515,7 +11515,7 @@ function desenharHistorico(){
       }
 
       // só o master desfaz, e só alteração de campo (inclusão e exclusão não voltam por aqui)
-      if(h.operacao === 'alteracao' && h.tabela !== 'meses_abertos' && podeEditarTudo() && h.campo){
+      if(h.operacao === 'alteracao' && h.tabela !== 'meses_abertos' && h.tabela !== 'aso' && podeEditarTudo() && h.campo){
         const bd = el('button','btn-desfazer');
         bd.type = 'button';
         bd.textContent = 'Desfazer';
@@ -13076,6 +13076,16 @@ document.addEventListener('DOMContentLoaded', function() {
 #tela-aso .tblbox .ctr,#tela-aso .tblbox th.th-re,#tela-aso .tblbox td.c-cod-cel{text-align:center}
 #tela-aso .aso-bar .seta.up{transform:rotate(135deg);margin:0 6px 2px 2px}
 #tela-aso .sit-vencido{color:var(--aso-venc);font-weight:600}
+#tela-aso .aso-ed{font:inherit;color:inherit;background:transparent;border:1px dashed transparent;border-radius:6px;padding:2px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#tela-aso .aso-ed i{font-style:normal;opacity:.35;font-size:12px}
+#tela-aso .aso-ed:hover,#tela-aso .aso-ed:focus-visible{border-color:var(--borda,#8aa4c8);background:rgba(79,129,196,.10)}
+#tela-aso .aso-ed:hover i,#tela-aso .aso-ed:focus-visible i{opacity:.9}
+#tela-aso .aso-edita{display:inline-flex;align-items:center;gap:5px}
+#tela-aso .aso-edita input[type=date]{font:inherit;padding:2px 6px;border-radius:6px;border:1px solid var(--borda,#8aa4c8);background:var(--card,#fff);color:inherit}
+#tela-aso .aso-edita button{font:inherit;font-size:12px;border-radius:6px;padding:3px 9px;cursor:pointer;border:1px solid var(--borda,#8aa4c8);background:transparent;color:inherit}
+#tela-aso .aso-edita button.ok{background:#2f6fd0;border-color:#2f6fd0;color:#fff;font-weight:600}
+#tela-aso .aso-edita button:disabled{opacity:.6;cursor:wait}
+@media print{#tela-aso .aso-ed i{display:none}}
 #tela-aso .sit-vence{color:var(--aso-breve);font-weight:600}
 @media (max-width:1180px){#tela-aso .aso-placar{grid-template-columns:repeat(3,minmax(0,1fr))}#tela-aso .aso-alerta{grid-column:1/-1}}
 
@@ -13266,6 +13276,40 @@ function asoBarra(g, sel){
   return '<button type="button" class="aso-bar" data-sup="' + escapar(g.nome) + '">' + miolo + '</button>';
 }
 
+/* a data do último periódico é editável para quem tem a marca "ASO" (a API confere de novo) */
+function asoPodeEditar(){ return !!(FE_EU && FE_EU.aso); }
+function asoCelulaData(a){
+  var t = a.ultimo_exame ? dbr(a.ultimo_exame) : '—';
+  if(!asoPodeEditar()) return t;
+  return '<button type="button" class="aso-ed" data-id="' + a.funcionario_id + '" title="Editar a data do último periódico">' + t + '<i aria-hidden="true">✎</i></button>';
+}
+function asoEditar(btn){
+  var a = ASO.find(function(x){ return String(x.funcionario_id) === btn.dataset.id; });
+  if(!a) return;
+  var td = btn.parentNode, hojeBR = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  td.innerHTML = '<span class="aso-edita"><input type="date" min="2000-01-01" max="' + hojeBR + '" value="' + (a.ultimo_exame || '') +
+    '" aria-label="Data do último periódico de ' + escapar(a.nome) + '"><button type="button" class="ok">Salvar</button><button type="button" class="cancela">Cancelar</button></span>';
+  var inp = td.querySelector('input'); inp.focus();
+  var ok = td.querySelector('.ok'), cancela = td.querySelector('.cancela');
+  cancela.onclick = function(){ td.innerHTML = asoCelulaData(a); };
+  inp.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); ok.click(); } else if(e.key === 'Escape') cancela.click(); };
+  ok.onclick = async function(){
+    var v = inp.value;
+    if(!v){ aviso('Informe a data do último periódico.', true); return; }
+    if(v === a.ultimo_exame){ cancela.click(); return; }
+    ok.disabled = cancela.disabled = inp.disabled = true; ok.textContent = 'Salvando…';
+    try{
+      var r = jarvisExpirou(await fetch('/api/rh?modulo=ferias&t=aso-ultimo', { method:'POST',
+        headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+        body: JSON.stringify({ funcionario_id: a.funcionario_id, ultimo_exame: v }) }));
+      var j = await r.json().catch(function(){ return {}; });
+      if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível salvar (' + r.status + ').'), true); ok.disabled = cancela.disabled = inp.disabled = false; ok.textContent = 'Salvar'; return; }
+      aviso('Último periódico de ' + a.nome + ' atualizado para ' + dbr(v) + '.');
+      await asoCarregar();   // o prazo e a situação vêm recalculados do banco
+    }catch(e){ aviso('Não foi possível salvar. Confira a internet e tente de novo.', true); ok.disabled = cancela.disabled = inp.disabled = false; ok.textContent = 'Salvar'; }
+  };
+}
+
 function asoTabela(l, comSup){
   var cor = typeof corDoGrupo === 'function' ? corDoGrupo : function(){ return 'var(--demais)'; };
   return '<div class="tblbox"><div class="scroller"><table><thead><tr><th class="th-re">RE</th><th>Colaborador</th><th class="ctr">Função</th><th class="ctr">Escala</th>' +
@@ -13275,7 +13319,7 @@ function asoTabela(l, comSup){
         '<td class="c-nome"><span class="lnk">' + escapar(a.nome) + '</span>' + (a.cliente ? '<small>' + escapar(a.cliente) + '</small>' : '') + '</td>' +
         '<td class="ctr">' + escapar(a.funcao || '—') + '</td><td class="ctr">' + escapar(a.escala || '—') + '</td>' +
         (comSup ? '<td class="ctr">' + escapar(asoSup(a)) + '</td>' : '') +
-        '<td class="d ctr">' + (a.ultimo_exame ? dbr(a.ultimo_exame) : '—') + '</td>' +
+        '<td class="d ctr">' + asoCelulaData(a) + '</td>' +
         '<td class="d ctr sit-' + a.status + '">' + asoSituacao(a) + '</td>' +
         '<td><span class="aso-tag ' + a.status + '">' + ASO_ROT[a.status] + '</span></td></tr>';
     }).join('') + '</tbody></table></div></div>';
@@ -13340,6 +13384,8 @@ window.addEventListener('afterprint', function(){ document.body.classList.remove
 
 document.addEventListener('click', function(e){
   if(!e.target.closest) return;
+  var ed = e.target.closest('#tela-aso .aso-ed');
+  if(ed){ asoEditar(ed); return; }
   var n = e.target.closest('#tela-aso .aso-num');
   if(n){
     var st = n.dataset.st;

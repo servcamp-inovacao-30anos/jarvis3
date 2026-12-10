@@ -74,7 +74,7 @@ A dona (`dono`) e os `Master` nunca são mexidos. A rota `/functions/v1/usuarios
 - `editafast` → campos `situacao` e `retorno` (as políticas de `afastamentos` exigem `situacao`).
 - `editdemissoes` → a ação `deletar`: concluir demissão (`confirmar_demissao`/`demitir`), reativar demitido e apagar afastamento.
 - `editmeses` → a ação `fechar_mes`: fechar e reabrir mês na Programação (administrador da Servix tem por padrão).
-- `editaso` → o ASO ainda não tem edição na plataforma; a marca só fica guardada.
+- `editaso` → editar a data do **último periódico** do ASO. A tabela `aso` só tem leitura no banco, então a gravação passa pela rota `POST /api/rh?modulo=ferias&t=aso-ultimo` (chave de serviço), que confere a marca (administrador da Servix, dono e Master têm por padrão), valida a data (real, entre 2000 e hoje), zera `exemplo` da linha, não mexe em `carregado_em` e grava no histórico (`tabela=aso`, campo `ultimo_exame`). A marca não muda o papel da pessoa na Programação. Se o ASO for recarregado de uma planilha fora desta plataforma e vier outra data, a carga pode sobrescrever a edição.
 **Financeiro**: a guia `finferias` ligada de propósito (`usuarios.financeiro`); ser administrador não dá acesso. Padrão: só a Joyce.
 `fechar_mes` agora também vem da marca da Servix (quem tinha essa ação e não tem a marca perde). `gerenciar_usuarios` acabou com a tela Usuários; se alguém ainda a tem na tabela, fica parada, sem efeito.
 

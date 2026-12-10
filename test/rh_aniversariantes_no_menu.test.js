@@ -206,3 +206,12 @@ test("painel de guias: campo 'Demissões' (editdemissoes) e Histórico só para 
   assert.match(index, /const r=\{ferhist:a,rh:/, "o painel mostra o padrão do Histórico (administrador)");
   assert.match(index, /if\(perm==="finferias"\)return u\.nome==="Joyce";/, "o painel mostra o padrão do Financeiro (só a Joyce)");
 });
+
+test("ASO: a data do último periódico vira botão editável para quem pode (FE_EU.aso) e grava pela rota t=aso-ultimo", () => {
+  const f = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  assert.ok(f.includes("function asoCelulaData(a)") && f.includes("function asoEditar(btn)"));
+  assert.ok(f.includes("t=aso-ultimo") && f.includes("FE_EU && FE_EU.aso"));
+  assert.ok(f.includes("h.tabela !== 'aso' && podeEditarTudo()"), "o Desfazer do histórico não vale para o ASO (ele gravaria em periodos)");
+  assert.ok(f.includes("ultimo_exame:'Último periódico (ASO)'"));
+  assert.ok(index.includes('{k:"editaso",nome:"ASO",dica:"editar a data do último periódico"}'));
+});
