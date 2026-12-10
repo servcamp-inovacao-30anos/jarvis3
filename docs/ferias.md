@@ -60,27 +60,22 @@ sem os avisos da Programação):
 - **ASO** → menu Gestão, logo abaixo da Programação de Férias. Sem `data-perm` (como a Programação): quem não tem a aba ASO lá
   vê o aviso e o item some do menu (a tela avisa o Jarvis por `postMessage`).
 
-## Quem edita: as marcas da Servix (dezembro/2026)
+## Permissões: 100% da Servix (dezembro/2026)
 
-Em Configurações › 👁️ Guias › ✏️ Pode editar, a dona marca, pessoa a pessoa, quem edita a **Programação de Férias** (`editferias`),
-os **Afastados** (`editafast`) e o **ASO** (`editaso`). As marcas ficam em `app_users.perms.guias`. Administrador da Servix edita por padrão;
-a marca da pessoa (ligada ou desligada) vale por cima. Quem continua como Consulta na plataforma passa a editar só por essas marcas.
+A Programação de Férias é da Servix. **Não existe mais a barra lateral nem a tela Usuários da plataforma**; quem vê e quem edita cada tela
+vem das guias de cada pessoa (Configurações › 👁️ Guias) e da lista de administradores da Servix. A rota (`api/_ferias.js`,
+`aplicarMarcasDaServix`) põe a linha da pessoa na tabela `usuarios` da plataforma no papel certo a cada pedido (leitura renovada a cada 15 s):
+`Administrador` ou `Consulta`, com `permissoes.servix = true`. O banco (políticas e travas de coluna) continua sendo quem barra de verdade.
+A dona (`dono`) e os `Master` nunca são mexidos. A rota `/functions/v1/usuarios` responde 410.
 
-A rota (`api/_ferias.js`, `aplicarMarcasDaServix`) põe a linha da pessoa na tabela `usuarios` da plataforma no papel certo a cada pedido
-(leitura renovada a cada 15 s): com marca, `Administrador` + os campos de cada tela, com `permissoes.servix = true`; sem nenhuma marca,
-volta a `Consulta`. O banco (políticas e travas de coluna) continua sendo quem barra de verdade.
-
-- `editferias` libera os campos `datas, dias, abono, cobertura, supervisor, escala, turno, funcao, cliente`.
-- `editafast` libera `situacao` e `retorno` (as políticas de `afastamentos` exigem `situacao`).
-- `editaso`: o ASO ainda não tem edição na plataforma; a marca só fica guardada.
-- Não entram nessas marcas as ações `sar2g`, `deletar`, `fechar_mes` e `gerenciar_usuarios` (continuam pela tela Usuários da plataforma).
-- Nunca são mexidos: a dona, os Master e os Administradores que a própria plataforma configurou (sem a marca `servix`).
-
-## Quem vê e quem edita
-
-Todos do Jarvis veem. Editam só Joyce (Master, dona dos logins), Jussilene e Marcelo (Administrador).
-Quem manda nisso é a tabela `usuarios` da plataforma: a Joyce muda pela tela **Usuários → 🔐 Permissões**.
-Supervisor (nome igual ao da coluna supervisor) vê só a própria equipe no ASO, como antes.
+**Ver** (abas da plataforma): guias `ferias`, `feriasafast`, `asoferias` (padrão: todos veem) e `feriashist` (padrão: só administrador).
+**Editar** (✏️ Pode editar): administrador da Servix edita tudo por padrão; a marca da pessoa, ligada ou desligada, vale por cima.
+- `editferias` → campos `datas, dias, abono, cobertura, supervisor, escala, turno, funcao, cliente` + a ação `sar2g` (marcar o Sar2G).
+- `editafast` → campos `situacao` e `retorno` (as políticas de `afastamentos` exigem `situacao`).
+- `editdemissoes` → a ação `deletar`: concluir demissão (`confirmar_demissao`/`demitir`), reativar demitido e apagar afastamento.
+- `editaso` → o ASO ainda não tem edição na plataforma; a marca só fica guardada.
+**Financeiro**: a guia `finferias` ligada de propósito (`usuarios.financeiro`); ser administrador não dá acesso. Padrão: só a Joyce.
+As ações `fechar_mes` e `gerenciar_usuarios` que a pessoa já tinha ficam como estavam (a Servix não mexe nelas).
 
 ## Montar (uma vez)
 

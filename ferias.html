@@ -589,6 +589,9 @@ html.so-aso #btn-volta{pointer-events:none;cursor:default}
 html.so-afast .lateral,html.so-hist .lateral{display:none!important}
 html.so-afast .app-grid,html.so-hist .app-grid{display:block}
 html.so-afast #btn-volta,html.so-hist #btn-volta{pointer-events:none;cursor:default}
+/* A Programação é da Servix: não tem mais barra lateral nem tela Usuários (quem vê e quem edita vem da Servix). */
+.lateral{display:none!important}
+.app-grid{display:block}
 html[data-lat="min"] .app-grid{grid-template-columns:70px minmax(0,1fr)}
 aside.lateral{position:sticky;top:0;height:100dvh;background:var(--surface);
   border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;
@@ -7691,7 +7694,7 @@ function aplicarAbas(){
   $('#nav-alertas').hidden = !prog;
   $('#nav-aso').hidden     = true;   // o ASO saiu da Programação de Férias: agora fica no menu Gestão do Jarvis, logo abaixo dela
   $('#nav-hist').hidden    = true;   // o Histórico saiu da barra lateral da Programação: agora é submódulo dela no menu Gestão do Jarvis
-  $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
+  $('#nav-user').hidden    = true;   // a tela Usuários acabou: logins e permissões são da Servix
   $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
   $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
 }
@@ -7702,7 +7705,7 @@ function telaInicial(){
   if(SO_AFAST) return 'afast';
   if(SO_HIST) return 'hist';
   if(pode('abas','programacao')) return 'escala';
-  return ['aso','fin','hist','user','rh'].find(t => !$('#nav-' + t).hidden) || 'escala';
+  return 'escala';
 }
 /* 11/10: depois de trocar a tela clara/escura (que recarrega a página), volta
    para a aba — e o ano e o mês — em que a pessoa estava. Só uma vez. */

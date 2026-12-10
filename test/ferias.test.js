@@ -51,7 +51,7 @@ test("t=eu: quem já está ligado recebe o próprio id; quem é novo entra como 
   assert.ok(nova && nova.id === n.body.uid);
   assert.strictEqual(nova.papel, "consulta");
   assert.strictEqual(nova.nome, "Rosana Cristina", "o nome do Jarvis vale mais que o que a página manda");
-  assert.deepStrictEqual(nova.permissoes, { abas: ["programacao", "afastados", "aso"], acoes: [], campos: [] });
+  assert.deepStrictEqual(nova.permissoes, { abas: ["programacao", "afastados", "aso"], acoes: [], campos: [], servix: true }, "entra como Consulta e a Servix passa a mandar nas permissões");
   await pede("rosanacristina", { query: { t: "eu" } });
   assert.strictEqual(a.tabelas.usuarios.filter(u => u.jarvis_user === "rosanacristina").length, 1);
 
@@ -98,7 +98,7 @@ test("tabela com mais de 1000 linhas vem inteira, em páginas com desempate pela
 test("leitura com limite da própria página (Histórico: 500) vai num pedido só", async () => {
   const t = base(); t.historico = Array.from({ length: 900 }, (_, i) => ({ id: i + 1, quando: "2026-11-0" + (i % 9) }));
   const a = ambiente(t);
-  const r = await pede("amauri", { headers: { "x-fe-path": "/rest/v1/historico?select=*&order=quando.desc&limit=500" } });
+  const r = await pede("joyce", { headers: { "x-fe-path": "/rest/v1/historico?select=*&order=quando.desc&limit=500" } });
   assert.strictEqual(JSON.parse(r.body).length, 500);
   assert.strictEqual(a.cabs.filter(c => c.url.includes("/rest/v1/historico")).length, 1);
 });
@@ -131,48 +131,6 @@ test("quem edita grava: o corpo vai como veio", async () => {
   assert.strictEqual(r.statusCode, 200);
   assert.strictEqual(a.tabelas.periodos[0].cobertura, "Fulano");
   assert.strictEqual(uidDe(a.cabs.find(c => c.url.includes("periodos")).h), JOYCE);
-});
-
-test("tela Usuários: mesmas regras da função de borda; login e senha agora são os do Jarvis", async () => {
-  const a = ambiente(base());
-  const usu = (u, body) => pede(u, { method: "POST", body, headers: { "x-fe-path": "/functions/v1/usuarios" } });
-  const l = await usu("joyce", { acao: "listar" });
-  assert.strictEqual(l.statusCode, 200);
-  assert.strictEqual(l.body.dono, true);
-  assert.strictEqual(l.body.usuarios.find(u => u.id === AMAURI).email, "login: amauri");
-
-  assert.strictEqual((await usu("amauri", { acao: "listar" })).statusCode, 403, "consulta sem a aba Usuários não vê");
-  assert.match((await usu("joyce", { acao: "criar", nome: "X", email: "x@x", senha: "12345678" })).body.erro, /Os logins são criados em Configurações/);
-  assert.match((await usu("joyce", { acao: "senha", id: AMAURI, senha: "12345678" })).body.erro, /A senha é a do login/);
-
-  const p = await usu("joyce", { acao: "permissoes", id: AMAURI, papel: "administrador", financeiro: true,
-    permissoes: { abas: ["programacao", "invente"], acoes: ["sar2g"], campos: ["datas"] } });
-  assert.strictEqual(p.statusCode, 200);
-  const am = a.tabelas.usuarios.find(u => u.id === AMAURI);
-  assert.strictEqual(am.papel, "administrador");
-  assert.strictEqual(am.financeiro, true);
-  assert.deepStrictEqual(am.permissoes, { abas: ["programacao"], acoes: ["sar2g"], campos: ["datas"] }, "só o que o painel conhece");
-  const h = a.tabelas.historico.at(-1);
-  assert.strictEqual(h.autor_nome, "Joyce Beatriz");
-  assert.match(h.valor_novo, /Amauri Munhoz → administrador/);
-
-  assert.strictEqual((await usu("joyce", { acao: "ativo", id: JOYCE, ativo: false })).statusCode, 400, "não se bloqueia");
-  assert.strictEqual((await usu("joyce", { acao: "permissoes", id: JOYCE, papel: "consulta" })).statusCode, 400);
-});
-
-test("quem gerencia sem ser a dona não mexe em Master nem dá Financeiro", async () => {
-  const t = base();
-  t.usuarios.push({ id: "g", nome: "Gerente", papel: "administrador", ativo: true, dono: false, financeiro: false,
-    permissoes: { abas: ["usuarios"], acoes: ["gerenciar_usuarios"], campos: [] }, jarvis_user: "gerente" });
-  const a = ambiente(t);
-  const usu = body => pede("gerente", { method: "POST", body, headers: { "x-fe-path": "/functions/v1/usuarios" } });
-  assert.strictEqual((await usu({ acao: "ativo", id: JOYCE, ativo: false })).statusCode, 403);
-  assert.strictEqual((await usu({ acao: "permissoes", id: AMAURI, papel: "master" })).statusCode, 403);
-  const ok = await usu({ acao: "permissoes", id: AMAURI, papel: "administrador", financeiro: true, permissoes: { acoes: ["gerenciar_usuarios"] } });
-  assert.strictEqual(ok.statusCode, 200);
-  const am = a.tabelas.usuarios.find(u => u.id === AMAURI);
-  assert.strictEqual(am.financeiro, false);
-  assert.deepStrictEqual(am.permissoes.acoes, [], "gerenciar usuários fica só com a dona");
 });
 
 // ── a página ─────────────────────────────────────────────────────────────
@@ -279,13 +237,16 @@ test("service worker: a página no iframe não vira a cópia offline do painel",
   assert.ok(sw.includes('const painel = url.pathname === "/" || url.pathname === "/index.html";'));
 });
 
-// ---- marcas "Pode editar" da Servix (editferias, editafast, editaso) viram o papel dentro da plataforma ----
+// ---- permissões vindas da Servix (ver e editar) viram o papel dentro da plataforma ----
 const ferias = require("../api/_ferias");
+const { tem } = ferias;
 function baseServix(extra = {}) {
   const b = base();
-  b.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: { abas: ["programacao", "afastados", "aso"], acoes: [], campos: [] }, jarvis_user: "jussilenealmeida" });
-  b.usuarios.push({ id: "u-joao", nome: "João Ygor", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: { abas: ["programacao", "afastados", "aso"], acoes: [], campos: [] }, jarvis_user: "joaoygor" });
-  b.usuarios.push({ id: "u-man", nome: "Manual Admin", papel: "administrador", ativo: true, dono: false, financeiro: false, permissoes: { abas: ["programacao"], acoes: ["sar2g"], campos: ["datas"] }, jarvis_user: "manualadmin" });
+  const linha = (id, nome, jarvis, papel, perm) => ({ id, nome, papel, ativo: true, dono: false, financeiro: false, permissoes: perm || { abas: ["programacao", "afastados", "aso"], acoes: [], campos: [] }, jarvis_user: jarvis });
+  b.usuarios.push(linha("u-jus", "Jussilene Almeida", "jussilenealmeida", "consulta"));
+  b.usuarios.push(linha("u-joao", "João Ygor", "joaoygor", "consulta"));
+  b.usuarios.push(linha("u-man", "Manual Admin", "manualadmin", "administrador", { abas: ["programacao", "usuarios"], acoes: ["sar2g", "fechar_mes", "gerenciar_usuarios"], campos: ["datas"] }));
+  b.usuarios.push(linha("u-mar", "Marcelo", "marcelo", "consulta"));
   b.app_users = [
     { user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true },
     { user_key: "manualadmin", perms: {}, ativo: true },
@@ -297,78 +258,136 @@ function baseServix(extra = {}) {
 }
 const escreve = usuario => pede(usuario, { method: "PATCH", headers: { "x-fe-path": "/rest/v1/periodos?id=eq.1", "content-type": "application/json" }, body: { data_saida: "2027-02-01" } });
 const linhaDe = (a, chave) => a.tabelas.usuarios.find(u => u.jarvis_user === chave);
+const marcas = (chave, guias) => ({ app_users: [{ user_key: chave, perms: { guias }, ativo: true }] });
+const ordenado = l => l.slice().sort();
 
-test("Servix: quem tem a marca 'editar a Programação' vira Administrador na plataforma e passa a escrever; sem a marca continua só consulta", async () => {
+test("Servix manda em quem vê: as abas da plataforma vêm das guias (Histórico só para administrador por padrão)", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(baseServix());
+  await pede("amauri", { query: { t: "eu" } });
+  assert.deepStrictEqual(ordenado(linhaDe(a, "amauri").permissoes.abas), ["afastados", "aso", "programacao"], "o que o Amauri tinha à mão na plataforma deixa de valer: vale a Servix");
+  ferias.limparMarcas();
+  const b = ambiente(baseServix(marcas("amauri", { feriasafast: false, asoferias: false, feriashist: true })));
+  await pede("amauri", { query: { t: "eu" } });
+  assert.deepStrictEqual(ordenado(linhaDe(b, "amauri").permissoes.abas), ["historico", "programacao"], "guia escondida some; Histórico ligado de propósito entra");
+});
+
+test("Servix: quem tem a marca 'editar a Programação' vira Administrador (campos da tela + Sar2G) e escreve; sem a marca só consulta", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix());
   assert.strictEqual((await escreve("amauri")).statusCode, 403, "Amauri não tem marca: só consulta");
-  const antes = await escreve("jussilenealmeida");
-  assert.strictEqual(antes.statusCode, 200, "Jussilene tem a marca editferias: a escrita passa");
+  assert.strictEqual((await escreve("jussilenealmeida")).statusCode, 200, "Jussilene tem a marca editferias: a escrita passa");
   const j = linhaDe(a, "jussilenealmeida");
   assert.strictEqual(j.papel, "administrador");
-  assert.deepStrictEqual(j.permissoes.campos.slice().sort(), ["abono", "cliente", "cobertura", "datas", "dias", "escala", "funcao", "supervisor", "turno"], "só os campos da Programação");
+  assert.deepStrictEqual(ordenado(j.permissoes.campos), ["abono", "cliente", "cobertura", "datas", "dias", "escala", "funcao", "supervisor", "turno"], "só os campos da Programação");
+  assert.ok(j.permissoes.acoes.includes("sar2g") && !j.permissoes.acoes.includes("deletar"), "marcar o Sar2G vem junto; apagar não");
   assert.ok(j.permissoes.servix === true && j.permissoes.abas.includes("programacao"));
   assert.strictEqual(linhaDe(a, "amauri").papel, "consulta");
   assert.ok(a.tabelas.historico && a.tabelas.historico.some(h => /Servix/.test(h.campo)), "o histórico registra a mudança");
 });
 
-test("Servix: tirar a marca devolve a pessoa a Consulta (só o que a rota deu), na próxima leitura", async () => {
+test("Servix: 'Demissões' libera concluir demissão, reativar e apagar afastamento (ação deletar), sem os campos da tabela", async () => {
   ferias.limparMarcas();
-  const a = ambiente(baseServix());
-  await pede("jussilenealmeida", { query: { t: "eu" } });
-  assert.strictEqual(linhaDe(a, "jussilenealmeida").papel, "administrador");
-  a.tabelas.app_users.find(x => x.user_key === "jussilenealmeida").perms = { guias: { editferias: false } };
-  ferias.limparMarcas();   // em produção a leitura é renovada em até 15 s
-  assert.strictEqual((await escreve("jussilenealmeida")).statusCode, 403);
-  const j = linhaDe(a, "jussilenealmeida");
-  assert.strictEqual(j.papel, "consulta");
-  assert.deepStrictEqual(j.permissoes.campos, []);
-  assert.ok(!j.permissoes.servix);
-  assert.ok(j.permissoes.abas.includes("programacao"), "continua vendo as abas de antes");
+  const a = ambiente(baseServix(marcas("marcelo", { editdemissoes: true })));
+  await pede("marcelo", { query: { t: "eu" } });
+  const m = linhaDe(a, "marcelo");
+  assert.strictEqual(m.papel, "administrador");
+  assert.deepStrictEqual(m.permissoes.campos, []);
+  assert.deepStrictEqual(m.permissoes.acoes, ["deletar"]);
+  assert.strictEqual(tem(m, "acoes", "deletar"), true, "a regra do banco (pode) enxerga a ação");
+  assert.strictEqual(tem(m, "campos", "datas"), false);
 });
 
-test("Servix: administrador da Servix edita por padrão; a marca desligada vale por cima", async () => {
+test("Servix: tirar a marca devolve a pessoa a Consulta na próxima leitura; ações que a Servix não controla ficam", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(baseServix(marcas("marcelo", { editferias: true, editdemissoes: true })));
+  linhaDe(a, "marcelo").permissoes.acoes = ["fechar_mes"];
+  await pede("marcelo", { query: { t: "eu" } });
+  const m = linhaDe(a, "marcelo");
+  assert.strictEqual(m.papel, "administrador");
+  assert.deepStrictEqual(ordenado(m.permissoes.acoes), ["deletar", "fechar_mes", "sar2g"], "fechar_mes continua (a Servix não mexe nele)");
+  a.tabelas.app_users.find(x => x.user_key === "marcelo").perms = { guias: { editferias: false, editdemissoes: false } };
+  ferias.limparMarcas();   // em produção a leitura é renovada em até 15 s
+  assert.strictEqual((await escreve("marcelo")).statusCode, 403);
+  const m2 = linhaDe(a, "marcelo");
+  assert.strictEqual(m2.papel, "consulta");
+  assert.deepStrictEqual(m2.permissoes.campos, []);
+  assert.deepStrictEqual(m2.permissoes.acoes, ["fechar_mes"], "sar2g e deletar saem; o resto fica");
+});
+
+test("Servix: administrador da Servix edita tudo por padrão; a marca desligada vale por cima", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix());
   await pede("joaoygor", { query: { t: "eu" } });
   const j = linhaDe(a, "joaoygor");
   assert.strictEqual(j.papel, "administrador", "ADMINS da Servix editam sem marca");
-  assert.ok(j.permissoes.campos.includes("datas") && j.permissoes.campos.includes("situacao") && j.permissoes.campos.includes("retorno"), "Programação e Afastados");
+  assert.deepStrictEqual(ordenado(j.permissoes.campos), ordenado(["abono", "cliente", "cobertura", "datas", "dias", "escala", "funcao", "supervisor", "turno", "situacao", "retorno"]));
+  assert.ok(j.permissoes.acoes.includes("sar2g") && j.permissoes.acoes.includes("deletar"));
+  assert.ok(j.permissoes.abas.includes("historico"), "administrador vê o Histórico por padrão");
 
   ferias.limparMarcas();
-  const b = ambiente(baseServix({ app_users: [{ user_key: "joaoygor", perms: { guias: { editferias: false, editafast: false } }, ativo: true }] }));
+  const b = ambiente(baseServix(marcas("joaoygor", { editferias: false, editafast: false, editdemissoes: false })));
   await pede("joaoygor", { query: { t: "eu" } });
-  assert.strictEqual(linhaDe(b, "joaoygor").papel, "consulta", "com as duas desligadas, nem o administrador edita");
+  assert.strictEqual(linhaDe(b, "joaoygor").papel, "consulta", "com tudo desligado, nem o administrador edita");
 });
 
-test("Servix: só 'editar Afastados' libera situação e retorno, não os campos da Programação; 'ASO' só fica guardado", async () => {
+test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica guardado", async () => {
   ferias.limparMarcas();
-  const a = ambiente(baseServix({ app_users: [{ user_key: "amauri", perms: { guias: { editafast: true, editaso: true } }, ativo: true }] }));
+  const a = ambiente(baseServix(marcas("amauri", { editafast: true, editaso: true })));
   await pede("amauri", { query: { t: "eu" } });
   const m = linhaDe(a, "amauri");
   assert.strictEqual(m.papel, "administrador");
-  assert.deepStrictEqual(m.permissoes.campos.slice().sort(), ["retorno", "situacao"]);
-
+  assert.deepStrictEqual(ordenado(m.permissoes.campos), ["retorno", "situacao"]);
+  assert.ok(!m.permissoes.acoes.includes("sar2g"));
   ferias.limparMarcas();
-  const b = ambiente(baseServix({ app_users: [{ user_key: "amauri", perms: { guias: { editaso: true } }, ativo: true }] }));
+  const b = ambiente(baseServix(marcas("amauri", { editaso: true })));
   await pede("amauri", { query: { t: "eu" } });
   assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "o ASO ainda não tem edição na plataforma: nada muda");
 });
 
-test("Servix: a dona, os Master e os Administradores configurados à mão na plataforma nunca são mexidos", async () => {
+test("Servix: a plataforma não tem mais configuração própria; Administrador antigo sem marca vira Consulta (a Servix é a fonte)", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix());
-  const antesMan = JSON.stringify(linhaDe(a, "manualadmin"));
-  const antesDona = JSON.stringify(linhaDe(a, "joyce"));
   await pede("manualadmin", { query: { t: "eu" } });
-  await pede("joyce", { query: { t: "eu" } });
-  assert.strictEqual(JSON.stringify(linhaDe(a, "manualadmin")), antesMan, "Administrador manual (sem a marca da rota) fica como está, mesmo sem marca na Servix");
-  assert.strictEqual(JSON.stringify(linhaDe(a, "joyce")), antesDona);
+  const m = linhaDe(a, "manualadmin");
+  assert.strictEqual(m.papel, "consulta", "sem marca na Servix, deixa de editar");
+  assert.deepStrictEqual(m.permissoes.acoes, ["fechar_mes", "gerenciar_usuarios"], "o que a Servix não controla é preservado");
+  assert.ok(!m.permissoes.abas.includes("usuarios"), "a aba Usuários não existe mais");
 });
 
-test("Servix: a marca nova vale em até 15 s (leitura reaproveitada) e a regra do banco continua a mesma", () => {
+test("Servix: a dona e os Master nunca são mexidos", async () => {
+  ferias.limparMarcas();
+  const b = baseServix();
+  b.usuarios.push({ id: "u-ms", nome: "Mestre", papel: "master", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "mestre" });
+  const a = ambiente(b);
+  const antes = [JSON.stringify(linhaDe(a, "joyce")), JSON.stringify(linhaDe(a, "mestre"))];
+  await pede("joyce", { query: { t: "eu" } });
+  await pede("mestre", { query: { t: "eu" } });
+  assert.deepStrictEqual([JSON.stringify(linhaDe(a, "joyce")), JSON.stringify(linhaDe(a, "mestre"))], antes);
+});
+
+test("Servix: o Financeiro só vale com a guia ligada de propósito (administrador não ganha sozinho)", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(baseServix(marcas("amauri", { finferias: true })));
+  await pede("amauri", { query: { t: "eu" } });
+  await pede("joaoygor", { query: { t: "eu" } });
+  assert.strictEqual(linhaDe(a, "amauri").financeiro, true);
+  assert.strictEqual(linhaDe(a, "joaoygor").financeiro, false, "ser administrador da Servix não dá o Financeiro");
+});
+
+test("tela Usuários da plataforma acabou: a rota responde que passou para a Servix, até para a dona", async () => {
+  ferias.limparMarcas();
+  ambiente(baseServix());
+  for (const u of ["joyce", "amauri"]) {
+    const r = await pede(u, { method: "POST", body: { acao: "listar" }, headers: { "x-fe-path": "/functions/v1/usuarios" } });
+    assert.strictEqual(r.statusCode, 410);
+    assert.match(r.body.erro, /passou para a Servix/);
+  }
+});
+
+test("Servix: leitura das marcas renovada a cada 15 s e o portão do servidor continua o mesmo", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "api", "_ferias.js"), "utf8");
   assert.match(src, /const MARCAS_TTL = 15 \* 1000;/);
   assert.match(src, /const eu = await aplicarMarcasDaServix\(db, await euDe\(db, ator, q\.nome\), ator\);/);
-  assert.match(src, /const editor = u => !!\(u && u\.ativo && \(u\.dono \|\| u\.papel === "master" \|\| u\.papel === "administrador"\)\);/, "o portão do servidor continua o mesmo");
+  assert.match(src, /const editor = u => !!\(u && u\.ativo && \(u\.dono \|\| u\.papel === "master" \|\| u\.papel === "administrador"\)\);/);
 });

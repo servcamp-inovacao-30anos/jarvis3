@@ -998,7 +998,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="ni" data-pg="ferias" onclick="navTo('ferias',this)"><span class="ni-ic">🏖️</span><span>Programa&ccedil;&atilde;o de F&eacute;rias</span><span hidden>ferias férias escala sar2g aso afastados</span><span class="nib nib-novo">NOVO</span><button type="button" class="ni-tog" id="niTog-ferias" aria-expanded="true" aria-label="Mostrar ou esconder Afastados e Histórico" title="Afastados e Histórico" onclick="event.stopPropagation();niSubToggle('ferias')"></button></div>
       <!-- Submódulos da Programação de Férias (vieram da barra lateral dela): Afastados e Histórico. Mesmas telas, abertas sozinhas: ferias.html?so=afast e ?so=hist. Sem data-perm, como a Programação: quem não tem a aba lá vê o aviso e o item some. -->
       <div class="ni ni-sub" data-pg="feriasafast" data-pai="ferias" onclick="navTo('feriasafast',this)"><span class="ni-ic">⏸️</span><span>Afastados</span><span hidden>afastados afastamento licença licenca inss fora da programação férias</span></div>
-      <div class="ni ni-sub" data-pg="feriashist" data-pai="ferias" onclick="navTo('feriashist',this)"><span class="ni-ic">🕘</span><span>Histórico</span><span hidden>histórico historico alterações alteracoes quem mudou programação férias</span></div>
+      <div class="ni ni-sub" data-pg="feriashist" data-pai="ferias" data-perm="ferhist" onclick="navTo('feriashist',this)"><span class="ni-ic">🕘</span><span>Histórico</span><span hidden>histórico historico alterações alteracoes quem mudou programação férias</span></div>
       <!-- Veio da barra lateral da Programação de Férias (a aba ASO de lá saiu). Mesma tela, aberta sozinha: ferias.html?so=aso. Sem data-perm, como a Programação: quem não tem a aba ASO lá vê o aviso e o item some. -->
       <div class="ni" data-pg="asoferias" onclick="navTo('asoferias',this)"><span class="ni-ic">🩺</span><span>ASO</span><span hidden>exame atestado saúde saude ocupacional vencido vence asos</span></div>
       <!-- DESATIVADA 17/08 a pedido do Joao: nao ha responsavel definido pela auditoria.
@@ -4254,6 +4254,7 @@ function applyUserUI(){
     const isBdv=sessionStorage.getItem("userBdv")==="1";
     const navOk={rh:isAdmin||isRh,rhdash:isAdmin||isRh||isRhDash,com:isAdmin||isCom,comdash:isAdmin||isComDash,prj:isAdmin||isPrj,admin:isAdmin,qual:isAdmin||isQual,lig:isAdmin||isLig,metas:isAdmin||isMetas,fm:isAdmin||isFm,sup:isAdmin||isSup||isLig};
     navOk.agenda=isAdmin; // por enquanto só o admin; a Gabriela entra quando a agenda estiver completa (a mesma lista do api/_agenda.js, GESTORES: quem barra é o servidor)
+    navOk.ferhist=isAdmin; // Histórico da Programação: padrão só administrador (a marca da pessoa na Configuração vale por cima; o servidor da Programação usa a mesma regra)
     navOk.finferias=sessionStorage.getItem("userKey")==="joyce"; // Financeiro das férias: só a Joyce (decisão dela, 09/10/2026); outra pessoa entra ligando a guia na Configuração. O banco confere de novo.
     navOk.bdv=isAdmin||isFm||isBdv;navOk.apres=["joaoygor","raphaelvictor"].indexOf(sessionStorage.getItem("userKey"))>=0; // fora do literal: test/faltas_supervisao lê só ele
   // guias ligadas/desligadas para a pessoa na Configuração valem por cima da regra do perfil
@@ -11233,15 +11234,17 @@ function cfgCriarUsuario(ev){
    login da pessoa. Configurações não entra: é a tela que libera os outros. */
 function cfgPadraoGuia(u,perm){
   if(!perm)return true;
+  if(perm==="finferias")return u.nome==="Joyce"; // Financeiro das férias: padrão só a Joyce (veja navOk.finferias)
   const a=!!u.admin;
-  const r={rh:a||u.rh,rhdash:a||u.rh||u.rhDash,com:a||u.com,comdash:a||u.comDash,prj:a||u.prj,admin:a,qual:a||u.qual,lig:a||u.lig,fm:a||u.fm,sup:a||u.sup||u.lig,bdv:a||u.fm||u.bdv,metas:a||u.metas};
+  const r={ferhist:a,rh:a||u.rh,rhdash:a||u.rh||u.rhDash,com:a||u.com,comdash:a||u.comDash,prj:a||u.prj,admin:a,qual:a||u.qual,lig:a||u.lig,fm:a||u.fm,sup:a||u.sup||u.lig,bdv:a||u.fm||u.bdv,metas:a||u.metas};
   return !!r[perm];
 }
 /* Permissões de EDITAR as telas da Programação de Férias. Ficam junto das guias de cada pessoa (mesmo objeto `guias`, gravado por set_guias), com chaves próprias.
    Administradores da Servix editam por padrão; aqui se libera (ou se tira) para mais alguém. A trava de verdade de quem escreve na Programação ainda é a do banco de férias. */
 const CFG_EDITAR=[
-  {k:"editferias",nome:"Programação de Férias",dica:"datas, dias, cobertura e o resto da tabela"},
+  {k:"editferias",nome:"Programação de Férias",dica:"datas, dias, cobertura, marcar o Sar2G e o resto da tabela"},
   {k:"editafast",nome:"Afastados",dica:"registrar e corrigir afastamentos"},
+  {k:"editdemissoes",nome:"Demissões",dica:"concluir a demissão, reativar e apagar afastamento"},
   {k:"editaso",nome:"ASO",dica:"a edição do ASO está sendo preparada"}
 ];
 function podeEditarFerias(k){

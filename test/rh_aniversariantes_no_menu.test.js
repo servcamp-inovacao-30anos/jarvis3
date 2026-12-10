@@ -145,7 +145,7 @@ test("Programação de Férias: ?so=afast e ?so=hist abrem só a tela, e só par
 
 test("Jarvis: Programação de Férias ganha os submódulos Afastados e Histórico, abaixo dela e antes do ASO", () => {
   assert.match(index, /<div class="ni ni-sub" data-pg="feriasafast" data-pai="ferias" onclick="navTo\('feriasafast',this\)">/);
-  assert.match(index, /<div class="ni ni-sub" data-pg="feriashist" data-pai="ferias" onclick="navTo\('feriashist',this\)">/);
+  assert.match(index, /<div class="ni ni-sub" data-pg="feriashist" data-pai="ferias" data-perm="ferhist" onclick="navTo\('feriashist',this\)">/, "Histórico: por padrão só administrador (data-perm ferhist)");
   assert.match(index, /id="niTog-ferias"/, "botão para abrir e fechar os submódulos");
   assert.ok(index.includes('f.setAttribute("src","/ferias.html?so=afast")') && index.includes('f.setAttribute("src","/ferias.html?so=hist")'));
   assert.match(index, /<div class="page" id="pg-feriasafast">/);
@@ -188,3 +188,20 @@ test("ajudante podeEditarFerias(): vale a marca da pessoa; sem marca, só admini
 function CFG_EDITAR_CHAVES() {
   return [...index.matchAll(/\{k:"(edit[a-z]+)",nome:/g)].map(m => m[1]);
 }
+
+
+// ---- A Programação virou 100% da Servix: sem barra lateral, sem tela Usuários, permissões vindas das guias ----
+test("Programação de Férias: sem barra lateral e sem a tela Usuários (as permissões vêm da Servix)", () => {
+  assert.match(ferias, /\.lateral\{display:none!important\}\s*\.app-grid\{display:block\}/);
+  assert.match(ferias, /\$\('#nav-user'\)\.hidden\s*=\s*true;/);
+  assert.ok(!/\$\('#nav-user'\)\.hidden\s*=\s*!\(/.test(ferias), "nada libera a aba Usuários");
+  assert.match(ferias, /return 'escala';\s*\n\}/, "a tela inicial é a Programação");
+});
+
+test("painel de guias: campo 'Demissões' (editdemissoes) e Histórico só para administrador por padrão", () => {
+  assert.ok(index.includes('{k:"editdemissoes",nome:"Demissões"'));
+  assert.ok(index.includes("marcar o Sar2G"), "a dica da Programação diz que o Sar2G vem junto");
+  assert.match(index, /navOk\.ferhist=isAdmin;/);
+  assert.match(index, /const r=\{ferhist:a,rh:/, "o painel mostra o padrão do Histórico (administrador)");
+  assert.match(index, /if\(perm==="finferias"\)return u\.nome==="Joyce";/, "o painel mostra o padrão do Financeiro (só a Joyce)");
+});
