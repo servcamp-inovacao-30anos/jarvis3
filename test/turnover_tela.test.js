@@ -18,7 +18,9 @@ const JS = fs.readFileSync(path.join(RAIZ, "assets", "turnover", "turnover.js"),
 test("o módulo é carregado e a faixa Indicadores de pessoas fica logo abaixo dos KPIs do topo", () => {
   assert.match(HTML, /<link rel="stylesheet" href="\/assets\/turnover\/turnover\.css"><script src="\/assets\/turnover\/turnover\.js"><\/script>/);
   const det = HTML.indexOf('<div class="det-panel" id="det-vg">');
-  const faixa = HTML.indexOf('<div class="vg-sec vg-pessoas">');
+  const faixa = HTML.indexOf('<div class="vg-sec vg-pessoas"');
+  // desativada por enquanto (10/12/2026): a faixa continua no lugar, mas escondida
+  assert.ok(HTML.includes('<div class="vg-sec vg-pessoas" hidden style="display:none">'), "faixa Indicadores de pessoas desativada");
   const op = HTML.indexOf('<div class="vg-sec-lbl vg-s-op">');
   assert.ok(det > 0 && faixa > det && op > faixa, "faixa entre o detalhe dos KPIs e o Operacional");
   const bloco = HTML.slice(faixa, op);

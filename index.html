@@ -1101,8 +1101,9 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
     </div>
     <div class="det-panel" id="det-vg"><div class="det-hdr" id="det-vg-hdr"><span class="det-title" id="det-vg-title"></span><button class="det-close" onclick="closeDet('vg')">✕</button></div><div class="det-body"><div class="det-grid-wrap" id="det-vg-body"></div><div class="det-sub" id="det-vg-sub"></div></div></div>
     <!-- INDICADORES DE PESSOAS (27/11/2026): o Turnover; o Absenteísmo entra ao lado. O card é montado por
-         assets/turnover/turnover.js com o Relatório de Demissão do SAR2G, importado em RH › Desligamentos. -->
-    <div class="vg-sec vg-pessoas">
+         assets/turnover/turnover.js com o Relatório de Demissão do SAR2G, importado em RH › Desligamentos.
+         DESATIVADA em 10/12/2026 (a pedido): a faixa fica escondida; para voltar, tire o hidden e o display:none. -->
+    <div class="vg-sec vg-pessoas" hidden style="display:none">
       <div class="vg-sec-lbl vg-s-pes"><span class="i">👥</span>Indicadores de pessoas</div>
       <div class="oc-row oc-row-dest">
         <div class="oc to-card" id="vgTurn" role="button" tabindex="0" onclick="toDetalhe()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toDetalhe();}"><div class="to-vazio">Carregando o turnover…</div></div>
