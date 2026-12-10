@@ -11237,6 +11237,18 @@ function cfgPadraoGuia(u,perm){
   const r={rh:a||u.rh,rhdash:a||u.rh||u.rhDash,com:a||u.com,comdash:a||u.comDash,prj:a||u.prj,admin:a,qual:a||u.qual,lig:a||u.lig,fm:a||u.fm,sup:a||u.sup||u.lig,bdv:a||u.fm||u.bdv,metas:a||u.metas};
   return !!r[perm];
 }
+/* Permissões de EDITAR as telas da Programação de Férias. Ficam junto das guias de cada pessoa (mesmo objeto `guias`, gravado por set_guias), com chaves próprias.
+   Administradores da Servix editam por padrão; aqui se libera (ou se tira) para mais alguém. A trava de verdade de quem escreve na Programação ainda é a do banco de férias. */
+const CFG_EDITAR=[
+  {k:"editferias",nome:"Programação de Férias",dica:"datas, dias, cobertura e o resto da tabela"},
+  {k:"editafast",nome:"Afastados",dica:"registrar e corrigir afastamentos"},
+  {k:"editaso",nome:"ASO",dica:"a edição do ASO está sendo preparada"}
+];
+function podeEditarFerias(k){
+  const g=_guiasDoUsuario();
+  if(Object.prototype.hasOwnProperty.call(g,k))return !!g[k];
+  return sessionStorage.getItem("userAdmin")==="1";
+}
 function cfgGuiasLista(){
   const cats=[];
   document.querySelectorAll("#navRoot .nav-cat").forEach(c=>{
@@ -11262,6 +11274,12 @@ function cfgGuias(k){
         const pad=cfgPadraoGuia(u,i.perm),tem=Object.prototype.hasOwnProperty.call(g,i.pg),ver=tem?!!g[i.pg]:pad;
         return '<label style="display:flex;gap:6px;align-items:center;font-size:.74rem;color:#0d1f35;cursor:pointer"><input type="checkbox" class="cfg-guia" data-pg="'+_esc(i.pg)+'" data-pad="'+(pad?1:0)+'"'+(ver?" checked":"")+'>'+_esc(i.nome)+(ver!==pad?' <span style="color:#b45309">●</span>':'')+'</label>';
       }).join("")+'</div></div>').join("")+
+    '<div style="margin:6px 0 14px;padding-top:12px;border-top:1px solid #e2e8f0"><div style="font-size:.66rem;font-weight:800;color:#1e4d8c;text-transform:uppercase;margin-bottom:4px">✏️ Pode editar</div>'+
+      '<div style="font-size:.68rem;color:#64748b;margin-bottom:8px">Os administradores da Servix já editam. Marque quem mais pode <b>editar</b> cada tela da Programação de Férias (ver continua pelas guias acima).</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px">'+CFG_EDITAR.map(i=>{
+        const pad=!!u.admin,tem=Object.prototype.hasOwnProperty.call(g,i.k),ver=tem?!!g[i.k]:pad;
+        return '<label style="display:flex;gap:6px;align-items:flex-start;font-size:.74rem;color:#0d1f35;cursor:pointer"><input type="checkbox" class="cfg-guia" data-pg="'+i.k+'" data-pad="'+(pad?1:0)+'" style="margin-top:2px"'+(ver?" checked":"")+'><span><b>'+_esc(i.nome)+'</b>'+(ver!==pad?' <span style="color:#b45309">●</span>':'')+'<br><span style="font-size:.64rem;color:#94a3b8">'+_esc(i.dica)+'</span></span></label>';
+      }).join("")+'</div></div>'+
     '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
       '<button type="button" class="rh-btn rh-btn-sec" id="cfgGuiasPad">Voltar ao padrão</button>'+
       '<button type="button" class="rh-btn rh-btn-sec" id="cfgGuiasCan">Cancelar</button>'+

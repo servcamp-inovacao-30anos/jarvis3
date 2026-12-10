@@ -168,3 +168,23 @@ test("RH aberto sozinho: o quadro do Cartão modelo não fica cortado no topo (s
 test("RH aberto sozinho: a lista de aniversariantes começa abaixo do quadro do Cartão modelo", () => {
   assert.match(ferias, /html\.so-rh #tela-rh \.rh-topo-esq\{min-height:156px\}/);
 });
+
+// ---- Permissões de editar (Programação de Férias, Afastados e ASO) no painel de guias da Servix ----
+test("painel de guias: seção 'Pode editar' com Programação de Férias, Afastados e ASO, antes dos botões", () => {
+  assert.match(index, /const CFG_EDITAR=\[\s*\{k:"editferias",nome:"Programação de Férias"/);
+  assert.ok(index.includes('{k:"editafast",nome:"Afastados"') && index.includes('{k:"editaso",nome:"ASO"'));
+  CFG_EDITAR_CHAVES().forEach(k => assert.match(k, /^[a-z0-9]{2,24}$/, "a chave precisa passar na regra do set_guias"));
+  const secao = index.indexOf("✏️ Pode editar");
+  const botoes = index.indexOf('id="cfgGuiasPad"');
+  assert.ok(secao > 0 && botoes > secao, "a seção vem antes dos botões Voltar ao padrão / Cancelar / Salvar");
+  assert.ok(index.includes('class="cfg-guia" data-pg="' + "'" + '+i.k+' + "'" + '"'), "usa o mesmo botão Salvar das guias (mesmo objeto guias)");
+  assert.match(index, /const pad=!!u\.admin,tem=Object\.prototype\.hasOwnProperty\.call\(g,i\.k\),ver=tem\?!!g\[i\.k\]:pad;/, "administrador edita por padrão");
+});
+
+test("ajudante podeEditarFerias(): vale a marca da pessoa; sem marca, só administrador", () => {
+  assert.match(index, /function podeEditarFerias\(k\)\{\s*const g=_guiasDoUsuario\(\);\s*if\(Object\.prototype\.hasOwnProperty\.call\(g,k\)\)return !!g\[k\];\s*return sessionStorage\.getItem\("userAdmin"\)==="1";/);
+});
+
+function CFG_EDITAR_CHAVES() {
+  return [...index.matchAll(/\{k:"(edit[a-z]+)",nome:/g)].map(m => m[1]);
+}
