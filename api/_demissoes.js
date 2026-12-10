@@ -28,8 +28,8 @@ const TABELA = "rh_demissoes";
 const MAX_LINHAS = 20000;
 // Usuários fixos com rh:true / rhDash:true no USERS do index.html (o servidor não tem essas marcas de
 // quem não foi criado pela tela). test/demissoes.test.js confere que as listas batem com o index.html.
-const RH_FIXOS = ["sandraalves"];   // a Joyce virou administradora (ADMINS), que já pode tudo aqui
-const RHDASH_FIXOS = ["paulocampana", "ingridycampana"];
+const RH_FIXOS = ["sandraalves", "joyce"];
+const RHDASH_FIXOS = ["paulocampana", "ingridycampana", "joyce"];
 
 function erro(res, status, mensagem, codigo) { return res.status(status).json({ error: mensagem, codigo }); }
 
