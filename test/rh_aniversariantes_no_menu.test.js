@@ -200,6 +200,7 @@ test("Programação de Férias: sem barra lateral e sem a tela Usuários (as per
 
 test("painel de guias: campo 'Demissões' (editdemissoes) e Histórico só para administrador por padrão", () => {
   assert.ok(index.includes('{k:"editdemissoes",nome:"Demissões"'));
+  assert.ok(index.includes('{k:"editmeses",nome:"Fechar e abrir mês"'));
   assert.ok(index.includes("marcar o Sar2G"), "a dica da Programação diz que o Sar2G vem junto");
   assert.match(index, /navOk\.ferhist=isAdmin;/);
   assert.match(index, /const r=\{ferhist:a,rh:/, "o painel mostra o padrão do Histórico (administrador)");

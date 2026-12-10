@@ -73,9 +73,10 @@ A dona (`dono`) e os `Master` nunca são mexidos. A rota `/functions/v1/usuarios
 - `editferias` → campos `datas, dias, abono, cobertura, supervisor, escala, turno, funcao, cliente` + a ação `sar2g` (marcar o Sar2G).
 - `editafast` → campos `situacao` e `retorno` (as políticas de `afastamentos` exigem `situacao`).
 - `editdemissoes` → a ação `deletar`: concluir demissão (`confirmar_demissao`/`demitir`), reativar demitido e apagar afastamento.
+- `editmeses` → a ação `fechar_mes`: fechar e reabrir mês na Programação (administrador da Servix tem por padrão).
 - `editaso` → o ASO ainda não tem edição na plataforma; a marca só fica guardada.
 **Financeiro**: a guia `finferias` ligada de propósito (`usuarios.financeiro`); ser administrador não dá acesso. Padrão: só a Joyce.
-As ações `fechar_mes` e `gerenciar_usuarios` que a pessoa já tinha ficam como estavam (a Servix não mexe nelas).
+`fechar_mes` agora também vem da marca da Servix (quem tinha essa ação e não tem a marca perde). `gerenciar_usuarios` acabou com a tela Usuários; se alguém ainda a tem na tabela, fica parada, sem efeito.
 
 ## Montar (uma vez)
 

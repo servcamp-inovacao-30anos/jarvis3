@@ -301,18 +301,35 @@ test("Servix: 'Demissões' libera concluir demissão, reativar e apagar afastame
 test("Servix: tirar a marca devolve a pessoa a Consulta na próxima leitura; ações que a Servix não controla ficam", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix(marcas("marcelo", { editferias: true, editdemissoes: true })));
-  linhaDe(a, "marcelo").permissoes.acoes = ["fechar_mes"];
+  linhaDe(a, "marcelo").permissoes.acoes = ["gerenciar_usuarios"];
   await pede("marcelo", { query: { t: "eu" } });
   const m = linhaDe(a, "marcelo");
   assert.strictEqual(m.papel, "administrador");
-  assert.deepStrictEqual(ordenado(m.permissoes.acoes), ["deletar", "fechar_mes", "sar2g"], "fechar_mes continua (a Servix não mexe nele)");
+  assert.deepStrictEqual(ordenado(m.permissoes.acoes), ["deletar", "gerenciar_usuarios", "sar2g"], "o que a Servix não controla continua");
   a.tabelas.app_users.find(x => x.user_key === "marcelo").perms = { guias: { editferias: false, editdemissoes: false } };
   ferias.limparMarcas();   // em produção a leitura é renovada em até 15 s
   assert.strictEqual((await escreve("marcelo")).statusCode, 403);
   const m2 = linhaDe(a, "marcelo");
   assert.strictEqual(m2.papel, "consulta");
   assert.deepStrictEqual(m2.permissoes.campos, []);
-  assert.deepStrictEqual(m2.permissoes.acoes, ["fechar_mes"], "sar2g e deletar saem; o resto fica");
+  assert.deepStrictEqual(m2.permissoes.acoes, ["gerenciar_usuarios"], "sar2g e deletar saem; o resto fica");
+});
+
+test("Servix: 'Fechar e abrir mês' libera só a ação fechar_mes (sem campos, sem Sar2G, sem apagar)", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(baseServix(marcas("marcelo", { editmeses: true })));
+  await pede("marcelo", { query: { t: "eu" } });
+  const m = linhaDe(a, "marcelo");
+  assert.strictEqual(m.papel, "administrador", "o banco só deixa mexer nos meses o papel Administrador");
+  assert.deepStrictEqual(m.permissoes.campos, []);
+  assert.deepStrictEqual(m.permissoes.acoes, ["fechar_mes"]);
+  assert.strictEqual(tem(m, "acoes", "fechar_mes"), true);
+  assert.strictEqual(tem(m, "acoes", "sar2g"), false);
+  assert.strictEqual(tem(m, "campos", "datas"), false);
+  a.tabelas.app_users.find(x => x.user_key === "marcelo").perms = { guias: { editmeses: false } };
+  ferias.limparMarcas();
+  await pede("marcelo", { query: { t: "eu" } });
+  assert.strictEqual(linhaDe(a, "marcelo").papel, "consulta", "tirou a marca: volta a só consultar");
 });
 
 test("Servix: administrador da Servix edita tudo por padrão; a marca desligada vale por cima", async () => {
@@ -322,11 +339,11 @@ test("Servix: administrador da Servix edita tudo por padrão; a marca desligada 
   const j = linhaDe(a, "joaoygor");
   assert.strictEqual(j.papel, "administrador", "ADMINS da Servix editam sem marca");
   assert.deepStrictEqual(ordenado(j.permissoes.campos), ordenado(["abono", "cliente", "cobertura", "datas", "dias", "escala", "funcao", "supervisor", "turno", "situacao", "retorno"]));
-  assert.ok(j.permissoes.acoes.includes("sar2g") && j.permissoes.acoes.includes("deletar"));
+  assert.ok(j.permissoes.acoes.includes("sar2g") && j.permissoes.acoes.includes("deletar") && j.permissoes.acoes.includes("fechar_mes"));
   assert.ok(j.permissoes.abas.includes("historico"), "administrador vê o Histórico por padrão");
 
   ferias.limparMarcas();
-  const b = ambiente(baseServix(marcas("joaoygor", { editferias: false, editafast: false, editdemissoes: false })));
+  const b = ambiente(baseServix(marcas("joaoygor", { editferias: false, editafast: false, editdemissoes: false, editmeses: false })));
   await pede("joaoygor", { query: { t: "eu" } });
   assert.strictEqual(linhaDe(b, "joaoygor").papel, "consulta", "com tudo desligado, nem o administrador edita");
 });
@@ -351,7 +368,7 @@ test("Servix: a plataforma não tem mais configuração própria; Administrador 
   await pede("manualadmin", { query: { t: "eu" } });
   const m = linhaDe(a, "manualadmin");
   assert.strictEqual(m.papel, "consulta", "sem marca na Servix, deixa de editar");
-  assert.deepStrictEqual(m.permissoes.acoes, ["fechar_mes", "gerenciar_usuarios"], "o que a Servix não controla é preservado");
+  assert.deepStrictEqual(m.permissoes.acoes, ["gerenciar_usuarios"], "fechar_mes sem marca sai; o que a Servix não controla é preservado");
   assert.ok(!m.permissoes.abas.includes("usuarios"), "a aba Usuários não existe mais");
 });
 

@@ -43,14 +43,14 @@ const ABAS_PADRAO = ["programacao", "afastados", "aso"];
 // e não mais na tela Usuários da plataforma (que acabou). Tudo vem de app_users.perms.guias, mais a lista de administradores da Servix:
 //   VER      guias ferias, feriasafast, asoferias (padrão: todos veem) e feriashist (padrão: só administrador) → abas da plataforma;
 //   EDITAR   editferias → campos da Programação + marcar o Sar2G;  editafast → situação e retorno dos afastados;
-//            editdemissoes → concluir demissão, reativar e apagar afastado (ação "deletar");  editaso → o ASO ainda não tem edição;
+//            editdemissoes → concluir demissão, reativar e apagar afastado (ação "deletar");  editmeses → fechar e abrir mês (ação "fechar_mes");  editaso → o ASO ainda não tem edição;
 //   FINANCEIRO  guia finferias ligada de propósito (o Financeiro tem campo próprio, ser administrador não dá acesso).
 // Administrador da Servix edita por padrão; a marca da pessoa, ligada ou desligada, vale por cima. A trava de verdade continua no banco:
 // aqui a rota só põe a linha da pessoa na tabela usuarios da plataforma no papel certo (Administrador ou Consulta) a cada pedido,
 // e as políticas e travas de coluna do banco passam a deixar ou barrar as escritas. A dona (dono) e os Master nunca são mexidos.
 const CAMPOS_PROGRAMACAO = ["datas", "dias", "abono", "cobertura", "supervisor", "escala", "turno", "funcao", "cliente"];
 const CAMPOS_AFASTADOS = ["situacao", "retorno"];
-const ACOES_DA_SERVIX = ["sar2g", "deletar"];   // as outras (fechar_mes, gerenciar_usuarios) a Servix não toca
+const ACOES_DA_SERVIX = ["sar2g", "deletar", "fechar_mes"];   // gerenciar_usuarios acabou (a Servix cuida); o resto da lista a Servix não toca
 const MARCAS_TTL = 15 * 1000;   // a marca nova vale em até 15 s; antes disso reaproveita a leitura, para não consultar a cada pedido
 const _marcas = new Map();
 
@@ -63,7 +63,7 @@ async function marcasDaServix(db, chave) {
   const admin = ADMINS.indexOf(chave) >= 0 || !!(a && a.nome && a.ativo !== false && perms.admin === true);
   const marca = (k, padrao) => typeof guias[k] === "boolean" ? guias[k] : padrao;
   const v = {
-    ferias: marca("editferias", admin), afast: marca("editafast", admin), aso: marca("editaso", admin), demissoes: marca("editdemissoes", admin),
+    ferias: marca("editferias", admin), afast: marca("editafast", admin), aso: marca("editaso", admin), demissoes: marca("editdemissoes", admin), meses: marca("editmeses", admin),
     abas: [marca("ferias", true) ? "programacao" : null, marca("feriasafast", true) ? "afastados" : null,
            marca("asoferias", true) ? "aso" : null, marca("feriashist", admin) ? "historico" : null].filter(Boolean),
     financeiro: guias.finferias === true,
@@ -81,9 +81,9 @@ async function aplicarMarcasDaServix(db, u, chave) {
   const base = (u.permissoes && typeof u.permissoes === "object") ? u.permissoes : {};
   const m = await marcasDaServix(db, chave);
   const campos = [...(m.ferias ? CAMPOS_PROGRAMACAO : []), ...(m.afast ? CAMPOS_AFASTADOS : [])];
-  // ações que a Servix não controla (fechar_mes...) ficam como estavam; sar2g e deletar vêm das marcas
+  // ações que a Servix não controla (gerenciar_usuarios...) ficam como estavam; sar2g, deletar e fechar_mes vêm das marcas
   const acoes = [...(Array.isArray(base.acoes) ? base.acoes : []).filter(a => !ACOES_DA_SERVIX.includes(a)),
-                 ...(m.ferias ? ["sar2g"] : []), ...(m.demissoes ? ["deletar"] : [])];
+                 ...(m.ferias ? ["sar2g"] : []), ...(m.demissoes ? ["deletar"] : []), ...(m.meses ? ["fechar_mes"] : [])];
   const papel = (campos.length || acoes.some(a => ACOES_DA_SERVIX.includes(a))) ? "administrador" : "consulta";
   const permissoes = { abas: m.abas, acoes, campos, servix: true };
   const financeiro = m.financeiro;
