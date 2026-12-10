@@ -3700,6 +3700,8 @@ html[data-lat="min"] .marca-logo .marca-s{height:36px}
   border-radius:6px;background:none;border:1px solid transparent;padding:0;z-index:2}
 .lat-nav .lat-ramo .lat-abre svg{width:13px;height:13px;display:block}
 #nav-afast.ramo-fechado{display:none!important}
+/* sem o Afastados dentro da Programação, o [+]/[–] dela não tem o que abrir */
+#abre-escala{display:none!important}
 html[data-lat="min"] .lat-nav .lat-ramo .lat-abre{display:none}
 
 :root[data-theme="dark"] .lat-nav .lat-ramo .lat-abre{
@@ -8375,8 +8377,7 @@ function contarAfastados(){
   const n = $('#n-afast');
   n.textContent = AFASTADOS.length;
   n.hidden = !AFASTADOS.length;
-  $('#nav-afast').hidden =
-    !AFASTADOS.length || !pode('abas','afastados');   // de qualquer aba (Joyce, 11/10)
+  $('#nav-afast').hidden = true;   // Afastados saiu da barra lateral: agora é submódulo da Programação no menu Gestão do Jarvis (o número continua no #n-afast)
 }
 
 function desenharAfastados(){
@@ -11344,7 +11345,7 @@ function mostrarTela(qual){
   if(typeof finCartao === 'function') finCartao(qual === 'fin');
   /* Afastados fica no galho da Programação (o + e o –), mas abre de qualquer
      aba — pedido dela em 11/10 (antes só aparecia estando na Programação) */
-  $('#nav-afast').hidden = !AFASTADOS.length || !pode('abas','afastados');
+  $('#nav-afast').hidden = true;   // Afastados saiu da barra lateral: agora é submódulo da Programação no menu Gestão do Jarvis
   // o cartão da praia é da programação: não acompanha as outras telas
   const praia = document.querySelector('.praia');
   if(praia) praia.hidden = (qual !== 'escala');

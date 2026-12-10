@@ -134,8 +134,11 @@ test("Programação de Férias: ?so=afast e ?so=hist abrem só a tela, e só par
   assert.match(ferias, /if\(SO_AFAST && !pode\('abas','afastados'\)\)\{ semAcessoNoJarvis\(/);
   assert.match(ferias, /if\(SO_HIST && !pode\('abas','historico'\)\)\{ semAcessoNoJarvis\(/);
   assert.match(ferias, /if\(SO_AFAST\) mostrarTela\('afast'\);/, "os afastados se desenham com os dados que chegam depois");
-  // o Afastados continua na barra lateral da Programação; o Histórico saiu de lá (o botão fica no HTML, escondido, porque mostrarTela() o consulta)
+  // o Afastados e o Histórico saíram da barra lateral da Programação (os botões ficam no HTML, escondidos, porque mostrarTela() os consulta)
   assert.ok(ferias.includes('id="nav-afast"') && ferias.includes('id="nav-hist"'));
+  assert.ok(!/\$\('#nav-afast'\)\.hidden\s*=\s*!/.test(ferias), "nada libera o botão Afastados na barra lateral");
+  assert.equal((ferias.match(/\$\('#nav-afast'\)\.hidden\s*=\s*true;/g) || []).length, 2, "os dois lugares que o liberavam agora o escondem");
+  assert.match(ferias, /#abre-escala\{display:none!important\}/, "o [+]/[–] da Programação não tem mais o que abrir");
   assert.match(ferias, /\$\('#nav-hist'\)\.hidden\s*=\s*true;/);
   assert.ok(!/\$\('#nav-hist'\)\.hidden\s*=\s*!pode/.test(ferias));
 });
