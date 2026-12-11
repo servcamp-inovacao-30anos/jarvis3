@@ -222,6 +222,6 @@ test("ASO e Financeiro (Programação de Férias) ficam sem a barra do topo: só
 });
 
 test("ASO ocupa a área toda e abre maior (zoom da pele acompanha a largura, só nele)", () => {
-  assert.ok(ferias.includes("function asoEscala()") && ferias.includes("Math.min(1.3,"));
-  assert.ok(index.includes("body.pg-semtopo .cnt{padding:0;}"));
+  assert.ok(ferias.includes('<script id="escala-auto">') && ferias.includes("MAX = 1.3") && ferias.includes("qual === 'rh'"));
+  assert.ok(index.includes("body.pg-cheio .cnt{padding:0;}") && index.includes('["ferias","feriasafast","feriashist","asoferias","finferias"].includes(p)'));
 });

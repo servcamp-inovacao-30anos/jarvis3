@@ -218,7 +218,7 @@ html[data-theme="dark"] #sau-mapa{background:#1a2332;}
 body.pg-semtopo .topbar{height:36px;background:transparent;border-bottom:0;}
 body.pg-semtopo .topbar>div:first-child,body.pg-semtopo #dataStatus{display:none;}
 body.pg-semtopo .topbar>div:last-child{margin-left:auto;}
-body.pg-semtopo .cnt{padding:0;} /* a tela ocupa a área toda, sem a moldura de 20px */
+body.pg-cheio .cnt{padding:0;} /* a tela ocupa a área toda, sem a moldura de 20px */
 .tb-t{font-size:.95rem;font-weight:700;color:var(--g800);}
 .tb-s{font-size:.67rem;color:var(--g400);margin-top:1px;}
 .status{display:flex;align-items:center;gap:6px;padding:5px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:20px;font-size:.72rem;font-weight:700;color:var(--gr);}
@@ -5139,6 +5139,7 @@ function navTo(p,btn){
   document.getElementById("pg-"+(p==="fmrel"?"bdvrel":p))?.classList.add("active");
   document.getElementById("pgTitle").textContent=PTITLES[p]||p;
   document.getElementById("pgSub").textContent=perLabel();
+  document.body.classList.toggle("pg-cheio",["ferias","feriasafast","feriashist","asoferias","finferias"].includes(p)); // as telas da Programação de Férias ocupam a área toda
   document.body.classList.toggle("pg-semtopo",p==="asoferias"||p==="finferias"); // ASO e Financeiro: sem a barra do topo (título, data e "Última planilha"); fica só o botão Claro/Escuro
   // o Relatório de Coberturas tem período próprio: o filtro geral (Hoje/Semana/Turno/Área) não vale lá e só confundiria
   {const lig=p==="ligacoes",rel=p==="bdvrel"||p==="fmrel",fb=document.querySelector(".fb"),tt=document.getElementById("pgTitle");if(fb)fb.style.display=rel||lig||p==="ferias"?"none":""; // Feedback de Faltas tem cabeçalho e filtros próprios (referência do Raphael, 10/11/2026)
