@@ -13,14 +13,17 @@ const HOJE = br(PD_API.hoje) || new Date().toLocaleDateString("pt-BR");
 
 
 const ETAPAS = [
+  { k: "novos", nome: "Novos casos", curto: "Novos casos", desc: "Acabaram de chegar: não responderam o SAC ou faltaram depois do feedback. Ninguém agiu ainda." },
   { k: "convocacao", nome: "Chamados para conversar", curto: "Para conversar", desc: "Convocados para conversar com a coordenação, na base ou por telefone." },
   { k: "acordo", nome: "Em acordo", curto: "Em acordo", desc: "Combinaram algo com a coordenação e estão cumprindo o prazo." },
   { k: "concluido", nome: "Concluídos", curto: "Concluídos", desc: "Cumpriram o acordo. O histórico continua guardado." },
   { k: "alerta", nome: "Em alerta", curto: "Em alerta", desc: "Observação de perto: contrato de experiência ou situação pontual." },
-  { k: "desligado", nome: "Demitidos", curto: "Demitidos", desc: "Demissão decidida pela coordenação ou registrada pelo RH." }
+  { k: "desligado", nome: "Demitidos", curto: "Demitidos", desc: "Demissão decidida pela coordenação ou registrada pelo RH." },
+  { k: "experiencia", nome: "Em experiência", curto: "Em experiência", desc: "Todos no contrato de experiência. Só monitoramento: mova para Em alerta ou Demitidos quando decidir." }
 ];
 
 const ENTRADAS = {
+  experiencia: "Contrato de experiência",
   sem_retorno: "Não retornou as mensagens do SAC",
   feedback: "Voltou a faltar depois de conversar com o SAC"
 };
@@ -38,15 +41,15 @@ function pessoaReal(p, fora) {
   const ped = p.pedidos || [];
   return {
     re: String(p.re || ""), nome: p.nome || "", chave: p.chave, fora: !!fora, s: silhueta(p), cargo: p.cargo || "", posto: p.posto || "Posto não informado", sup: p.supervisor || "Sem supervisor",
-    etapa: fora ? "alerta" : p.etapa, desde: dmy(desde), dias,
-    entrada: p.entrada && p.entrada.porta || "", entradaTexto: fora ? "Em contrato de experiência, com ocorrências desde a admissão. Ainda não entrou no Ponto de Decisão." : (p.motivo || ""),
+    etapa: fora ? "experiencia" : p.etapa, desde: dmy(desde), dias,
+    entrada: fora ? "experiencia" : (p.entrada && p.entrada.porta || ""), entradaTexto: fora ? "Em contrato de experiência" + (p.sinal ? ", com ocorrências desde a admissão." : ", sem ocorrências até agora.") : (p.motivo || ""),
     situacao: fora ? "Em experiência: decidir se continua antes de " + dmy(x.proximo) + "." : (ped[0] || p.motivo || ""),
     faltas: inj.map(d => [dmy(d), "antes"]).concat(abo.map(a => [dmy(a[0]), "abonada"])).sort((a, b) => a[0].split("/").reverse().join("").localeCompare(b[0].split("/").reverse().join(""))),
     resumoFaltas: inj.length + (inj.length === 1 ? " falta sem justificativa" : " faltas sem justificativa") + (abo.length ? ", " + abo.length + " abonada(s)" : "") + ".",
     medidas: med.length ? med.map(m => (m.tipo || "Medida") + " (" + dmy(m.data) + ")").join(", ") : "Nenhuma",
     pedido: ped.length ? { tom: /vence em [0-9] dia|Descumpriu|Não compareceu|Faltou/.test(ped[0]) ? "urgente" : "prazo", titulo: ped[0], detalhe: ped.join(". ") + ".", acao: "Decidir o caso" } : null,
     linha: (p.linha || []).map(l => [dmy(l.em), (l.tipo === "etapa" ? "Foi para " + ((PD_API.etapas || {})[l.para] || l.para) + ": " : "") + (l.texto || "") + (l.por ? " (" + l.por + ")" : "")]),
-    experiencia: x ? "Contrato de experiência: " + (x.proximo === x.fim1 ? "1º" : "2º") + " período termina em " + dmy(x.proximo) : "",
+    experiencia: x ? "Contrato de experiência: " + (x.proximo === x.fim1 ? "1º" : "2º") + " período termina em " + br(x.proximo) : "",
     admissao: x ? br(x.admissao) : br(p.admissao), periodo1: x ? br(x.fim1) : "", termino: x ? br(x.fim2) : "",
     ocorrencias: inj.map(d => ({ data: br(d), tipo: "Falta injustificada", texto: "Falta sem justificativa na planilha." }))
       .concat(abo.map(a => ({ data: br(a[0]), tipo: "Falta abonada", texto: "Código " + a[1] + " na planilha." })))
@@ -55,7 +58,7 @@ function pessoaReal(p, fora) {
   };
 }
 const PESSOAS = PD_API.erro ? [] : (PD_API.pessoas || []).filter(p => p.etapa !== "blacklist").map(p => pessoaReal(p, false))
-  .concat((PD_API.experiencia || []).filter(p => p.sinal).map(p => pessoaReal(p, true)));
+  .concat((PD_API.experiencia || []).map(p => pessoaReal(p, true)));
 BLACK_LIST.total = PD_API.erro ? 0 : (PD_API.pessoas || []).filter(p => p.etapa === "blacklist").length;
 /* grava a mudança de etapa no servidor e recarrega com os dados novos */
 globalThis.PD_SALVAR = function (p, para, d) {

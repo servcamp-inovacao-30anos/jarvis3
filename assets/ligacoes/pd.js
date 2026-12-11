@@ -9,8 +9,15 @@ function pdBotao(){return LIG_PODE_BAIXAR?'<button type="button" class="pd-btn" 
 function ligPD(){
   if(document.getElementById("lig-pd"))return;
   const ov=document.createElement("div");ov.id="lig-pd";ov.className="fb-ov pd-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Ponto de Decisão");
-  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/territorio.html?v=1" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
+  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/territorio.html?v=2" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
   document.body.appendChild(ov);
+}
+/* atalho do card "Não responderam": abre um caso em Novos casos (POST pd_mover com re e nome) */
+function ligPDEnviar(i){
+  const g=LIG_VIEW_VG[i];if(!g)return;
+  fbConfirm({titulo:"Enviar ao Ponto de Decisão?",ok:"Enviar",texto:"<b>"+_esc(g.nome)+"</b> entra em <b>Novos casos</b> e sai da fila de mensagens do SAC. A coordenação decide o próximo passo."})
+    .then(ok=>{if(ok)ligApi("/api/ligacoes?acao=pd_mover","POST",{re:g.re,nome:g.nome,para:"novos",motivo:"Enviado pela coordenação pelo card Não responderam"})
+      .then(()=>{fbToast(g.nome+" foi para o Ponto de Decisão.");ligLoad();}).catch(e=>fbToast(e.message||"Não consegui enviar.","err"));});
 }
 function pdCarrega(msg){
   return ligApi("/api/ligacoes?acao=pd").then(j=>{PD_D=j;if(PD_SEL){const c=PD_SEL.chave;PD_SEL=pdTodos().find(p=>p.chave===c)||null;}if(!PD_SEL)PD_SEL=(PD_D.pessoas.slice().sort(pdPri)[0])||null;pdDesenha();if(msg)fbToast(msg);})

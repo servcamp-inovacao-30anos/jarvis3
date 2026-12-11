@@ -37,6 +37,7 @@
     d = d || {};
     if (!p) return { erro: "Caso não encontrado.", campo: "para" };
     if (!etapaValida(para)) return { erro: "Escolha a etapa.", campo: "para" };
+    if (para === "experiencia") return { erro: "Em experiência é só monitoramento. Escolha Em alerta, Demitidos ou outra etapa.", campo: "para" };
     if (p.etapa === para && !mesmaPermitida(para)) return { erro: p.nome + " já está em " + nomeEtapa(para) + ".", campo: "para" };
     if (para === "acordo" && acordosDe(p) >= MAX_ACORDOS) return { erro: "Já houve uma renegociação. Agora é decidir: Em alerta, Demitidos ou Black List.", campo: "para", bloqueio: true };
     if (limpa(d.motivo).length < MIN_MOTIVO) return { erro: "Escreva o motivo (pelo menos " + MIN_MOTIVO + " letras).", campo: "motivo" };

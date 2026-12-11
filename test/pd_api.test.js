@@ -46,7 +46,7 @@ test("entra sozinho pelas duas maneiras quando o SAC abre o painel, sem repetir"
   const ent = t.fm_auditoria.filter(e => e.acao === PD.ACAO_ETAPA);
   assert.deepEqual(ent.map(e => [e.chave, e.ator, e.depois.entrada.porta]).sort(), [["10|PESSOA", "sistema", "feedback"], ["20|PESSOA", "sistema", "sem_retorno"]]);
   const r = await pd(t);
-  assert.deepEqual(r.body.pessoas.map(p => [p.re, p.etapa, p.entrada.porta]).sort(), [["10", "convocacao", "feedback"], ["20", "convocacao", "sem_retorno"]]);
+  assert.deepEqual(r.body.pessoas.map(p => [p.re, p.etapa, p.entrada.porta]).sort(), [["10", "novos", "feedback"], ["20", "novos", "sem_retorno"]]);
   assert.deepEqual([caso(r, 10).entrada.detalhe.feedback, caso(r, 10).cargo, caso(r, 10).por], [dia(-10), "VIGILANTE", "Sistema"]);
   assert.equal(t.fm_auditoria.filter(e => e.acao === PD.ACAO_ETAPA).length, 2, "abrir de novo não grava outra entrada");
 });
@@ -59,6 +59,7 @@ test("convocação, falta esperando a decisão, acordo quebrado e Black List pel
   assert.equal((await registrar(t, { chave: "99|NINGUEM", tipo: "conversa", texto: "abc" })).statusCode, 404);
   t.fm_faltas.push(falta(20, hoje));
   let r = await pd(t);
+  assert.equal(caso(r, 20).etapa, "convocacao", "marcar a conversa tira de Novos casos");
   assert.deepEqual(caso(r, 20).pedidos, ["Não compareceu à conversa marcada", "Faltou 1 vez enquanto aguarda decisão"]);
   assert.deepEqual(caso(r, 20).faltas_no_caso, [hoje], "a falta continua no histórico e pesa como prova");
   assert.equal((await mover(t, { chave: "10|PESSOA", para: "acordo", motivo: "curto" })).statusCode, 400);
@@ -75,7 +76,7 @@ test("convocação, falta esperando a decisão, acordo quebrado e Black List pel
   assert.equal(caso(r, 10).linha[0].texto, "Quebrou o acordo na primeira semana", "linha do tempo com o motivo");
 });
 
-test("alerta pontual tira a pessoa da fila de mensagens do SAC; entrada manual na convocação não existe", async () => {
+test("alerta pontual tira a pessoa da fila de mensagens do SAC; entrada manual só em Novos casos e nas saídas", async () => {
   const t = cenario();
   let p = await pedir(t, "ingridycampana", { query: { acao: "painel" } });
   assert.equal(p.body.pessoas.find(x => x.re === "30").situacao, "mensagem");
@@ -86,7 +87,8 @@ test("alerta pontual tira a pessoa da fila de mensagens do SAC; entrada manual n
   p = await pedir(t, "ingridycampana", { query: { acao: "painel" } });
   assert.equal(p.body.pessoas.find(x => x.re === "30"), undefined, "o SAC não manda mensagem para quem a coordenação está tratando");
   assert.equal(p.body.resumo.mensagem, antes - 1);
-  assert.equal(p.body.pessoas.find(x => x.re === "20").pd, "convocacao", "o card Com a coordenação mostra que está no Ponto de Decisão");
+  assert.equal(p.body.pessoas.find(x => x.re === "20").pd, "novos", "o card Com a coordenação mostra que está no Ponto de Decisão");
+  assert.equal((await mover(t, { re: 50, nome: "PESSOA 50", para: "novos", motivo: "Enviado pelo card Não responderam" })).statusCode, 404, "só quem está na lista de ativos");
 });
 
 test("experiência: lista de quem está nos 90 dias, com destaque para quem tem falta", async () => {

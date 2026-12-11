@@ -818,7 +818,7 @@ function fbCardV(g,i){
   const ue=g.envios.length?fbDd(g.envios[g.envios.length-1]):"";
   const rot={prazo:ue?"Mensagem em "+ue:s[0],ligou:"Feedback em "+fbDd(g.feedback),coord:"Faltou após feedback de "+fbDd(g.feedback)}[g.st]||s[0];
   const pa=fbPastaDe(g);
-  const acoes=g.st==="ligou"||g.st==="coord"||g.st==="abonada"||pa?fbBtn("Ver panorama","ligVGAbrir("+i+")","sm","eye"):fbBtn("Enviar WhatsApp","ligVGEnviar("+i+")","pri sm","chat")+fbBtn("Registrar feedback","ligVGRegistrar("+i+")","sm","phone");
+  const acoes=g.st==="ligou"||g.st==="coord"||g.st==="abonada"||pa?fbBtn("Ver panorama","ligVGAbrir("+i+")","sm","eye"):fbBtn("Enviar WhatsApp","ligVGEnviar("+i+")","pri sm","chat")+fbBtn("Registrar feedback","ligVGRegistrar("+i+")","sm","phone")+(g.st==="naoresp"&&LIG_PODE_BAIXAR&&typeof ligPDEnviar==="function"?fbBtn("Enviar ao Ponto de Decisão","ligPDEnviar("+i+")","sm","alert"):"");
   const ck=fbSelecionavel(g)?'<label class="fb-ck" onclick="event.stopPropagation()" title="Selecionar para o envio em massa"><input type="checkbox" onchange="ligSelVG('+i+',this)"'+(LIG_SEL.has(g.key)?" checked":"")+' aria-label="Selecionar '+nome+'"><span></span></label>':"";
   return'<article class="fb-pc '+s[1]+(LIG_SEL.has(g.key)?" sel":"")+'" style="--i:'+Math.min(i,12)+'" tabindex="0" role="button" aria-label="Abrir o panorama de '+nome+'" onclick="ligVGAbrir('+i+')" onkeydown="if(event.key===\'Enter\'&&event.target===this)ligVGAbrir('+i+')" data-lb="'+_esc(_ligNorm(g.nome))+'" data-re="'+_esc(g.re)+'">'
     +fbCabCard({nome:g.nome,re:g.re,posto:g.posto},s[1],"",ck)

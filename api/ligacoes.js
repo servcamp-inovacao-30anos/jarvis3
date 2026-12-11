@@ -384,7 +384,7 @@ async function sincronizarPD(db, pessoas) {
   const novos = PD.entradasNovas(pessoas, PD.casos(ev));
   if (!novos.length) return PD.casos(ev);
   await db.inserir("fm_auditoria", novos.map(n => evento("sistema", PD.ACAO_ETAPA, n.chave, null,
-    { para: "convocacao", de: null, motivo: PD.PORTAS[n.porta], re: n.re, nome: n.nome, entrada: { porta: n.porta, gatilho: n.gatilho, detalhe: n.detalhe } })));
+    { para: "novos", de: null, motivo: PD.PORTAS[n.porta], re: n.re, nome: n.nome, entrada: { porta: n.porta, gatilho: n.gatilho, detalhe: n.detalhe } })));
   return PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]));
 }
 const pdLinha = c => c.eventos.map(e => ({ em: e.criado_em || null, por: e.ator === "sistema" ? "Sistema" : L.NOMES[e.ator] || e.ator || "",
@@ -433,6 +433,8 @@ async function pdMover({ res, db, ator, body }) {
     if (b.erro && b.codigo !== "DUPLICADO") return erro(res, b.status, b.erro, b.codigo);
   }
   const chave = PD.chaveDe(re, nome);
+  // enviado à mão pelo card "Não responderam": abre um caso novo, como a entrada automática
+  if (v.depois.para === "novos" && (!caso || !caso.etapa || caso.etapa === "concluido")) v.depois.entrada = { porta: "sem_retorno", gatilho: hojeSP(), detalhe: { manual: true } };
   await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_ETAPA, chave, null, { ...v.depois, re, nome })]);
   return res.status(200).json({ ok: true, chave, etapa: v.depois.para });
 }
@@ -442,7 +444,10 @@ async function pdRegistro({ res, db, ator, body }) {
   const caso = PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]))[String(body.chave || "")];
   const v = PD.validarRegistro(caso, body, hojeSP());
   if (v.erro) return erro(res, caso ? 400 : 404, v.erro, caso ? "DADOS_INVALIDOS" : "NAO_ENCONTRADO");
-  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_REGISTRO, caso.chave, null, { ...v.depois, re: caso.re, nome: caso.nome })]);
+  const evs = [evento(ator, PD.ACAO_REGISTRO, caso.chave, null, { ...v.depois, re: caso.re, nome: caso.nome })];
+  // marcar a conversa de um caso novo leva para Chamados para conversar
+  if (v.depois.tipo === "convocacao" && caso.etapa === "novos") evs.push(evento(ator, PD.ACAO_ETAPA, caso.chave, null, { para: "convocacao", de: "novos", motivo: "Conversa marcada: " + (PD.FORMAS[v.depois.forma] || "") + " em " + v.depois.data, re: caso.re, nome: caso.nome }));
+  await db.inserir("fm_auditoria", evs);
   return res.status(200).json({ ok: true });
 }
 

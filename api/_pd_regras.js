@@ -13,7 +13,7 @@ const L = require("./_lig_regras");
 
 const ACAO_ETAPA = "PD_ETAPA";
 const ACAO_REGISTRO = "PD_REGISTRO";
-const ETAPAS = { convocacao: "Chamados para conversar", acordo: "Em acordo", concluido: "Concluídos", alerta: "Em alerta", desligado: "Demitidos", blacklist: "Black List" };
+const ETAPAS = { novos: "Novos casos", convocacao: "Chamados para conversar", acordo: "Em acordo", concluido: "Concluídos", alerta: "Em alerta", desligado: "Demitidos", blacklist: "Black List" };
 const PORTAS = { sem_retorno: "Não retornou as mensagens do SAC", feedback: "Voltou a faltar depois de conversar com o SAC" };
 const REGISTROS = { convocacao: "Conversa marcada", nao_compareceu: "Não compareceu", conversa: "Conversa", ocorrencia: "Ocorrência" };
 const FORMAS = { base: "Conversa na base", ligacao: "Ligação" };
@@ -56,7 +56,8 @@ function entradasNovas(pessoas, atuais) {
   const out = [];
   (pessoas || []).forEach(p => {
     let porta = null, gatilho = "", detalhe = null;
-    if (p.situacao === "base") { porta = "sem_retorno"; gatilho = iso(p.ultima_tentativa || p.ultima_falta); detalhe = { faltas: p.faltas || [], tentativas: p.tentativas || 0 }; }
+    // card "Não responderam" do Feedback de Faltas: a mensagem venceu sem retorno (aguardando + sem_retorno) ou já está com a coordenação (base)
+    if (p.situacao === "base" || (p.situacao === "aguardando" && p.envio === "sem_retorno")) { porta = "sem_retorno"; gatilho = iso(p.ultima_marca || p.ultima_tentativa || p.ultima_falta); detalhe = { faltas: p.faltas || [], tentativas: p.tentativas || 0 }; }
     else if (p.situacao === "acomp" && p.acomp && p.acomp.depois > 0) {
       porta = "feedback"; gatilho = iso(p.acomp.faltas_depois[0]);
       detalhe = { feedback: iso(p.contato && p.contato.data), por: (p.contato && p.contato.por) || "", antes: p.acomp.antes, depois: p.acomp.depois, faltas: p.acomp.faltas_depois };
@@ -107,6 +108,11 @@ function avaliar(c, h, hoje, temAtivos) {
   const pede = t => out.pedidos.push(t);
   // desligado pelo RH (D na planilha, ou fora da lista de ativos) enquanto estava no Ponto de Decisão: vale o RH
   if ((desligEm || fora) && c.etapa !== "desligado" && c.etapa !== "concluido") { out.etapa = "desligado"; out.desligado = { origem: "rh", confirmado: true, em: desligEm }; return out; }
+  if (c.etapa === "novos") {
+    pede("Caso novo: escolher o próximo passo");
+    const n = out.faltas_no_caso.length;
+    if (n) pede("Faltou " + n + (n === 1 ? " vez" : " vezes") + " enquanto aguarda decisão");
+  }
   if (c.etapa === "convocacao") {
     const conv = regs.filter(e => e.depois.tipo === "convocacao").pop();
     const nao = regs.filter(e => e.depois.tipo === "nao_compareceu").pop();
@@ -144,7 +150,7 @@ function validarMovimento(caso, aval, body, hoje) {
   const motivo = L.limpaTexto(body.motivo, 1000);
   if (motivo.length < MIN_MOTIVO) return { erro: "Escreva o motivo (pelo menos " + MIN_MOTIVO + " letras)." };
   const etapa = aval ? aval.etapa : caso && caso.etapa;
-  if (!caso && !["alerta", "desligado", "blacklist"].includes(para)) return { erro: "Só entra em Chamados para conversar quem não retornou as mensagens do SAC ou voltou a faltar depois de conversar com o SAC." };
+  if (!caso && !["novos", "alerta", "desligado", "blacklist"].includes(para)) return { erro: "Quem ainda não está no Ponto de Decisão entra em Novos casos, Em alerta, Demitidos ou Black List." };
   if (etapa === para && para !== "acordo" && para !== "alerta") return { erro: "A pessoa já está nessa etapa." };
   const depois = { para, de: etapa || null, motivo };
   if (para === "acordo") {
@@ -189,7 +195,7 @@ function numeros(lista) {
       if (e.acao !== ACAO_ETAPA) return;
       const d = e.depois, em = dataSP(e.criado_em);
       if (d.entrada) { if (concluiu) voltaram++; concluiu = false; entrada = em; return; }
-      if (entrada && d.de === "convocacao") { somaDias += diasEntre(entrada, em); decididos++; entrada = null; }
+      if (entrada && (d.de === "novos" || d.de === "convocacao")) { somaDias += diasEntre(entrada, em); decididos++; entrada = null; }
       if (d.de === "acordo" && d.para === "concluido") { cumpridos++; concluiu = true; }
       else if (d.de === "acordo" && d.para !== "acordo") quebrados++;
       if (d.para === "desligado") { const x = experiencia(c.admissao, em); if (x) deslExp++; else deslDepois++; }

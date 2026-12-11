@@ -96,7 +96,8 @@ test("movimento: motivo obrigatório, entrada só pelo SAC e no máximo uma rene
   const caso = PD.casos([entrada("1|ANA", dia(-6))])["1|ANA"];
   assert.match(v(caso, { para: "acordo", motivo: "curto" }).erro, /motivo/);
   assert.match(v(caso, { para: "voar", motivo: "x".repeat(20) }).erro, /inválida/);
-  assert.match(v(null, { para: "convocacao", motivo: "Quero conversar com ele" }).erro, /Só entra/);
+  assert.match(v(null, { para: "convocacao", motivo: "Quero conversar com ele" }).erro, /entra em Novos casos/);
+  assert.ok(v(null, { para: "novos", motivo: "Enviado pelo card Não responderam" }).ok, "entrada manual em Novos casos");
   assert.ok(v(null, { para: "alerta", motivo: "Experiência com problema", revisao: dia(10) }).ok, "alerta pontual de qualquer ativo");
   assert.match(v(caso, { para: "acordo", motivo: "Conversou e firmou acordo", combinado: "Não faltar", prazo: hoje }).erro, /data futura/);
   const ok = v(caso, { para: "acordo", motivo: "Conversou e firmou acordo", combinado: "Não faltar", prazo: dia(60) });
@@ -126,4 +127,14 @@ test("números: acordos cumpridos, dias até a decisão, quem voltou e desligado
   const n = PD.numeros([{ ...c, admissao: dia(-200) }]);
   assert.deepEqual(n, { acordos_cumpridos: 1, acordos_quebrados: 0, pct_cumpridos: 100, dias_ate_decisao: 3, voltaram: 1, desligados_experiencia: 0, desligados_depois: 1 });
   assert.equal(PD.numeros([{ ...c, admissao: dia(-40) }]).desligados_experiencia, 1);
+});
+
+test("entra em Novos casos quem está no card Não responderam: mensagem vencida ou com a coordenação", () => {
+  const n = PD.entradasNovas([
+    { key: "1|A", re: "1", nome: "A", situacao: "aguardando", envio: "sem_retorno", ultima_marca: "2026-12-01" },
+    { key: "2|B", re: "2", nome: "B", situacao: "aguardando", envio: "prazo", ultima_marca: "2026-12-10" },
+    { key: "3|C", re: "3", nome: "C", situacao: "base", ultima_tentativa: "2026-12-02" },
+    { key: "4|D", re: "4", nome: "D", situacao: "mensagem", ultima_falta: "2026-12-03" }
+  ], {});
+  assert.deepEqual(n.map(x => [x.chave, x.porta]), [["1|A", "sem_retorno"], ["3|C", "sem_retorno"]]);
 });
