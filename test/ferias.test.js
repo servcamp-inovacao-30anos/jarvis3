@@ -390,6 +390,105 @@ test("ASO: a data do último periódico só é gravada por quem tem a marca 'ASO
   assert.strictEqual((await grava("joaoygor", { funcionario_id: 7, ultimo_exame: "2026-08-01" })).statusCode, 403, "a marca desligada vale por cima");
 });
 
+// relatório "Relação de exames a vencer": cabeçalho repetido a cada cliente, totais no meio, datas em serial do Excel
+function relatorioAso() {
+  const XLSX = require("xlsx");
+  const serial = iso => Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse("1899-12-30T00:00:00Z")) / 86400000);
+  const cab = ["Código", "Nome do Funcionario", "Função", "Últ.Exame", "Vencimento", "Admissão", "Nascimento", "Região"];
+  const f = (c, n, d) => [c, n, "PORTEIRO", d ? serial(d) : null, 46177, 42775, 24579, "CAMPINAS - SP"];
+  const aoa = [
+    ["Emp-Fil: 009-001 - SERVCAMP"], ["Cliente: 00408 - COND UM"], [], ["RELAÇÃO DE EXAMES A VENCER"], cab,
+    f(18, "SIDNEI DOS SANTOS", "2026-05-01"),          // mais nova que a do sistema: atualiza
+    f(19, "JOÃO D'ÁVILA", "2026-03-01"),               // já igual
+    f(20, "MARIA DA SILVA", "2024-01-01"),             // mais antiga que a do sistema: ignora
+    ["Total do Cliente =====>      3"], [],
+    ["Cliente: 00500 - COND DOIS"], [], cab,
+    f(21, "CARLOS PEREIRA", "2026-04-10"),             // sem registro de ASO: atualiza
+    f(22, "NOME QUE NAO BATE", "2026-04-10"),          // código existe, nome diferente
+    f(23, "NAO CADASTRADO", "2026-04-10"),             // código que não existe
+    f(24, "SEM DATA", null),
+    f(25, "DATA DO FUTURO", "2099-01-01"),
+    f(18, "SIDNEI DOS SANTOS", "2026-02-01"),          // repetido: vale a mais recente
+    ["Total da Filial  =====>    8"]
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Planilha1");
+  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }).toString("base64");
+}
+
+test("ASO: importar o relatório do Excel — confere antes (simular) e só grava o que é mais novo; fica no histórico", async () => {
+  ferias.limparMarcas();
+  const dados = baseServix(marcas("marcelo", { editaso: true }));
+  dados.funcionarios = [
+    { id: 1, codigo: 18, nome: "Sidnei dos Santos" }, { id: 2, codigo: 19, nome: "João D'Ávila" }, { id: 3, codigo: 20, nome: "Maria da Silva" },
+    { id: 4, codigo: 21, nome: "Carlos Pereira Junior" }, { id: 5, codigo: 22, nome: "Outra Pessoa Completamente" }, { id: 6, codigo: 24, nome: "Sem Data" },
+    { id: 7, codigo: 25, nome: "Data do Futuro" }
+  ];
+  dados.aso = [
+    { funcionario_id: 1, ultimo_exame: "2025-05-01", exemplo: true, carregado_em: "2026-12-01T10:00:00Z" },
+    { funcionario_id: 2, ultimo_exame: "2026-03-01", exemplo: false, carregado_em: "2026-12-01T10:00:00Z" },
+    { funcionario_id: 3, ultimo_exame: "2025-06-01", exemplo: false, carregado_em: "2026-12-01T10:00:00Z" }
+  ];
+  dados.app_users.push({ user_key: "amauri", perms: {}, ativo: true });
+  const a = ambiente(dados);
+  const arquivo = relatorioAso();
+  const manda = (u, corpo) => pede(u, { method: "POST", query: { t: "aso-importar" }, body: corpo });
+
+  assert.strictEqual((await manda("amauri", { arquivo })).statusCode, 403, "sem a marca, não importa");
+  assert.strictEqual((await pede("marcelo", { query: { t: "aso-importar" } })).statusCode, 405, "só POST");
+  assert.strictEqual((await manda("marcelo", {})).statusCode, 400, "sem arquivo");
+  assert.strictEqual((await manda("marcelo", { arquivo: Buffer.from("isto não é Excel").toString("base64") })).statusCode, 400);
+
+  const sim = await manda("marcelo", { arquivo });
+  assert.strictEqual(sim.statusCode, 200);
+  assert.strictEqual(sim.body.simulado, true);
+  assert.strictEqual(sim.body.gravados, 0);
+  const st = c => (sim.body.itens.find(i => i.codigo === c) || {}).status;
+  assert.strictEqual(st(18), "atualizar");
+  assert.strictEqual(sim.body.itens.find(i => i.codigo === 18).nova, "2026-05-01", "código repetido: vale a data mais recente");
+  assert.strictEqual(st(19), "igual");
+  assert.strictEqual(st(20), "mais_antiga");
+  assert.strictEqual(st(21), "atualizar", "nome do relatório é o do cadastro cortado: bate");
+  assert.strictEqual(st(22), "nome_diferente");
+  assert.strictEqual(st(23), "sem_cadastro");
+  assert.strictEqual(st(24), "sem_data");
+  assert.strictEqual(st(25), "data_invalida");
+  assert.strictEqual(sim.body.resumo.lidas, 9);
+  assert.strictEqual(sim.body.resumo.repetidos, 1);
+  assert.strictEqual(a.tabelas.aso.length, 3, "simular não grava nada");
+  assert.strictEqual(a.tabelas.aso[0].ultimo_exame, "2025-05-01");
+  assert.ok(!(a.tabelas.historico || []).some(h => h.tabela === "aso"));
+
+  const real = await manda("marcelo", { arquivo, simular: false });
+  assert.strictEqual(real.statusCode, 200);
+  assert.strictEqual(real.body.gravados, 2);
+  const aso = id => a.tabelas.aso.find(x => x.funcionario_id === id);
+  assert.strictEqual(aso(1).ultimo_exame, "2026-05-01");
+  assert.strictEqual(aso(1).exemplo, false);
+  assert.strictEqual(aso(1).carregado_em, "2026-12-01T10:00:00Z", "a hora da carga da planilha não muda");
+  assert.strictEqual(aso(4).ultimo_exame, "2026-04-10", "quem não tinha registro passa a ter");
+  assert.strictEqual(aso(3).ultimo_exame, "2025-06-01", "data mais antiga que a do sistema é ignorada");
+  assert.strictEqual(aso(2).ultimo_exame, "2026-03-01");
+  assert.ok(!aso(5) && !aso(6) && !aso(7));
+  const hs = a.tabelas.historico.filter(h => h.tabela === "aso");
+  assert.strictEqual(hs.length, 2);
+  const h1 = hs.find(h => h.funcionario_id === 1);
+  assert.ok(h1.campo === "ultimo_exame" && h1.valor_antigo === "2025-05-01" && h1.valor_novo === "2026-05-01" && h1.autor_nome === "Marcelo" && h1.funcionario_nome === "Sidnei dos Santos");
+
+  assert.strictEqual((await manda("marcelo", { arquivo, simular: false })).body.gravados, 0, "de novo: nada mais para mudar");
+  assert.strictEqual(a.tabelas.historico.filter(h => h.tabela === "aso").length, 2);
+  ferias.limparMarcas();
+  assert.strictEqual((await manda("joyce", { arquivo })).statusCode, 200, "a dona sempre pode");
+});
+
+test("ferias.html: o botão 'Importar relatório' do ASO só aparece para quem pode editar e grava só depois da conferência", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  assert.ok(/id="aso-importar"[^>]*style="display:none"/.test(html), "começa escondido");
+  assert.ok(html.includes("$('#aso-importar').style.display = asoPodeEditar() ? '' : 'none'"), "só para quem pode editar o ASO");
+  assert.ok(html.includes("t=aso-importar") && html.includes("simular: simular") && html.includes("asoImpChamar(true)") && html.includes("asoImpChamar(false)"), "primeiro simula, depois grava");
+  assert.ok(html.includes("fica a do sistema"), "avisa que data mais antiga não substitui");
+});
+
 test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica guardado", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix(marcas("amauri", { editafast: true, editaso: true })));

@@ -9,6 +9,7 @@
 //      cabeçalho x-fe-uid: a função fe_pre_request do banco troca para o papel fe_app com esse id, e é assim
 //      que as políticas, travas e o histórico do banco sabem quem é (o mesmo que o login do Supabase fazia);
 //   3. faz o que a função de borda "usuarios" fazia (tela Usuários), com as mesmas regras.
+//   POST t=aso-importar  importa o relatório do ASO (Excel): simular (padrão) mostra o que muda; simular:false grava
 //   GET  t=eu          quem sou eu na plataforma (o id que a página usa como "login")
 //   *    (sem t)       PostgREST: o caminho vem no cabeçalho x-fe-path (/rest/v1/<tabela|rpc/função>?...)
 //                      ou, para a tela Usuários, /functions/v1/usuarios
@@ -18,6 +19,7 @@
 const crypto = require("crypto");
 const _auth = require("./_auth");
 const ponto = require("./_ponto");
+const importarAsoLib = require("./_aso_importar");
 const { ADMINS } = require("./users");   // administradores fixos da Servix (editam por padrão)
 
 // O que a página usa. Nada fora daqui passa (backups, importações, lixeira, snapshots).
@@ -239,6 +241,41 @@ async function gravarUltimoAso(db, req, res, eu) {
   return res.status(200).json({ ok: true, funcionario_id: id, ultimo_exame: nova, mudou: true });
 }
 
+// Importar o relatório "Relação de exames a vencer" (Excel): lê Código, Nome e Últ.Exame, confere com o cadastro e, só se
+// `simular` for false, grava as datas que são mais novas que as do sistema. Mesma trava e mesmo histórico da edição manual.
+async function importarAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const b64 = typeof b.arquivo === "string" ? b.arquivo.replace(/^data:[^,]*,/, "") : "";
+  if (!b64) return recusa(res, 400, "Escolha o arquivo do relatório (Excel).");
+  if (b64.length > 4.5 * 1024 * 1024) return recusa(res, 413, "O arquivo é grande demais para o relatório do ASO.");
+  let linhas;
+  try { linhas = importarAsoLib.lerRelatorio(Buffer.from(b64, "base64")); } catch (e) { return recusa(res, 400, e.message); }
+  if (!linhas.length) return recusa(res, 400, "Não encontrei nenhum colaborador neste arquivo.");
+  if (linhas.length > 5000) return recusa(res, 400, "O arquivo tem linhas demais para o relatório do ASO.");
+  const codigos = [...new Set(linhas.map(l => l.codigo))];
+  let cadastro = [];
+  for (let i = 0; i < codigos.length; i += 200) {
+    cadastro = cadastro.concat(await db.listar(`funcionarios?select=id,codigo,nome&codigo=in.(${codigos.slice(i, i + 200).join(",")})&order=id`));
+  }
+  const atual = new Map();
+  for (let i = 0; i < cadastro.length; i += 200) {
+    const ids = cadastro.slice(i, i + 200).map(f => f.id);
+    (await db.listar(`aso?select=funcionario_id,ultimo_exame&funcionario_id=in.(${ids.join(",")})&order=funcionario_id`)).forEach(a => atual.set(a.funcionario_id, a.ultimo_exame || null));
+  }
+  const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const plano = importarAsoLib.planejar(linhas, cadastro, atual, hoje);
+  const mudar = plano.itens.filter(i => i.status === "atualizar");
+  const simular = b.simular !== false;                 // sem dizer nada, só simula
+  if (!simular && mudar.length) {
+    await db.upsert("aso", mudar.map(i => ({ funcionario_id: i.funcionario_id, ultimo_exame: i.nova, exemplo: false })), "funcionario_id");
+    await db.inserir("historico", mudar.map(i => ({
+      tabela: "aso", registro_id: i.funcionario_id, funcionario_id: i.funcionario_id, funcionario_nome: i.nome_sistema, operacao: "alteracao",
+      campo: "ultimo_exame", valor_antigo: i.atual, valor_novo: i.nova, autor_id: eu.id, autor_nome: eu.nome
+    })));
+  }
+  return res.status(200).json({ ok: true, simulado: simular, gravados: simular ? 0 : mudar.length, resumo: plano.resumo, itens: plano.itens });
+}
+
 // ---------- tela Usuários: acabou. Logins e permissões são da Servix (Configurações › Usuários e 👁️ Guias) ----------
 function usuarios(req, res) {
   return res.status(410).json({ erro: "A gestão de logins e permissões passou para a Servix (Configurações)." });
@@ -258,6 +295,11 @@ module.exports = async function ferias(req, res) {
       if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
       if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
       return await gravarUltimoAso(db, req, res, eu);
+    }
+    if (q.t === "aso-importar") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await importarAso(db, req, res, eu);
     }
     const caminho = String(req.headers["x-fe-path"] || "");
     if (caminho === "/functions/v1/usuarios" && req.method === "POST") return usuarios(req, res);

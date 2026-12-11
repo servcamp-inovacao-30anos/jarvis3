@@ -84,3 +84,11 @@ A dona (`dono`) e os `Master` nunca são mexidos. A rota `/functions/v1/usuarios
 2. Carga dos dados do pacote (`dados/*.json`) pela `fe_carga` com service_role, funcionários primeiro;
    (feito em 25/11/2026: 13.294 linhas); depois rodar `docs/ferias-banco-2.sql`.
 3. Ligar os logins: `usuarios.jarvis_user` = joyce, jussilenealmeida, carlos, amauri (Consulta); Marcelo novo (Administrador).
+
+## ASO — importar o relatório em Excel
+Botão **Importar relatório** na aba do ASO (só para quem pode editar o ASO: dono, administrador da Servix ou quem tem a marca "ASO" em Pode editar).
+- Rota: `POST /api/rh?modulo=ferias&t=aso-importar`, corpo `{ arquivo: <xlsx em base64>, simular: true|false }`. Sem `simular:false` ela só simula (nada é gravado).
+- Lê só **Código**, **Nome do Funcionario** e **Últ.Exame** (o cabeçalho se repete a cada cliente; o resto do relatório é ignorado). Código repetido no arquivo: vale a data mais recente.
+- Casa pelo **código + nome** (sem acento/maiúscula; nome cortado também vale). Código que existe com outro nome, ou que não existe, não é alterado e aparece na conferência.
+- Regra de data: só grava se a do relatório for **mais nova** que a do sistema (ou se o colaborador não tinha ASO). Igual ou mais antiga é ignorada. Datas no futuro ou antes de 2000 são recusadas.
+- Cada data gravada entra no Histórico (campo `ultimo_exame`), igual à edição manual, e passa a `exemplo=false`. A tela mostra a conferência (quem muda, quem já está igual, quem não foi achado) e só grava no "Atualizar".

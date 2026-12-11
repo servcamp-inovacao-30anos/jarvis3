@@ -7456,6 +7456,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <button class="btn" id="aso-limpar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5.5h-5.5"/></svg><span>Limpar filtros</span></button>
       </span>
       <span class="tools-dir">
+        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico a partir do relatório em Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar relatório</span></button>
         <button class="btn" id="aso-pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M6.5 14.5h11V21h-11z"/></svg><span>Imprimir / PDF</span></button>
         <button class="btn" id="aso-excel" type="button"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M0 2.25L13.65 0V22.6L0 20.4Z M3.75 7.55H5.35L6.4 10.3L7.55 7.3H9.33L7.33 11.375L9.4 15.45H7.55L6.4 12.375L5.18 15.2H3.58L5.4 11.375Z"/><path d="M13.65 2.2H23.25V20.45H13.65Z M13.65 2.97H22.65V19.65H13.65ZM13.65 4.6H16.9V6.675H13.65ZM13.65 7.425H16.9V9.5H13.65ZM13.65 10.275H16.9V12.35H13.65ZM13.65 13.175H16.9V15.25H13.65ZM13.65 16.025H16.9V18.1H13.65ZM17.7 4.6H21.5V6.675H17.7ZM17.7 7.425H21.5V9.5H17.7ZM17.7 10.275H21.5V12.35H17.7ZM17.7 13.175H21.5V15.25H17.7ZM17.7 16.025H21.5V18.1H17.7Z"/></svg><span>Excel</span></button>
       </span>
@@ -13080,6 +13081,34 @@ document.addEventListener('DOMContentLoaded', function() {
 #tela-aso .aso-ed i{font-style:normal;opacity:.8;font-size:14px;color:#6aa7ff}
 #tela-aso .aso-ed:hover,#tela-aso .aso-ed:focus-visible{border-color:var(--line-2);background:var(--surface-2)}
 #tela-aso .aso-ed:hover i,#tela-aso .aso-ed:focus-visible i{opacity:.9}
+#aso-imp{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
+#aso-imp.on{display:flex}
+#aso-imp .imp-cx{width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
+#aso-imp .imp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 8px}
+#aso-imp .imp-cab h3{margin:0;font-size:18px}
+#aso-imp .imp-x{all:unset;cursor:pointer;font-size:22px;line-height:1;padding:2px 8px;border-radius:8px;color:var(--ink-3)}
+#aso-imp .imp-x:hover{color:var(--ink);background:var(--surface-2)}
+#aso-imp .imp-corpo{padding:6px 20px 14px;overflow:auto;min-height:0}
+#aso-imp .imp-nota{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:0 0 12px}
+#aso-imp .imp-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--surface-2)}
+#aso-imp .imp-arq input[type=file]{font:inherit;font-size:13px;color:var(--ink);max-width:100%}
+#aso-imp .imp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#aso-imp .imp-chip{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2)}
+#aso-imp .imp-chip b{font-size:14px;color:var(--ink)}
+#aso-imp .imp-chip.ok b{color:var(--ok)} #aso-imp .imp-chip.ruim b{color:var(--crit)}
+#aso-imp .imp-tit{font-size:13px;font-weight:700;margin:12px 0 6px;color:var(--ink)}
+#aso-imp .imp-tab{max-height:300px;overflow:auto;border:1px solid var(--line-2);border-radius:10px}
+#aso-imp table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse;font-size:13px}
+#aso-imp th:first-child,#aso-imp td:first-child{width:64px}
+#aso-imp th,#aso-imp td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+#aso-imp td.nm{white-space:normal}
+#aso-imp th{position:sticky;top:0;background:var(--surface-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+#aso-imp tr:last-child td{border-bottom:0}
+#aso-imp .seta{color:var(--ink-3);padding:0 4px}
+#aso-imp .nova{font-weight:700;color:var(--ok)}
+#aso-imp details{margin-top:10px} #aso-imp summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
+#aso-imp .imp-pe{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line-2)}
+#aso-imp .imp-erro{color:var(--crit);font-size:13.5px;margin:10px 0 0}
 #tela-aso .aso-edita{display:inline-flex;align-items:center;gap:5px}
 #tela-aso .aso-edita .campo-data{width:152px;flex:none}
 #tela-aso .aso-edita input[type=date]{font:inherit;font-size:13px;height:30px;width:100%;box-sizing:border-box;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink)}
@@ -13152,6 +13181,7 @@ async function asoCarregar(){
   if(ASO_SUP_LOGIN && ASO_ST === null) ASO_ST = 'vencido';   // o supervisor abre direto na lista de vencidos
   asoMontarControles();
   asoDesenhar();
+  $('#aso-importar').style.display = asoPodeEditar() ? '' : 'none';
   if(typeof window.avisoAsoEntrada === 'function') window.avisoAsoEntrada();   // a mensagem de entrada, para todos os logins
 }
 
@@ -13344,6 +13374,91 @@ function asoTitulo(){
   if(ASO_ST) p.push({vencido:'vencidos', vence:'vencem em 30 dias', emdia:'em dia', sem:'sem registro'}[ASO_ST]);
   return p.join(' — ');
 }
+
+/* Importar o relatório "Relação de exames a vencer" (Excel): lê o arquivo, mostra o que vai mudar e só grava depois do OK */
+var ASO_IMP = { arquivo:'', plano:null };
+function asoImpChamar(simular){
+  return fetch('/api/rh?modulo=ferias&t=aso-importar', { method:'POST',
+    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+    body: JSON.stringify({ arquivo: ASO_IMP.arquivo, simular: simular }) }).then(jarvisExpirou).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
+    });
+}
+function asoImpCaixa(){
+  var o = $('#aso-imp');
+  if(o) return o;
+  o = document.createElement('div'); o.id = 'aso-imp';
+  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar relatório do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
+  document.body.appendChild(o);
+  o.querySelector('.imp-x').onclick = asoImpFechar;
+  o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoImpFechar(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoImpFechar(); });
+  return o;
+}
+function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; }
+function asoImpEscolher(erro){
+  ASO_IMP = { arquivo:'', plano:null };
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. O sistema lê só as colunas <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>, mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
+    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
+  $('#imp-cancela').onclick = asoImpFechar;
+  $('#imp-arq').onchange = asoImpLer;
+}
+function asoImpAbrir(){ asoImpCaixa().classList.add('on'); asoImpEscolher(); }
+function asoImpLer(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Envie o relatório em Excel, sem outras planilhas.'); return; }
+  var fr = new FileReader();
+  fr.onload = async function(){
+    ASO_IMP.arquivo = String(fr.result).split(',')[1] || '';
+    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o relatório…</p>'; $('#imp-pe').innerHTML = '';
+    try{
+      var r = await asoImpChamar(true);
+      if(!r.ok){ asoImpEscolher(r.j.message || r.j.erro || ('Não foi possível ler o arquivo (' + r.status + ').')); return; }
+      ASO_IMP.plano = r.j; asoImpConferir();
+    }catch(e){ asoImpEscolher('Não foi possível ler o arquivo. Confira a internet e tente de novo.'); }
+  };
+  fr.onerror = function(){ asoImpEscolher('Não consegui abrir o arquivo.'); };
+  fr.readAsDataURL(f);
+}
+function asoImpConferir(){
+  var p = ASO_IMP.plano, it = p.itens, rs = p.resumo || {};
+  var por = function(st){ return it.filter(function(x){ return x.status === st; }); };
+  var mudar = por('atualizar');
+  var chip = function(n, txt, cl){ return n ? '<span class="imp-chip ' + (cl || '') + '"><b>' + n + '</b> ' + txt + '</span>' : ''; };
+  var motivo = { igual:'Já está com essa data', mais_antiga:'O sistema já tem data mais nova', nome_diferente:'Código existe, mas o nome é outro', sem_cadastro:'Código não está no cadastro', sem_data:'Sem data no relatório', data_invalida:'Data inválida' };
+  var fora = it.filter(function(x){ return x.status !== 'atualizar'; }).sort(function(a, b){ return (a.status === 'igual') - (b.status === 'igual') || a.codigo - b.codigo; });
+  var h = '<div class="imp-chips">' + chip(mudar.length, 'vão ser atualizados', 'ok') + chip(rs.igual, 'já estão iguais') + chip(rs.mais_antiga, 'com data mais antiga (fica a do sistema)') +
+    chip((rs.nome_diferente || 0) + (rs.sem_cadastro || 0), 'não encontrados no cadastro', 'ruim') + chip((rs.sem_data || 0) + (rs.data_invalida || 0), 'sem data válida', 'ruim') + '</div>';
+  if(mudar.length){
+    h += '<div class="imp-tit">Vão ser atualizados</div><div class="imp-tab"><table><thead><tr><th>RE</th><th>Colaborador</th><th>Último periódico</th></tr></thead><tbody>' +
+      mudar.map(function(x){ return '<tr><td>' + x.codigo + '</td><td class="nm">' + escapar(x.nome_sistema || x.nome) + '</td><td>' + (x.atual ? dbr(x.atual) : '—') + '<span class="seta">→</span><span class="nova">' + dbr(x.nova) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+  } else h += '<p class="imp-nota"><b>Nada para atualizar.</b> Todas as datas do relatório já estão no sistema, ou o sistema tem datas mais novas.</p>';
+  if(fora.length){
+    h += '<details' + (rs.nome_diferente || rs.sem_cadastro || rs.sem_data || rs.data_invalida ? ' open' : '') + '><summary>Não serão alterados (' + fora.length + ')</summary><div class="imp-tab" style="margin-top:8px"><table><thead><tr><th>RE</th><th>Nome no relatório</th><th>Motivo</th></tr></thead><tbody>' +
+      fora.map(function(x){ var ex = x.status === 'nome_diferente' ? ' — no cadastro: ' + escapar(x.nome_sistema) : (x.status === 'mais_antiga' ? ' (relatório ' + dbr(x.nova) + ', sistema ' + dbr(x.atual) + ')' : ''); return '<tr><td>' + x.codigo + '</td><td class="nm">' + escapar(x.nome) + '</td><td class="nm">' + motivo[x.status] + ex + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+  }
+  $('#imp-corpo').innerHTML = h;
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">Escolher outro arquivo</button><button type="button" class="btn" id="imp-cancela">Cancelar</button>' +
+    (mudar.length ? '<button type="button" class="btn primary" id="imp-ok">Atualizar ' + mudar.length + (mudar.length === 1 ? ' colaborador' : ' colaboradores') + '</button>' : '');
+  $('#imp-outro').onclick = function(){ asoImpEscolher(); };
+  $('#imp-cancela').onclick = asoImpFechar;
+  if(mudar.length) $('#imp-ok').onclick = asoImpGravar;
+}
+async function asoImpGravar(){
+  var o = $('#aso-imp'), ok = $('#imp-ok');
+  o.dataset.ocupado = '1'; $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = true; }); ok.textContent = 'Gravando…';
+  try{
+    var r = await asoImpChamar(false);
+    delete o.dataset.ocupado;
+    if(!r.ok){ aviso(r.j.message || r.j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
+    var n = r.j.gravados; asoImpFechar();
+    aviso(n + (n === 1 ? ' data atualizada' : ' datas atualizadas') + ' no ASO.');
+    await asoCarregar();
+  }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
+}
+$('#aso-importar').onclick = asoImpAbrir;
 
 $('#aso-excel').onclick = function(){
   var l = asoNaTela();
