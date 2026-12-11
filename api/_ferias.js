@@ -9,6 +9,7 @@
 //      cabeçalho x-fe-uid: a função fe_pre_request do banco troca para o papel fe_app com esse id, e é assim
 //      que as políticas, travas e o histórico do banco sabem quem é (o mesmo que o login do Supabase fazia);
 //   3. faz o que a função de borda "usuarios" fazia (tela Usuários), com as mesmas regras.
+//   POST t=aso-importar  importa o relatório do ASO (Excel): simular (padrão) mostra o que muda; simular:false grava
 //   GET  t=eu          quem sou eu na plataforma (o id que a página usa como "login")
 //   *    (sem t)       PostgREST: o caminho vem no cabeçalho x-fe-path (/rest/v1/<tabela|rpc/função>?...)
 //                      ou, para a tela Usuários, /functions/v1/usuarios
@@ -18,6 +19,8 @@
 const crypto = require("crypto");
 const _auth = require("./_auth");
 const ponto = require("./_ponto");
+const importarAsoLib = require("./_aso_importar");
+const { ADMINS } = require("./users");   // administradores fixos da Servix (editam por padrão)
 
 // O que a página usa. Nada fora daqui passa (backups, importações, lixeira, snapshots).
 const TABELAS = new Set(["afastamentos", "demissoes_pendentes", "fechamento_prazos", "feriados", "funcionarios",
@@ -36,6 +39,68 @@ const ITENS = {
   campos: ["datas", "dias", "abono", "cobertura", "supervisor", "escala", "situacao", "turno", "funcao", "retorno", "cliente"]
 };
 const ABAS_PADRAO = ["programacao", "afastados", "aso"];
+
+// ---------- as permissões vêm da Servix ----------
+// A Programação de Férias é da Servix: quem vê e quem edita cada tela é decidido nas guias de cada pessoa (Configurações › 👁️ Guias),
+// e não mais na tela Usuários da plataforma (que acabou). Tudo vem de app_users.perms.guias, mais a lista de administradores da Servix:
+//   VER      guias ferias, feriasafast, asoferias (padrão: todos veem) e feriashist (padrão: só administrador) → abas da plataforma;
+//   EDITAR   editferias → campos da Programação + marcar o Sar2G;  editafast → situação e retorno dos afastados;
+//            editdemissoes → concluir demissão, reativar e apagar afastado (ação "deletar");  editmeses → fechar e abrir mês (ação "fechar_mes");  editaso → editar a data do último periódico do ASO (rota t=aso-ultimo, sem mudar o papel);
+//   FINANCEIRO  guia finferias ligada de propósito (o Financeiro tem campo próprio, ser administrador não dá acesso).
+// Administrador da Servix edita por padrão; a marca da pessoa, ligada ou desligada, vale por cima. A trava de verdade continua no banco:
+// aqui a rota só põe a linha da pessoa na tabela usuarios da plataforma no papel certo (Administrador ou Consulta) a cada pedido,
+// e as políticas e travas de coluna do banco passam a deixar ou barrar as escritas. A dona (dono) e os Master nunca são mexidos.
+const CAMPOS_PROGRAMACAO = ["datas", "dias", "abono", "cobertura", "supervisor", "escala", "turno", "funcao", "cliente"];
+const CAMPOS_AFASTADOS = ["situacao", "retorno"];
+const ACOES_DA_SERVIX = ["sar2g", "deletar", "fechar_mes"];   // gerenciar_usuarios acabou (a Servix cuida); o resto da lista a Servix não toca
+const MARCAS_TTL = 15 * 1000;   // a marca nova vale em até 15 s; antes disso reaproveita a leitura, para não consultar a cada pedido
+const _marcas = new Map();
+
+async function marcasDaServix(db, chave) {
+  const agora = Date.now(), guardada = _marcas.get(chave);
+  if (guardada && agora - guardada.em < MARCAS_TTL) return guardada.v;
+  const [a] = await db.obter(`app_users?select=nome,perms,ativo&user_key=eq.${encodeURIComponent(chave)}&limit=1`);
+  const perms = (a && a.perms && typeof a.perms === "object") ? a.perms : {};
+  const guias = (perms.guias && typeof perms.guias === "object") ? perms.guias : {};
+  const admin = ADMINS.indexOf(chave) >= 0 || !!(a && a.nome && a.ativo !== false && perms.admin === true);
+  const marca = (k, padrao) => typeof guias[k] === "boolean" ? guias[k] : padrao;
+  const v = {
+    ferias: marca("editferias", admin), afast: marca("editafast", admin), aso: marca("editaso", admin), demissoes: marca("editdemissoes", admin), meses: marca("editmeses", admin),
+    abas: [marca("ferias", true) ? "programacao" : null, marca("feriasafast", true) ? "afastados" : null,
+           marca("asoferias", true) ? "aso" : null, marca("feriashist", admin) ? "historico" : null].filter(Boolean),
+    financeiro: guias.finferias === true,
+    admin
+  };
+  _marcas.set(chave, { em: agora, v });
+  return v;
+}
+
+const mesmos = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+
+// Põe a linha da pessoa no papel que as marcas da Servix pedem. Devolve a linha (já atualizada).
+async function aplicarMarcasDaServix(db, u, chave) {
+  if (!u || !u.ativo || u.dono || u.papel === "master") return u;
+  const base = (u.permissoes && typeof u.permissoes === "object") ? u.permissoes : {};
+  const m = await marcasDaServix(db, chave);
+  const campos = [...(m.ferias ? CAMPOS_PROGRAMACAO : []), ...(m.afast ? CAMPOS_AFASTADOS : [])];
+  // ações que a Servix não controla (gerenciar_usuarios...) ficam como estavam; sar2g, deletar e fechar_mes vêm das marcas
+  const acoes = [...(Array.isArray(base.acoes) ? base.acoes : []).filter(a => !ACOES_DA_SERVIX.includes(a)),
+                 ...(m.ferias ? ["sar2g"] : []), ...(m.demissoes ? ["deletar"] : []), ...(m.meses ? ["fechar_mes"] : [])];
+  const papel = (campos.length || acoes.some(a => ACOES_DA_SERVIX.includes(a))) ? "administrador" : "consulta";
+  const permissoes = { abas: m.abas, acoes, campos, servix: true };
+  const financeiro = m.financeiro;
+  if (u.papel === papel && !!u.financeiro === financeiro && base.servix === true &&
+      mesmos(base.abas, permissoes.abas) && mesmos(base.campos, campos) && mesmos(base.acoes, acoes)) return u;
+  await db.atualizar(`usuarios?id=eq.${encodeURIComponent(u.id)}`, { papel, permissoes, financeiro });
+  const resumo = [papel === "administrador" ? "edita" : "só consulta", campos.length ? "campos: " + campos.join(", ") : "",
+                  acoes.filter(a => ACOES_DA_SERVIX.includes(a)).length ? "ações: " + acoes.filter(a => ACOES_DA_SERVIX.includes(a)).join(", ") : "",
+                  "abas: " + (m.abas.join(", ") || "nenhuma"), financeiro ? "financeiro" : ""].filter(Boolean).join(" · ");
+  await db.inserir("historico", [{
+    tabela: "usuarios", registro_id: 0, operacao: "alteracao", campo: "permissões (Servix)",
+    valor_antigo: u.papel, valor_novo: `${u.nome || chave} → ${resumo}`, autor_id: u.id, autor_nome: u.nome
+  }]);
+  return { ...u, papel, permissoes, financeiro };
+}
 const SELECT_USUARIO = "id,nome,email,papel,ativo,dono,financeiro,permissoes,jarvis_user,criado_em";
 
 function limpar(p) {
@@ -142,111 +207,82 @@ async function paginar(res, endereco, consulta, chave, init) {
   return res.status(200).send(JSON.stringify(lista));
 }
 
-// ---------- tela Usuários: o que a função de borda "usuarios" fazia ----------
-async function usuarios(req, res, db, eu) {
-  const ok = (corpo) => res.status(200).json(corpo);
-  const nao = (status, erro) => res.status(status).json({ erro });
-  if (!eu || !eu.ativo) return nao(403, "Esta tela é exclusiva de quem administra os logins.");
-  const dono = !!eu.dono;
-  const gerencia = dono || tem(eu, "acoes", "gerenciar_usuarios");
-  if (!(gerencia || tem(eu, "abas", "usuarios"))) return nao(403, "Esta tela é exclusiva de quem administra os logins.");
-  const body = (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body) || {};
-  const acao = String(body.acao || "");
-  const registrar = (campo, antigo, novo, operacao) => db.inserir("historico", [{
-    tabela: "usuarios", registro_id: 0, operacao: operacao || "alteracao", campo,
-    valor_antigo: antigo == null ? null : antigo, valor_novo: novo, autor_id: eu.id, autor_nome: eu.nome
+// ---------- ASO: a data do último periódico é editável ----------
+// A tabela aso só tem política de leitura no banco, então a gravação passa por esta rota (chave de serviço), travada pela marca
+// "ASO" (editaso) das guias da Servix. Administrador da Servix tem por padrão; dona e Master sempre. Fica no histórico.
+async function podeEditarAso(db, eu, chave) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master") return true;
+  return !!(await marcasDaServix(db, chave)).aso;
+}
+function dataValida(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + "T00:00:00Z");
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v) return false;
+  return v >= "2000-01-01" && v <= new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // não pode ser no futuro (hoje, em Brasília)
+}
+async function gravarUltimoAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const id = Number(b.funcionario_id);
+  if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, "Colaborador inválido.");
+  const nova = b.ultimo_exame === null || b.ultimo_exame === "" ? null : String(b.ultimo_exame);
+  if (nova !== null && !dataValida(nova)) return recusa(res, 400, "Data inválida. Informe uma data real, de 2000 até hoje.");
+  const [f] = await db.obter(`funcionarios?select=id,nome&id=eq.${id}&limit=1`);
+  if (!f) return recusa(res, 404, "Colaborador não encontrado.");
+  const [antes] = await db.obter(`aso?select=ultimo_exame&funcionario_id=eq.${id}&limit=1`);
+  const antiga = (antes && antes.ultimo_exame) || null;
+  if (antiga === nova) return res.status(200).json({ ok: true, funcionario_id: id, ultimo_exame: nova, mudou: false });
+  // exemplo=false: a data deixou de ser de exemplo; carregado_em não muda (é a hora da última carga da planilha)
+  await db.upsert("aso", [{ funcionario_id: id, ultimo_exame: nova, exemplo: false }], "funcionario_id");
+  await db.inserir("historico", [{
+    tabela: "aso", registro_id: id, funcionario_id: id, funcionario_nome: f.nome, operacao: "alteracao", campo: "ultimo_exame",
+    valor_antigo: antiga, valor_novo: nova, autor_id: eu.id, autor_nome: eu.nome
   }]);
-  const linha = async id => (await db.obter(`usuarios?select=${SELECT_USUARIO}&id=eq.${encodeURIComponent(id)}&limit=1`))[0];
+  return res.status(200).json({ ok: true, funcionario_id: id, ultimo_exame: nova, mudou: true });
+}
 
-  if (acao === "listar") {
-    const lista = await db.obter(`usuarios?select=${SELECT_USUARIO}&order=nome.asc`);
-    // o e-mail era o login; agora o login é o do sistema
-    lista.forEach(u => { if (!u.email && u.jarvis_user) u.email = "login: " + u.jarvis_user; });
-    return ok({ ok: true, usuarios: lista, eu: eu.id, dono, gerencia });
-  }
-  if (acao === "criar") return nao(400, "Os logins são criados em Configurações. Quem abre a Programação de Férias já aparece aqui como Consulta.");
-  if (acao === "senha") return nao(400, "A senha é a do login: troque em Trocar senha, no menu com o seu nome.");
-  if (!gerencia) return nao(403, "Seu acesso permite só ver os logins.");
-
-  const id = String(body.id || "");
-  // quem não é a dona só mexe em Administrador e Consulta, e nunca em si mesmo
-  const barrarAlvo = async () => {
-    if (dono) return null;
-    if (id === eu.id) return "Você não pode mudar o próprio acesso.";
-    const a = await linha(id);
-    if (!a) return "Login não encontrado.";
-    if (a.dono || a.papel === "master") return "Só a dona dos logins mexe em quem é Master.";
-    return null;
-  };
-
-  if (acao === "papel") {
-    const papel = String(body.papel || "");
-    if (!PAPEIS.includes(papel)) return nao(400, "Papel inválido.");
-    if (id === eu.id && papel !== "master") return nao(400, "Você não pode tirar o próprio acesso master.");
-    const barrado = await barrarAlvo();
-    if (barrado) return nao(403, barrado);
-    if (!dono && papel === "master") return nao(403, "Só a dona dos logins dá o papel Master.");
-    const antes = await linha(id);
-    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(id)}`, { papel });
-    await registrar("papel", antes ? antes.papel : null, `${antes ? antes.nome : id} → ${papel}`);
-    return ok({ ok: true, msg: "Papel alterado." });
-  }
-
-  if (acao === "permissoes") {
-    const papel = String(body.papel || "");
-    if (!PAPEIS.includes(papel)) return nao(400, "Papel inválido.");
-    if (id === eu.id) return nao(400, "Você não pode mudar o próprio acesso.");
-    const antes = await linha(id);
-    if (!antes) return nao(404, "Login não encontrado.");
-    if (antes.dono) return nao(400, "A dona dos logins já tem tudo; não há o que configurar.");
-    const perm = limpar(body.permissoes);
-    const mudar = { papel, permissoes: perm };
-    if (dono) {
-      if (typeof body.financeiro === "boolean") mudar.financeiro = body.financeiro;
-    } else {
-      if (antes.papel === "master" || papel === "master") return nao(403, "Só a dona dos logins mexe em quem é Master.");
-      // "Gerenciar usuários" e Financeiro ficam como estavam: só a dona mexe neles
-      const tinha = Array.isArray(antes.permissoes && antes.permissoes.acoes) && antes.permissoes.acoes.includes("gerenciar_usuarios");
-      perm.acoes = perm.acoes.filter(x => x !== "gerenciar_usuarios");
-      if (tinha) perm.acoes.push("gerenciar_usuarios");
+// Importar o relatório "Relação de exames a vencer" (Excel): lê Código, Nome e Últ.Exame, confere com o cadastro e, só se
+// `simular` for false, grava as datas que são mais novas que as do sistema. Mesma trava e mesmo histórico da edição manual.
+async function importarAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const b64 = typeof b.arquivo === "string" ? b.arquivo.replace(/^data:[^,]*,/, "") : "";
+  if (!b64) return recusa(res, 400, "Escolha o arquivo do relatório (Excel).");
+  if (b64.length > 4.5 * 1024 * 1024) return recusa(res, 413, "O arquivo é grande demais para o relatório do ASO.");
+  let linhas;
+  try { linhas = importarAsoLib.lerRelatorio(Buffer.from(b64, "base64")); } catch (e) { return recusa(res, 400, e.message); }
+  if (!linhas.length) return recusa(res, 400, "Não encontrei nenhum colaborador neste arquivo.");
+  if (linhas.length > 5000) return recusa(res, 400, "O arquivo tem linhas demais para o relatório do ASO.");
+  let cadastro = [];
+  if (linhas.some(l => l.refazer)) {                  // sem código no arquivo: casa por empresa + nome, então precisa do cadastro todo
+    cadastro = await db.listar("funcionarios?select=id,codigo,nome,empresa&order=id");
+  } else {
+    const codigos = [...new Set(linhas.map(l => l.codigo))];
+    for (let i = 0; i < codigos.length; i += 200) {
+      cadastro = cadastro.concat(await db.listar(`funcionarios?select=id,codigo,nome,empresa&codigo=in.(${codigos.slice(i, i + 200).join(",")})&order=id`));
     }
-    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(id)}`, mudar);
-    const resumo = [
-      perm.abas.length ? `abas: ${perm.abas.join(", ")}` : "",
-      perm.acoes.length ? `ações: ${perm.acoes.join(", ")}` : "",
-      perm.campos.length ? `campos: ${perm.campos.join(", ")}` : "",
-      typeof mudar.financeiro === "boolean" ? `financeiro: ${mudar.financeiro ? "sim" : "não"}` : ""
-    ].filter(Boolean).join(" · ");
-    await registrar("permissões", antes.papel, `${antes.nome || id} → ${papel}${resumo ? " · " + resumo : ""}`);
-    return ok({ ok: true, msg: "Permissões salvas." });
   }
+  const atual = new Map();
+  for (let i = 0; i < cadastro.length; i += 200) {
+    const ids = cadastro.slice(i, i + 200).map(f => f.id);
+    (await db.listar(`aso?select=funcionario_id,ultimo_exame&funcionario_id=in.(${ids.join(",")})&order=funcionario_id`)).forEach(a => atual.set(a.funcionario_id, a.ultimo_exame || null));
+  }
+  const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const plano = importarAsoLib.planejar(linhas, cadastro, atual, hoje);
+  const mudar = plano.itens.filter(i => i.status === "atualizar");
+  const simular = b.simular !== false;                 // sem dizer nada, só simula
+  if (!simular && mudar.length) {
+    await db.upsert("aso", mudar.map(i => ({ funcionario_id: i.funcionario_id, ultimo_exame: i.nova, exemplo: false })), "funcionario_id");
+    await db.inserir("historico", mudar.map(i => ({
+      tabela: "aso", registro_id: i.funcionario_id, funcionario_id: i.funcionario_id, funcionario_nome: i.nome_sistema, operacao: "alteracao",
+      campo: "ultimo_exame", valor_antigo: i.atual, valor_novo: i.nova, autor_id: eu.id, autor_nome: eu.nome
+    })));
+  }
+  return res.status(200).json({ ok: true, simulado: simular, gravados: simular ? 0 : mudar.length, resumo: plano.resumo, itens: plano.itens });
+}
 
-  if (acao === "ativo") {
-    const ativo = !!body.ativo;
-    if (id === eu.id && !ativo) return nao(400, "Você não pode desativar o próprio login.");
-    const barrado = await barrarAlvo();
-    if (barrado) return nao(403, barrado);
-    const antes = await linha(id);
-    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(id)}`, { ativo });
-    await registrar("acesso", null, `${antes ? antes.nome : id} → ${ativo ? "liberado" : "bloqueado"}`);
-    return ok({ ok: true, msg: ativo ? "Acesso liberado." : "Acesso bloqueado." });
-  }
-
-  if (acao === "nome") {
-    const nome = nomeLimpo(body.nome);
-    if (!id) return nao(400, "Login não informado.");
-    if (!nome) return nao(400, "O nome não pode ficar vazio.");
-    if (String(body.nome).trim().replace(/\s+/g, " ").length > 120) return nao(400, "O nome está muito comprido.");
-    const barrado = await barrarAlvo();
-    if (barrado) return nao(403, barrado);
-    const antes = await linha(id);
-    if (!antes) return nao(404, "Login não encontrado.");
-    if (antes.nome === nome) return ok({ ok: true, msg: "O nome já estava assim." });
-    await db.atualizar(`usuarios?id=eq.${encodeURIComponent(id)}`, { nome });
-    await registrar("nome do login", antes.nome, nome);
-    return ok({ ok: true, msg: `Nome alterado para ${nome}.` });
-  }
-  return nao(400, "Ação desconhecida.");
+// ---------- tela Usuários: acabou. Logins e permissões são da Servix (Configurações › Usuários e 👁️ Guias) ----------
+function usuarios(req, res) {
+  return res.status(410).json({ erro: "A gestão de logins e permissões passou para a Servix (Configurações)." });
 }
 
 module.exports = async function ferias(req, res) {
@@ -257,10 +293,20 @@ module.exports = async function ferias(req, res) {
   if (!db) return recusa(res, 500, "SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY não configuradas.");
   try {
     const q = req.query || {};
-    const eu = await euDe(db, ator, q.nome);
-    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome });
+    const eu = await aplicarMarcasDaServix(db, await euDe(db, ator, q.nome), ator);
+    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator) });
+    if (q.t === "aso-ultimo") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await gravarUltimoAso(db, req, res, eu);
+    }
+    if (q.t === "aso-importar") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await importarAso(db, req, res, eu);
+    }
     const caminho = String(req.headers["x-fe-path"] || "");
-    if (caminho === "/functions/v1/usuarios" && req.method === "POST") return await usuarios(req, res, db, eu);
+    if (caminho === "/functions/v1/usuarios" && req.method === "POST") return usuarios(req, res);
     return await repassar(req, res, eu, caminho);
   } catch (e) {
     const msg = String((e && e.message) || e);
@@ -270,3 +316,5 @@ module.exports = async function ferias(req, res) {
   }
 };
 module.exports.tem = tem;
+module.exports.aplicarMarcasDaServix = aplicarMarcasDaServix;
+module.exports.limparMarcas = () => _marcas.clear();

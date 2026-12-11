@@ -570,6 +570,28 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 
 /* ---------- barra lateral ---------- */
 .app-grid{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;align-items:start}
+/* Modo "só RH": a tela de RH aberta sozinha dentro do menu RH do Jarvis (ferias.html?so=rh). Sem barra lateral nem cabeçalho da Programação. */
+html.so-rh .lateral,html.so-rh header,html.so-rh .wrap > .nav{display:none!important}
+html.so-rh .app-grid{display:block}
+/* o quadro do Cartão modelo sobe para o espaço do cabeçalho (top:-50px); sem o cabeçalho ele ficava cortado, então aqui ele fica dentro da tela */
+html.so-rh #tela-rh #rh-b-modelo{top:6px}
+/* e a faixa da esquerda reserva a altura toda do quadro (título + caixa), para a lista de aniversariantes começar abaixo dele */
+html.so-rh #tela-rh .rh-topo-esq{min-height:156px}
+/* Modo "só Financeiro" (ferias.html?so=fin), aberto pelo menu Diretoria do Jarvis: sem barra lateral; o cabeçalho fica (título, Atualizado em e cartão são do Financeiro) mas o título deixa de levar à Programação. */
+html.so-fin .lateral{display:none!important}
+html.so-fin .app-grid{display:block}
+html.so-fin #btn-volta{pointer-events:none;cursor:default}
+/* Modo "só ASO" (ferias.html?so=aso), aberto pelo menu Gestão do Jarvis: igual ao do Financeiro (o cabeçalho fica porque os números do ASO moram nele). */
+html.so-aso .lateral{display:none!important}
+html.so-aso .app-grid{display:block}
+html.so-aso #btn-volta{pointer-events:none;cursor:default}
+/* Modos "só Afastados" (?so=afast) e "só Histórico" (?so=hist): submódulos da Programação de Férias no menu Gestão do Jarvis. */
+html.so-afast .lateral,html.so-hist .lateral{display:none!important}
+html.so-afast .app-grid,html.so-hist .app-grid{display:block}
+html.so-afast #btn-volta,html.so-hist #btn-volta{pointer-events:none;cursor:default}
+/* A Programação é da Servix: não tem mais barra lateral nem tela Usuários (quem vê e quem edita vem da Servix). */
+.lateral{display:none!important}
+.app-grid{display:block}
 html[data-lat="min"] .app-grid{grid-template-columns:70px minmax(0,1fr)}
 aside.lateral{position:sticky;top:0;height:100dvh;background:var(--surface);
   border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;
@@ -3681,6 +3703,8 @@ html[data-lat="min"] .marca-logo .marca-s{height:36px}
   border-radius:6px;background:none;border:1px solid transparent;padding:0;z-index:2}
 .lat-nav .lat-ramo .lat-abre svg{width:13px;height:13px;display:block}
 #nav-afast.ramo-fechado{display:none!important}
+/* sem o Afastados dentro da Programação, o [+]/[–] dela não tem o que abrir */
+#abre-escala{display:none!important}
 html[data-lat="min"] .lat-nav .lat-ramo .lat-abre{display:none}
 
 :root[data-theme="dark"] .lat-nav .lat-ramo .lat-abre{
@@ -7432,6 +7456,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <button class="btn" id="aso-limpar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5.5h-5.5"/></svg><span>Limpar filtros</span></button>
       </span>
       <span class="tools-dir">
+        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico a partir do relatório em Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar relatório</span></button>
         <button class="btn" id="aso-pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M6.5 14.5h11V21h-11z"/></svg><span>Imprimir / PDF</span></button>
         <button class="btn" id="aso-excel" type="button"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M0 2.25L13.65 0V22.6L0 20.4Z M3.75 7.55H5.35L6.4 10.3L7.55 7.3H9.33L7.33 11.375L9.4 15.45H7.55L6.4 12.375L5.18 15.2H3.58L5.4 11.375Z"/><path d="M13.65 2.2H23.25V20.45H13.65Z M13.65 2.97H22.65V19.65H13.65ZM13.65 4.6H16.9V6.675H13.65ZM13.65 7.425H16.9V9.5H13.65ZM13.65 10.275H16.9V12.35H13.65ZM13.65 13.175H16.9V15.25H13.65ZM13.65 16.025H16.9V18.1H13.65ZM17.7 4.6H21.5V6.675H17.7ZM17.7 7.425H21.5V9.5H17.7ZM17.7 10.275H21.5V12.35H17.7ZM17.7 13.175H21.5V15.25H17.7ZM17.7 16.025H21.5V18.1H17.7Z"/></svg><span>Excel</span></button>
       </span>
@@ -7569,6 +7594,12 @@ sb.auth.getSession = async () => {
   return { data:{ session: FE_EU ? { access_token:'jarvis', user:{ id:FE_EU.uid, email:FE_EU.email } } : null }, error:null };
 };
 sb.auth.signOut = async () => ({ error:null });
+/* Tela aberta sozinha sem a permissão dela: nada da Programação aparece, só o aviso, e o Jarvis é avisado para esconder o item do menu. */
+function semAcessoNoJarvis(txt, pg){
+  $('#tela-app').hidden = true;
+  jarvisAviso(txt, true);
+  try{ parent.postMessage({ fe: 'sem-acesso', pg: pg }, location.origin); }catch(e){}
+}
 function jarvisAviso(txt, semTentar){
   $('#fe-aviso-txt').textContent = txt;
   $('#fe-tentar').hidden = !!semTentar;
@@ -7642,20 +7673,40 @@ const CAMPOS_DA_FICHA = ['funcao','cliente','supervisor','turno','escala','situa
 const podeAlgum = lista => lista.some(c => pode('campos', c));
 function podeEditarCobertura(){ return pode('campos','cobertura'); }
 
+/* ferias.html?so=rh: só a tela de RH (aberta pelo menu RH do Jarvis). Quem decide quem vê é o menu do Jarvis; aqui não há mais a aba RH na barra lateral. */
+const SO_RH = new URLSearchParams(location.search).get('so') === 'rh';
+/* ferias.html?so=fin: só o Financeiro (aberto pelo menu Diretoria do Jarvis). Quem entra continua sendo só quem tem o campo Financeiro (EU.financeiro) e o banco (RLS) confere de novo. */
+const SO_FIN = new URLSearchParams(location.search).get('so') === 'fin';
+/* ferias.html?so=aso: só o ASO (aberto pelo menu Gestão do Jarvis, logo abaixo da Programação de Férias). Quem entra continua sendo quem tem a aba ASO. */
+const SO_ASO = new URLSearchParams(location.search).get('so') === 'aso';
+/* ferias.html?so=afast e ?so=hist: Afastados e Histórico abertos sozinhos, como submódulos da Programação de Férias no menu do Jarvis. */
+const SO_AFAST = new URLSearchParams(location.search).get('so') === 'afast';
+const SO_HIST = new URLSearchParams(location.search).get('so') === 'hist';
+const SO_TELA = SO_RH || SO_FIN || SO_ASO || SO_AFAST || SO_HIST;   // uma tela só, sem a Programação por trás
+document.documentElement.classList.toggle('so-rh', SO_RH);
+document.documentElement.classList.toggle('so-fin', SO_FIN);
+document.documentElement.classList.toggle('so-aso', SO_ASO);
+document.documentElement.classList.toggle('so-afast', SO_AFAST);
+document.documentElement.classList.toggle('so-hist', SO_HIST);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
   $('#nav-escala').hidden  = !prog;
   $('#nav-alertas').hidden = !prog;
-  $('#nav-aso').hidden     = !pode('abas','aso');
-  $('#nav-hist').hidden    = !pode('abas','historico');
-  $('#nav-user').hidden    = !(pode('abas','usuarios') || pode('acoes','gerenciar_usuarios'));
-  $('#nav-fin').hidden     = !pode('abas','financeiro');
-  $('#nav-rh').hidden      = !pode('abas','rh');
+  $('#nav-aso').hidden     = true;   // o ASO saiu da Programação de Férias: agora fica no menu Gestão do Jarvis, logo abaixo dela
+  $('#nav-hist').hidden    = true;   // o Histórico saiu da barra lateral da Programação: agora é submódulo dela no menu Gestão do Jarvis
+  $('#nav-user').hidden    = true;   // a tela Usuários acabou: logins e permissões são da Servix
+  $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
+  $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
 }
 function telaInicial(){
+  if(SO_RH) return 'rh';
+  if(SO_FIN) return 'fin';
+  if(SO_ASO) return 'aso';
+  if(SO_AFAST) return 'afast';
+  if(SO_HIST) return 'hist';
   if(pode('abas','programacao')) return 'escala';
-  return ['aso','fin','hist','user','rh'].find(t => !$('#nav-' + t).hidden) || 'escala';
+  return 'escala';
 }
 /* 11/10: depois de trocar a tela clara/escura (que recarrega a página), volta
    para a aba — e o ano e o mês — em que a pessoa estava. Só uma vez. */
@@ -7981,8 +8032,9 @@ async function iniciar(){
      Vem antes da consulta dos usuários de propósito: é uma ida ao servidor a
      menos antes de a pessoa ver alguma coisa. */
   $('#tela-login').hidden = true;
-  $('#tela-app').hidden = false;
-  pintarDoGuardado(session.user.id);
+  /* Telas abertas sozinhas (RH e Financeiro): nada da Programação aparece nem por um instante, então a tela só surge depois de escolhida a certa. */
+  $('#tela-app').hidden = SO_TELA;
+  if(!SO_TELA) pintarDoGuardado(session.user.id);
 
   /* Os dados são pedidos já aqui, ao mesmo tempo que a consulta do usuário.
      Antes era um depois do outro, e cada ida ao servidor somava na espera. */
@@ -8002,7 +8054,7 @@ async function iniciar(){
 
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
   $('#tela-login').hidden = true;
-  $('#tela-app').hidden = false;
+  $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
   const partes = (u.nome || '').trim().split(/\s+/).filter(Boolean);
   $('#me-iniciais').textContent =
@@ -8014,9 +8066,15 @@ async function iniciar(){
   /* O Financeiro tem campo proprio, independente do papel: ser master nao da
      acesso. Decisao da Joyce em 09/10/2026 — o Amauri nao entra. A trava de
      verdade esta no RLS do banco; esconder o botao e so o acabamento. */
-  $('#nav-fin').hidden  = !pode('abas','financeiro');
-  const volta = telaDeVolta();
+  $('#nav-fin').hidden  = true;
+  /* O Financeiro é só de quem tem o campo próprio (decisão da Joyce, 09/10/2026): sem ele, nada da Programação aparece aqui. */
+  if(SO_FIN && !pode('abas','financeiro')){ semAcessoNoJarvis('Você não tem acesso ao Financeiro. Fale com o Departamento Pessoal.', 'finferias'); return; }
+  if(SO_ASO && !pode('abas','aso')){ semAcessoNoJarvis('Você não tem acesso ao ASO. Fale com o Departamento Pessoal.', 'asoferias'); return; }
+  if(SO_AFAST && !pode('abas','afastados')){ semAcessoNoJarvis('Você não tem acesso aos Afastados. Fale com o Departamento Pessoal.', 'feriasafast'); return; }
+  if(SO_HIST && !pode('abas','historico')){ semAcessoNoJarvis('Você não tem acesso ao Histórico. Fale com o Departamento Pessoal.', 'feriashist'); return; }
+  const volta = SO_TELA ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
+  if(SO_TELA) $('#tela-app').hidden = false;
 
   /* A tela aparece na hora com o que foi visto da última vez, e logo em
      seguida é substituída pelo que vem do banco. Antes ela ficava zerada
@@ -8025,6 +8083,8 @@ async function iniciar(){
   await carregar(await dadosProm);
   // Alertas e Afastados se desenham com os dados: redesenha já com os novos
   if(volta === 'alertas' || volta === 'afast') mostrarTela(volta);
+  if(SO_RH) mostrarTela('rh');   // redesenha o RH já com os dados que acabaram de chegar
+  if(SO_AFAST) mostrarTela('afast');   // os afastados se desenham com os dados que acabaram de chegar
 }
 
 /* só busca; quem aplica é o carregar() */
@@ -8321,8 +8381,7 @@ function contarAfastados(){
   const n = $('#n-afast');
   n.textContent = AFASTADOS.length;
   n.hidden = !AFASTADOS.length;
-  $('#nav-afast').hidden =
-    !AFASTADOS.length || !pode('abas','afastados');   // de qualquer aba (Joyce, 11/10)
+  $('#nav-afast').hidden = true;   // Afastados saiu da barra lateral: agora é submódulo da Programação no menu Gestão do Jarvis (o número continua no #n-afast)
 }
 
 function desenharAfastados(){
@@ -10440,6 +10499,7 @@ function pendentesSar2g(){
   return lista;
 }
 function avisoSar2gPendente(){
+  if(SO_TELA) return;   // o aviso é da Programação, não das telas abertas sozinhas (RH e Financeiro)
   if(!podeSar2g()) return;
   const lista = pendentesSar2g();
   if(!lista.length) return;
@@ -11264,9 +11324,9 @@ const ROTULO_CAMPO = {
   situacao:'Situação', codigo:'Código', inicio_aquisitivo:'Início do aquisitivo',
   fim_aquisitivo:'Fim do aquisitivo', funcionario_id:'Colaborador',
   sar2g_1:'Lançado no Sar2G (1ª saída)', sar2g_2:'Lançado no Sar2G (2ª saída)',
-  ferias_combinadas:'Férias combinadas com o supervisor'
+  ferias_combinadas:'Férias combinadas com o supervisor', ultimo_exame:'Último periódico (ASO)'
 };
-const CAMPO_DATA = ['data_saida','admissao','inicio_aquisitivo','fim_aquisitivo'];
+const CAMPO_DATA = ['data_saida','admissao','inicio_aquisitivo','fim_aquisitivo','ultimo_exame'];
 let HIST = [];
 
 let TELA_ATUAL = 'escala';
@@ -11289,7 +11349,7 @@ function mostrarTela(qual){
   if(typeof finCartao === 'function') finCartao(qual === 'fin');
   /* Afastados fica no galho da Programação (o + e o –), mas abre de qualquer
      aba — pedido dela em 11/10 (antes só aparecia estando na Programação) */
-  $('#nav-afast').hidden = !AFASTADOS.length || !pode('abas','afastados');
+  $('#nav-afast').hidden = true;   // Afastados saiu da barra lateral: agora é submódulo da Programação no menu Gestão do Jarvis
   // o cartão da praia é da programação: não acompanha as outras telas
   const praia = document.querySelector('.praia');
   if(praia) praia.hidden = (qual !== 'escala');
@@ -11456,7 +11516,7 @@ function desenharHistorico(){
       }
 
       // só o master desfaz, e só alteração de campo (inclusão e exclusão não voltam por aqui)
-      if(h.operacao === 'alteracao' && h.tabela !== 'meses_abertos' && podeEditarTudo() && h.campo){
+      if(h.operacao === 'alteracao' && h.tabela !== 'meses_abertos' && h.tabela !== 'aso' && podeEditarTudo() && h.campo){
         const bd = el('button','btn-desfazer');
         bd.type = 'button';
         bd.textContent = 'Desfazer';
@@ -11573,7 +11633,7 @@ let AVISOS_SAR2G = [], AVISOS_DEM = [];
 function avTxt(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
 async function carregarAvisos(){
   AVISOS_SAR2G = []; AVISOS_DEM = [];
-  if(!EU){ desenharAvisos(); return; }
+  if(!EU || SO_TELA){ desenharAvisos(); return; }
   if(podeSar2g()){
     const { data, error } = await sb.rpc('sar2g_pendentes');
     if(!error && Array.isArray(data)){
@@ -13017,6 +13077,48 @@ document.addEventListener('DOMContentLoaded', function() {
 #tela-aso .tblbox .ctr,#tela-aso .tblbox th.th-re,#tela-aso .tblbox td.c-cod-cel{text-align:center}
 #tela-aso .aso-bar .seta.up{transform:rotate(135deg);margin:0 6px 2px 2px}
 #tela-aso .sit-vencido{color:var(--aso-venc);font-weight:600}
+#tela-aso .aso-ed{font:inherit;color:inherit;background:transparent;border:1px dashed transparent;border-radius:6px;padding:2px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#tela-aso .aso-ed i{font-style:normal;opacity:.8;font-size:14px;color:#6aa7ff}
+#tela-aso .aso-ed:hover,#tela-aso .aso-ed:focus-visible{border-color:var(--line-2);background:var(--surface-2)}
+#tela-aso .aso-ed:hover i,#tela-aso .aso-ed:focus-visible i{opacity:.9}
+#aso-imp{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
+#aso-imp.on{display:flex}
+#aso-imp .imp-cx{width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
+#aso-imp .imp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 8px}
+#aso-imp .imp-cab h3{margin:0;font-size:18px}
+#aso-imp .imp-x{all:unset;cursor:pointer;font-size:22px;line-height:1;padding:2px 8px;border-radius:8px;color:var(--ink-3)}
+#aso-imp .imp-x:hover{color:var(--ink);background:var(--surface-2)}
+#aso-imp .imp-corpo{padding:6px 20px 14px;overflow:auto;min-height:0}
+#aso-imp .imp-nota{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:0 0 12px}
+#aso-imp .imp-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--surface-2)}
+#aso-imp .imp-arq input[type=file]{font:inherit;font-size:13px;color:var(--ink);max-width:100%}
+#aso-imp .imp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#aso-imp .imp-chip{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2)}
+#aso-imp .imp-chip b{font-size:14px;color:var(--ink)}
+#aso-imp .imp-chip.ok b{color:var(--ok)} #aso-imp .imp-chip.ruim b{color:var(--crit)}
+#aso-imp .imp-tit{font-size:13px;font-weight:700;margin:12px 0 6px;color:var(--ink)}
+#aso-imp .imp-tab{max-height:300px;overflow:auto;border:1px solid var(--line-2);border-radius:10px}
+#aso-imp table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse;font-size:13px}
+#aso-imp th:first-child,#aso-imp td:first-child{width:64px}
+#aso-imp th,#aso-imp td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+#aso-imp td.nm{white-space:normal}
+#aso-imp th{position:sticky;top:0;background:var(--surface-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+#aso-imp tr:last-child td{border-bottom:0}
+#aso-imp .seta{color:var(--ink-3);padding:0 4px}
+#aso-imp .nova{font-weight:700;color:var(--ok)}
+#aso-imp details{margin-top:10px} #aso-imp summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
+#aso-imp .imp-pe{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line-2)}
+#aso-imp .imp-erro{color:var(--crit);font-size:13.5px;margin:10px 0 0}
+#tela-aso .aso-edita{display:inline-flex;align-items:center;gap:5px}
+#tela-aso .aso-edita .campo-data{width:152px;flex:none}
+#tela-aso .aso-edita input[type=date]{font:inherit;font-size:13px;height:30px;width:100%;box-sizing:border-box;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink)}
+:root:not([data-theme="dark"]) #tela-aso .aso-edita input[type=date]{background:#fff}
+#tela-aso .aso-edita .cal-abre{right:5px}
+#tela-aso .aso-edita button:not(.cal-abre){height:30px}
+#tela-aso .aso-edita button:not(.cal-abre){font:inherit;font-size:12px;border-radius:6px;padding:3px 9px;cursor:pointer;border:1px solid var(--line-2);background:transparent;color:var(--ink)}
+#tela-aso .aso-edita button.ok{background:#2f6fd0;border-color:#2f6fd0;color:#fff;font-weight:600}
+#tela-aso .aso-edita button:disabled{opacity:.6;cursor:wait}
+@media print{#tela-aso .aso-ed i{display:none}}
 #tela-aso .sit-vence{color:var(--aso-breve);font-weight:600}
 @media (max-width:1180px){#tela-aso .aso-placar{grid-template-columns:repeat(3,minmax(0,1fr))}#tela-aso .aso-alerta{grid-column:1/-1}}
 
@@ -13079,6 +13181,7 @@ async function asoCarregar(){
   if(ASO_SUP_LOGIN && ASO_ST === null) ASO_ST = 'vencido';   // o supervisor abre direto na lista de vencidos
   asoMontarControles();
   asoDesenhar();
+  $('#aso-importar').style.display = asoPodeEditar() ? '' : 'none';
   if(typeof window.avisoAsoEntrada === 'function') window.avisoAsoEntrada();   // a mensagem de entrada, para todos os logins
 }
 
@@ -13207,6 +13310,40 @@ function asoBarra(g, sel){
   return '<button type="button" class="aso-bar" data-sup="' + escapar(g.nome) + '">' + miolo + '</button>';
 }
 
+/* a data do último periódico é editável para quem tem a marca "ASO" (a API confere de novo) */
+function asoPodeEditar(){ return !!(FE_EU && FE_EU.aso); }
+function asoCelulaData(a){
+  var t = a.ultimo_exame ? dbr(a.ultimo_exame) : '—';
+  if(!asoPodeEditar()) return t;
+  return '<button type="button" class="aso-ed" data-id="' + a.funcionario_id + '" title="Editar a data do último periódico">' + t + '<i aria-hidden="true">✎</i></button>';
+}
+function asoEditar(btn){
+  var a = ASO.find(function(x){ return String(x.funcionario_id) === btn.dataset.id; });
+  if(!a) return;
+  var td = btn.parentNode, hojeBR = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  td.innerHTML = '<span class="aso-edita"><input type="date" min="2000-01-01" max="' + hojeBR + '" value="' + (a.ultimo_exame || '') +
+    '" aria-label="Data do último periódico de ' + escapar(a.nome) + '"><button type="button" class="ok">Salvar</button><button type="button" class="cancela">Cancelar</button></span>';
+  var inp = td.querySelector('input'); inp.focus();
+  var ok = td.querySelector('.ok'), cancela = td.querySelector('.cancela');
+  cancela.onclick = function(){ td.innerHTML = asoCelulaData(a); };
+  inp.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); ok.click(); } else if(e.key === 'Escape') cancela.click(); };
+  ok.onclick = async function(){
+    var v = inp.value;
+    if(!v){ aviso('Informe a data do último periódico.', true); return; }
+    if(v === a.ultimo_exame){ cancela.click(); return; }
+    ok.disabled = cancela.disabled = inp.disabled = true; ok.textContent = 'Salvando…';
+    try{
+      var r = jarvisExpirou(await fetch('/api/rh?modulo=ferias&t=aso-ultimo', { method:'POST',
+        headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+        body: JSON.stringify({ funcionario_id: a.funcionario_id, ultimo_exame: v }) }));
+      var j = await r.json().catch(function(){ return {}; });
+      if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível salvar (' + r.status + ').'), true); ok.disabled = cancela.disabled = inp.disabled = false; ok.textContent = 'Salvar'; return; }
+      aviso('Último periódico de ' + a.nome + ' atualizado para ' + dbr(v) + '.');
+      await asoCarregar();   // o prazo e a situação vêm recalculados do banco
+    }catch(e){ aviso('Não foi possível salvar. Confira a internet e tente de novo.', true); ok.disabled = cancela.disabled = inp.disabled = false; ok.textContent = 'Salvar'; }
+  };
+}
+
 function asoTabela(l, comSup){
   var cor = typeof corDoGrupo === 'function' ? corDoGrupo : function(){ return 'var(--demais)'; };
   return '<div class="tblbox"><div class="scroller"><table><thead><tr><th class="th-re">RE</th><th>Colaborador</th><th class="ctr">Função</th><th class="ctr">Escala</th>' +
@@ -13216,7 +13353,7 @@ function asoTabela(l, comSup){
         '<td class="c-nome"><span class="lnk">' + escapar(a.nome) + '</span>' + (a.cliente ? '<small>' + escapar(a.cliente) + '</small>' : '') + '</td>' +
         '<td class="ctr">' + escapar(a.funcao || '—') + '</td><td class="ctr">' + escapar(a.escala || '—') + '</td>' +
         (comSup ? '<td class="ctr">' + escapar(asoSup(a)) + '</td>' : '') +
-        '<td class="d ctr">' + (a.ultimo_exame ? dbr(a.ultimo_exame) : '—') + '</td>' +
+        '<td class="d ctr">' + asoCelulaData(a) + '</td>' +
         '<td class="d ctr sit-' + a.status + '">' + asoSituacao(a) + '</td>' +
         '<td><span class="aso-tag ' + a.status + '">' + ASO_ROT[a.status] + '</span></td></tr>';
     }).join('') + '</tbody></table></div></div>';
@@ -13237,6 +13374,92 @@ function asoTitulo(){
   if(ASO_ST) p.push({vencido:'vencidos', vence:'vencem em 30 dias', emdia:'em dia', sem:'sem registro'}[ASO_ST]);
   return p.join(' — ');
 }
+
+/* Importar o relatório "Relação de exames a vencer" (Excel): lê o arquivo, mostra o que vai mudar e só grava depois do OK */
+var ASO_IMP = { arquivo:'', plano:null };
+function asoImpChamar(simular){
+  return fetch('/api/rh?modulo=ferias&t=aso-importar', { method:'POST',
+    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+    body: JSON.stringify({ arquivo: ASO_IMP.arquivo, simular: simular }) }).then(jarvisExpirou).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
+    });
+}
+function asoImpCaixa(){
+  var o = $('#aso-imp');
+  if(o) return o;
+  o = document.createElement('div'); o.id = 'aso-imp';
+  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar relatório do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
+  document.body.appendChild(o);
+  o.querySelector('.imp-x').onclick = asoImpFechar;
+  o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoImpFechar(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoImpFechar(); });
+  return o;
+}
+function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; }
+function asoImpEscolher(erro){
+  ASO_IMP = { arquivo:'', plano:null };
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. Aceita dois modelos: <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou o de Convocação de Exames, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b> (o último periódico é 365 dias antes dessa data). O sistema mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
+    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
+  $('#imp-cancela').onclick = asoImpFechar;
+  $('#imp-arq').onchange = asoImpLer;
+}
+function asoImpAbrir(){ asoImpCaixa().classList.add('on'); asoImpEscolher(); }
+function asoImpLer(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Envie o relatório em Excel, sem outras planilhas.'); return; }
+  var fr = new FileReader();
+  fr.onload = async function(){
+    ASO_IMP.arquivo = String(fr.result).split(',')[1] || '';
+    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o relatório…</p>'; $('#imp-pe').innerHTML = '';
+    try{
+      var r = await asoImpChamar(true);
+      if(!r.ok){ asoImpEscolher(r.j.message || r.j.erro || ('Não foi possível ler o arquivo (' + r.status + ').')); return; }
+      ASO_IMP.plano = r.j; asoImpConferir();
+    }catch(e){ asoImpEscolher('Não foi possível ler o arquivo. Confira a internet e tente de novo.'); }
+  };
+  fr.onerror = function(){ asoImpEscolher('Não consegui abrir o arquivo.'); };
+  fr.readAsDataURL(f);
+}
+function asoImpConferir(){
+  var p = ASO_IMP.plano, it = p.itens, rs = p.resumo || {};
+  var por = function(st){ return it.filter(function(x){ return x.status === st; }); };
+  var mudar = por('atualizar');
+  var chip = function(n, txt, cl){ return n ? '<span class="imp-chip ' + (cl || '') + '"><b>' + n + '</b> ' + txt + '</span>' : ''; };
+  var motivo = { igual:'Já está com essa data', mais_antiga:'O sistema já tem data mais nova', nome_diferente:'Código existe, mas o nome é outro', empresa_diferente:'O nome existe, mas em outra empresa', sem_cadastro:'Não está no cadastro', sem_data:'Sem data no relatório (sem histórico)', data_invalida:'Data inválida' };
+  var cod = function(x){ return x.codigo == null ? '—' : x.codigo; };
+  var fora = it.filter(function(x){ return x.status !== 'atualizar'; }).sort(function(a, b){ return (a.status === 'igual') - (b.status === 'igual') || (a.codigo || 0) - (b.codigo || 0) || String(a.nome).localeCompare(String(b.nome)); });
+  var h = '<div class="imp-chips">' + chip(mudar.length, 'vão ser atualizados', 'ok') + chip(rs.igual, 'já estão iguais') + chip(rs.mais_antiga, 'com data mais antiga (fica a do sistema)') +
+    chip((rs.nome_diferente || 0) + (rs.sem_cadastro || 0) + (rs.empresa_diferente || 0), 'não encontrados no cadastro', 'ruim') + chip((rs.sem_data || 0) + (rs.data_invalida || 0), 'sem data válida', 'ruim') + '</div>';
+  if(mudar.length){
+    h += '<div class="imp-tit">Vão ser atualizados</div><div class="imp-tab"><table><thead><tr><th>RE</th><th>Colaborador</th><th>Último periódico</th></tr></thead><tbody>' +
+      mudar.map(function(x){ return '<tr><td>' + cod(x) + '</td><td class="nm">' + escapar(x.nome_sistema || x.nome) + '</td><td>' + (x.atual ? dbr(x.atual) : '—') + '<span class="seta">→</span><span class="nova">' + dbr(x.nova) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+  } else h += '<p class="imp-nota"><b>Nada para atualizar.</b> Todas as datas do relatório já estão no sistema, ou o sistema tem datas mais novas.</p>';
+  if(fora.length){
+    h += '<details' + (rs.nome_diferente || rs.sem_cadastro || rs.sem_data || rs.data_invalida ? ' open' : '') + '><summary>Não serão alterados (' + fora.length + ')</summary><div class="imp-tab" style="margin-top:8px"><table><thead><tr><th>RE</th><th>Nome no relatório</th><th>Motivo</th></tr></thead><tbody>' +
+      fora.map(function(x){ var ex = x.status === 'nome_diferente' ? ' — no cadastro: ' + escapar(x.nome_sistema) : x.status === 'empresa_diferente' ? ' — no cadastro: ' + escapar(x.empresa_sistema || '') : (x.status === 'mais_antiga' ? ' (relatório ' + dbr(x.nova) + ', sistema ' + dbr(x.atual) + ')' : ''); return '<tr><td>' + cod(x) + '</td><td class="nm">' + escapar(x.nome) + '</td><td class="nm">' + motivo[x.status] + ex + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+  }
+  $('#imp-corpo').innerHTML = h;
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">Escolher outro arquivo</button><button type="button" class="btn" id="imp-cancela">Cancelar</button>' +
+    (mudar.length ? '<button type="button" class="btn primary" id="imp-ok">Atualizar ' + mudar.length + (mudar.length === 1 ? ' colaborador' : ' colaboradores') + '</button>' : '');
+  $('#imp-outro').onclick = function(){ asoImpEscolher(); };
+  $('#imp-cancela').onclick = asoImpFechar;
+  if(mudar.length) $('#imp-ok').onclick = asoImpGravar;
+}
+async function asoImpGravar(){
+  var o = $('#aso-imp'), ok = $('#imp-ok');
+  o.dataset.ocupado = '1'; $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = true; }); ok.textContent = 'Gravando…';
+  try{
+    var r = await asoImpChamar(false);
+    delete o.dataset.ocupado;
+    if(!r.ok){ aviso(r.j.message || r.j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
+    var n = r.j.gravados; asoImpFechar();
+    aviso(n + (n === 1 ? ' data atualizada' : ' datas atualizadas') + ' no ASO.');
+    await asoCarregar();
+  }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
+}
+$('#aso-importar').onclick = asoImpAbrir;
 
 $('#aso-excel').onclick = function(){
   var l = asoNaTela();
@@ -13279,8 +13502,11 @@ $('#aso-pdf').onclick = function(){
 };
 window.addEventListener('afterprint', function(){ document.body.classList.remove('imprime-aso'); });
 
+
 document.addEventListener('click', function(e){
   if(!e.target.closest) return;
+  var ed = e.target.closest('#tela-aso .aso-ed');
+  if(ed){ asoEditar(ed); return; }
   var n = e.target.closest('#tela-aso .aso-num');
   if(n){
     var st = n.dataset.st;
@@ -13313,7 +13539,7 @@ function asoChipsCabem(){
   document.querySelectorAll('#tela-aso .fchip').forEach(function(ch){
     var s = ch.querySelector('select'); if(!s || !ch.offsetParent) return;
     var t = s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : '';
-    ch.style.flex = '0 0 ' + (Math.ceil(cv.measureText(t).width) + 66) + 'px';
+    ch.style.flex = '0 0 ' + (Math.ceil(cv.measureText(t).width * 1.04) + 72) + 'px';
   });
 }
 var asoDesenharBase = asoDesenhar;
@@ -14246,6 +14472,39 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     try{ var lembrado = localStorage.getItem('ferias-email-lembrado'); if(lembrado) c.value = lembrado; }catch(e){}
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preencher); else preencher();
+})();
+</script>
+<script id="escala-auto">
+/* Telas maiores (ASO, Financeiro, Programação, Afastados e Histórico): a pele encolhe a tela a 90% (menos em janela estreita).
+   Aqui o zoom acompanha a largura da janela, de 68% a 130% (o piso é o da pele em janela estreita), e recua enquanto algo estourar para o lado (tabela cortada ou
+   rolagem lateral). Só diminui sozinho quando a tela muda; aumenta de novo ao redimensionar a janela. */
+(function(){
+  var qual = new URLSearchParams(location.search).get('so');
+  if(qual === 'rh') return;                  // Aniversariantes não entra
+  var MIN = 0.68, MAX = 1.3, atual = 0, ocupado = false;
+  function aplica(z){ atual = z; document.documentElement.style.setProperty('--escala-tela', String(z)); }
+  function estoura(){
+    var de = document.documentElement;
+    if(de.scrollWidth > innerWidth + 1) return true;
+    var l = document.querySelectorAll('.scroller, .tblbox');
+    for(var i = 0; i < l.length; i++){ var e = l[i]; if(e.offsetParent && e.scrollWidth > e.clientWidth + 1) return true; }
+    return false;
+  }
+  function recua(){
+    var z = atual, n = 0;
+    while(estoura() && z > MIN && n++ < 12){ z = Math.max(MIN, Math.round((z - 0.03) * 100) / 100); aplica(z); }
+  }
+  function ajusta(){
+    if(ocupado) return; ocupado = true;
+    try{ aplica(Math.max(MIN, Math.min(MAX, Math.floor(innerWidth / 1300 * 100) / 100))); recua(); }finally{ ocupado = false; }
+  }
+  function confere(){ if(ocupado) return; ocupado = true; try{ recua(); }finally{ ocupado = false; } }
+  var t = null;
+  function depois(fn){ clearTimeout(t); t = setTimeout(fn, 250); }
+  ajusta();
+  addEventListener('resize', function(){ depois(ajusta); });
+  new MutationObserver(function(){ depois(confere); }).observe(document.body, {childList:true, subtree:true});
+  document.addEventListener('click', function(){ depois(confere); }, true);
 })();
 </script>
 </body>

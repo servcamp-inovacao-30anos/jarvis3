@@ -48,11 +48,35 @@ do projeto antigo com o do Jarvis: só faltavam 2 tabelas, 3 funções e 2 polí
 
 - Dentro do Jarvis a página não consulta o Histórico (atualização sozinha) enquanto a guia está fechada.
 
-## Quem vê e quem edita
+## Onde ficaram RH, Financeiro e ASO (dezembro/2026)
 
-Todos do Jarvis veem. Editam só Joyce (Master, dona dos logins), Jussilene e Marcelo (Administrador).
-Quem manda nisso é a tabela `usuarios` da plataforma: a Joyce muda pela tela **Usuários → 🔐 Permissões**.
-Supervisor (nome igual ao da coluna supervisor) vê só a própria equipe no ASO, como antes.
+A barra lateral da Programação de Férias não tem mais as abas **RH**, **Financeiro** e **ASO**. As duas telas continuam no
+`ferias.html` e são abertas sozinhas por dentro do Jarvis (`ferias.html?so=rh`, `?so=fin` e `?so=aso`: sem barra lateral,
+sem os avisos da Programação):
+
+- **RH** → menu RH › Aniversariantes (cartão modelo, aniversariantes, colaboradores). Mesma permissão `rh` dos outros itens do RH.
+- **Financeiro** → menu Diretoria › Financeiro. Só aparece para a Joyce (`navOk.finferias`, no `index.html`); outra pessoa
+  entra ligando a guia `finferias` na Configuração. Dentro da tela, `EU.financeiro` e o RLS do banco conferem de novo.
+- **ASO** → menu Gestão, logo abaixo da Programação de Férias. Sem `data-perm` (como a Programação): quem não tem a aba ASO lá
+  vê o aviso e o item some do menu (a tela avisa o Jarvis por `postMessage`).
+
+## Permissões: 100% da Servix (dezembro/2026)
+
+A Programação de Férias é da Servix. **Não existe mais a barra lateral nem a tela Usuários da plataforma**; quem vê e quem edita cada tela
+vem das guias de cada pessoa (Configurações › 👁️ Guias) e da lista de administradores da Servix. A rota (`api/_ferias.js`,
+`aplicarMarcasDaServix`) põe a linha da pessoa na tabela `usuarios` da plataforma no papel certo a cada pedido (leitura renovada a cada 15 s):
+`Administrador` ou `Consulta`, com `permissoes.servix = true`. O banco (políticas e travas de coluna) continua sendo quem barra de verdade.
+A dona (`dono`) e os `Master` nunca são mexidos. A rota `/functions/v1/usuarios` responde 410.
+
+**Ver** (abas da plataforma): guias `ferias`, `feriasafast`, `asoferias` (padrão: todos veem) e `feriashist` (padrão: só administrador).
+**Editar** (✏️ Pode editar): administrador da Servix edita tudo por padrão; a marca da pessoa, ligada ou desligada, vale por cima.
+- `editferias` → campos `datas, dias, abono, cobertura, supervisor, escala, turno, funcao, cliente` + a ação `sar2g` (marcar o Sar2G).
+- `editafast` → campos `situacao` e `retorno` (as políticas de `afastamentos` exigem `situacao`).
+- `editdemissoes` → a ação `deletar`: concluir demissão (`confirmar_demissao`/`demitir`), reativar demitido e apagar afastamento.
+- `editmeses` → a ação `fechar_mes`: fechar e reabrir mês na Programação (administrador da Servix tem por padrão).
+- `editaso` → editar a data do **último periódico** do ASO. A tabela `aso` só tem leitura no banco, então a gravação passa pela rota `POST /api/rh?modulo=ferias&t=aso-ultimo` (chave de serviço), que confere a marca (administrador da Servix, dono e Master têm por padrão), valida a data (real, entre 2000 e hoje), zera `exemplo` da linha, não mexe em `carregado_em` e grava no histórico (`tabela=aso`, campo `ultimo_exame`). A marca não muda o papel da pessoa na Programação. Se o ASO for recarregado de uma planilha fora desta plataforma e vier outra data, a carga pode sobrescrever a edição.
+**Financeiro**: a guia `finferias` ligada de propósito (`usuarios.financeiro`); ser administrador não dá acesso. Padrão: só a Joyce.
+`fechar_mes` agora também vem da marca da Servix (quem tinha essa ação e não tem a marca perde). `gerenciar_usuarios` acabou com a tela Usuários; se alguém ainda a tem na tabela, fica parada, sem efeito.
 
 ## Montar (uma vez)
 
@@ -60,3 +84,17 @@ Supervisor (nome igual ao da coluna supervisor) vê só a própria equipe no ASO
 2. Carga dos dados do pacote (`dados/*.json`) pela `fe_carga` com service_role, funcionários primeiro;
    (feito em 25/11/2026: 13.294 linhas); depois rodar `docs/ferias-banco-2.sql`.
 3. Ligar os logins: `usuarios.jarvis_user` = joyce, jussilenealmeida, carlos, amauri (Consulta); Marcelo novo (Administrador).
+
+## ASO — importar o relatório em Excel
+Botão **Importar relatório** na aba do ASO (só para quem pode editar o ASO: dono, administrador da Servix ou quem tem a marca "ASO" em Pode editar).
+- Rota: `POST /api/rh?modulo=ferias&t=aso-importar`, corpo `{ arquivo: <xlsx em base64>, simular: true|false }`. Sem `simular:false` ela só simula (nada é gravado).
+- Lê só **Código**, **Nome do Funcionario** e **Últ.Exame** (o cabeçalho se repete a cada cliente; o resto do relatório é ignorado). Código repetido no arquivo: vale a data mais recente.
+- Casa pelo **código + nome** (sem acento/maiúscula; nome cortado também vale). Código que existe com outro nome, ou que não existe, não é alterado e aparece na conferência.
+- Regra de data: só grava se a do relatório for **mais nova** que a do sistema (ou se o colaborador não tinha ASO). Igual ou mais antiga é ignorada. Datas no futuro ou antes de 2000 são recusadas.
+- Cada data gravada entra no Histórico (campo `ultimo_exame`), igual à edição manual, e passa a `exemplo=false`. A tela mostra a conferência (quem muda, quem já está igual, quem não foi achado) e só grava no "Atualizar".
+
+### Segundo modelo aceito: "Convocação de Exames"
+Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sistema reconhece o modelo pelo cabeçalho.
+- Casa por **empresa + nome** (sem acento/maiúscula). Empresa do relatório com "Facilities" → FACILITES; as demais "Serv Camp" → SERV CAMP. Nome que só existe em outra empresa não é alterado.
+- Último periódico = **Refazer em − 365 dias** (o ASO vence 365 dias depois do último). Ex.: refazer em 23/10/2027 → último 23/10/2026. "sem histórico" é ignorado.
+- Mesmas regras: só grava data mais nova que a do sistema, conferência antes, histórico depois.
