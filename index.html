@@ -215,6 +215,9 @@ html[data-theme="dark"] #sau-mapa{background:#1a2332;}
 .tv-map-panel .tv-map-leg{padding:9px 16px;background:#111a2b;font-size:.64rem;color:#9db0c9;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid #223148;flex-shrink:0;}
 @media (max-width:900px){.tv-map-panel{width:100vw;height:46vh;top:auto;bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.2);} body.tv-mode .main{margin-right:0;margin-bottom:46vh;}}
 .topbar{background:var(--wh);border-bottom:1px solid var(--g200);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:52px;flex-shrink:0;}
+body.pg-semtopo .topbar{height:36px;background:transparent;border-bottom:0;}
+body.pg-semtopo .topbar>div:first-child,body.pg-semtopo #dataStatus{display:none;}
+body.pg-semtopo .topbar>div:last-child{margin-left:auto;}
 .tb-t{font-size:.95rem;font-weight:700;color:var(--g800);}
 .tb-s{font-size:.67rem;color:var(--g400);margin-top:1px;}
 .status{display:flex;align-items:center;gap:6px;padding:5px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:20px;font-size:.72rem;font-weight:700;color:var(--gr);}
@@ -5135,7 +5138,7 @@ function navTo(p,btn){
   document.getElementById("pg-"+(p==="fmrel"?"bdvrel":p))?.classList.add("active");
   document.getElementById("pgTitle").textContent=PTITLES[p]||p;
   document.getElementById("pgSub").textContent=perLabel();
-  {const ds=document.getElementById("dataStatus");if(ds)ds.style.display=(p==="asoferias"||p==="finferias")?"none":"";} // ASO e Financeiro não usam a planilha do dashboard: sem a barra "Última planilha"
+  document.body.classList.toggle("pg-semtopo",p==="asoferias"||p==="finferias"); // ASO e Financeiro: sem a barra do topo (título, data e "Última planilha"); fica só o botão Claro/Escuro
   // o Relatório de Coberturas tem período próprio: o filtro geral (Hoje/Semana/Turno/Área) não vale lá e só confundiria
   {const lig=p==="ligacoes",rel=p==="bdvrel"||p==="fmrel",fb=document.querySelector(".fb"),tt=document.getElementById("pgTitle");if(fb)fb.style.display=rel||lig||p==="ferias"?"none":""; // Feedback de Faltas tem cabeçalho e filtros próprios (referência do Raphael, 10/11/2026)
     if(tt&&tt.parentElement)tt.parentElement.style.visibility=lig?"hidden":"";document.body.classList.toggle("pg-lig",lig);/* tela cheia: o módulo ocupa a área toda (assets/ligacoes/ligacoes.css) */if(rel)document.getElementById("pgSub").textContent=p==="fmrel"?"Visão da coordenação":"Visão da diretoria";}

@@ -216,6 +216,7 @@ test("ASO: a data do último periódico vira botão editável para quem pode (FE
   assert.ok(index.includes('{k:"editaso",nome:"ASO",dica:"editar a data do último periódico"}'));
 });
 
-test("ASO e Financeiro (Programação de Férias) escondem a barra \"Última planilha\" do topo", () => {
-  assert.ok(index.includes('ds.style.display=(p==="asoferias"||p==="finferias")?"none":""'));
+test("ASO e Financeiro (Programação de Férias) ficam sem a barra do topo: só o botão Claro/Escuro", () => {
+  assert.ok(index.includes('classList.toggle("pg-semtopo",p==="asoferias"||p==="finferias")'));
+  assert.ok(index.includes("body.pg-semtopo .topbar>div:first-child,body.pg-semtopo #dataStatus{display:none;}"));
 });
