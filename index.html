@@ -4258,7 +4258,7 @@ function applyUserUI(){
     const isBdv=sessionStorage.getItem("userBdv")==="1";
     const navOk={rh:isAdmin||isRh,rhdash:isAdmin||isRh||isRhDash,com:isAdmin||isCom,comdash:isAdmin||isComDash,prj:isAdmin||isPrj,admin:isAdmin,qual:isAdmin||isQual,lig:isAdmin||isLig,metas:isAdmin||isMetas,fm:isAdmin||isFm,sup:isAdmin||isSup||isLig};
     navOk.agenda=isAdmin; // por enquanto só o admin; a Gabriela entra quando a agenda estiver completa (a mesma lista do api/_agenda.js, GESTORES: quem barra é o servidor)
-    navOk.ferhist=isAdmin; // Histórico da Programação: padrão só administrador (a marca da pessoa na Configuração vale por cima; o servidor da Programação usa a mesma regra)
+    navOk.ferhist=isAdmin||sessionStorage.getItem("userKey")==="joyce"; // Histórico da Programação: padrão administrador e a Joyce (dona) (a marca da pessoa na Configuração vale por cima; o servidor da Programação usa a mesma regra)
     navOk.finferias=sessionStorage.getItem("userKey")==="joyce"; // Financeiro das férias: só a Joyce (decisão dela, 09/10/2026); outra pessoa entra ligando a guia na Configuração. O banco confere de novo.
     navOk.bdv=isAdmin||isFm||isBdv;navOk.apres=["joaoygor","raphaelvictor"].indexOf(sessionStorage.getItem("userKey"))>=0; // fora do literal: test/faltas_supervisao lê só ele
   // guias ligadas/desligadas para a pessoa na Configuração valem por cima da regra do perfil
@@ -11242,7 +11242,7 @@ function cfgPadraoGuia(u,perm){
   if(!perm)return true;
   if(perm==="finferias")return u.nome==="Joyce"; // Financeiro das férias: padrão só a Joyce (veja navOk.finferias)
   const a=!!u.admin;
-  const r={ferhist:a,rh:a||u.rh,rhdash:a||u.rh||u.rhDash,com:a||u.com,comdash:a||u.comDash,prj:a||u.prj,admin:a,qual:a||u.qual,lig:a||u.lig,fm:a||u.fm,sup:a||u.sup||u.lig,bdv:a||u.fm||u.bdv,metas:a||u.metas};
+  const r={ferhist:a||u.nome==="Joyce",rh:a||u.rh,rhdash:a||u.rh||u.rhDash,com:a||u.com,comdash:a||u.comDash,prj:a||u.prj,admin:a,qual:a||u.qual,lig:a||u.lig,fm:a||u.fm,sup:a||u.sup||u.lig,bdv:a||u.fm||u.bdv,metas:a||u.metas};
   return !!r[perm];
 }
 /* Permissões de EDITAR as telas da Programação de Férias. Ficam junto das guias de cada pessoa (mesmo objeto `guias`, gravado por set_guias), com chaves próprias.

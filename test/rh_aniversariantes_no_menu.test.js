@@ -202,8 +202,8 @@ test("painel de guias: campo 'Demissões' (editdemissoes) e Histórico só para 
   assert.ok(index.includes('{k:"editdemissoes",nome:"Demissões"'));
   assert.ok(index.includes('{k:"editmeses",nome:"Fechar e abrir mês"'));
   assert.ok(index.includes("marcar o Sar2G"), "a dica da Programação diz que o Sar2G vem junto");
-  assert.match(index, /navOk\.ferhist=isAdmin;/);
-  assert.match(index, /const r=\{ferhist:a,rh:/, "o painel mostra o padrão do Histórico (administrador)");
+  assert.match(index, /navOk\.ferhist=isAdmin||sessionStorage\.getItem\("userKey"\)==="joyce";/);
+  assert.match(index, /const r=\{ferhist:a||u\.nome==="Joyce",rh:/, "o painel mostra o padrão do Histórico (administrador e a Joyce)");
   assert.match(index, /if\(perm==="finferias"\)return u\.nome==="Joyce";/, "o painel mostra o padrão do Financeiro (só a Joyce)");
 });
 
