@@ -92,3 +92,9 @@ Botão **Importar relatório** na aba do ASO (só para quem pode editar o ASO: d
 - Casa pelo **código + nome** (sem acento/maiúscula; nome cortado também vale). Código que existe com outro nome, ou que não existe, não é alterado e aparece na conferência.
 - Regra de data: só grava se a do relatório for **mais nova** que a do sistema (ou se o colaborador não tinha ASO). Igual ou mais antiga é ignorada. Datas no futuro ou antes de 2000 são recusadas.
 - Cada data gravada entra no Histórico (campo `ultimo_exame`), igual à edição manual, e passa a `exemplo=false`. A tela mostra a conferência (quem muda, quem já está igual, quem não foi achado) e só grava no "Atualizar".
+
+### Segundo modelo aceito: "Convocação de Exames"
+Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sistema reconhece o modelo pelo cabeçalho.
+- Casa por **empresa + nome** (sem acento/maiúscula). Empresa do relatório com "Facilities" → FACILITES; as demais "Serv Camp" → SERV CAMP. Nome que só existe em outra empresa não é alterado.
+- Último periódico = **Refazer em − 365 dias** (o ASO vence 365 dias depois do último). Ex.: refazer em 23/10/2027 → último 23/10/2026. "sem histórico" é ignorado.
+- Mesmas regras: só grava data mais nova que a do sistema, conferência antes, histórico depois.

@@ -481,6 +481,54 @@ test("ASO: importar o relatório do Excel — confere antes (simular) e só grav
   assert.strictEqual((await manda("joyce", { arquivo })).statusCode, 200, "a dona sempre pode");
 });
 
+test("ASO: importar a Convocação de Exames (Empresa, Nome, Refazer em): último periódico = Refazer em − 365 dias", async () => {
+  ferias.limparMarcas();
+  const XLSX = require("xlsx");
+  const serial = iso => Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse("1899-12-30T00:00:00Z")) / 86400000);
+  const SC = "Serv Camp Terceirização de Mão de Obra e Comércio Ltda (Serv Camp)", FA = "ServCamp Terceirização de Mão de Obra e Comércio Ltda (Serv Camp Facilities)";
+  const aoa = [["Convocação de Exames"], ["Empresa", "Nome", "SETOR", "CARGO", "Refazer em"],
+    [SC, "ROSANA CRISTINA MARTINS DA SILVA", "X", "Y", serial("2027-10-23")],     // último = 23/10/2026
+    [FA, "JORDAO GONÇALVES DA SILVA", "X", "Y", serial("2027-11-25")],            // acento diferente do cadastro: bate
+    [SC, "AECIO AMORIM REIS", "X", "Y", "sem histórico"],
+    [SC, "CARLOS ANTIGO", "X", "Y", serial("2026-12-01")],                          // último = 01/12/2025, o sistema já tem mais novo
+    [FA, "ROSANA CRISTINA MARTINS DA SILVA", "X", "Y", serial("2027-10-23")],      // mesmo nome, mas só existe na outra empresa
+    [SC, "PESSOA QUE NAO EXISTE", "X", "Y", serial("2027-01-01")],
+    [SC, "IGUAL JA", "X", "Y", serial("2027-03-05")]];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Convocação de Exames");
+  const arquivo = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }).toString("base64");
+  const dados = baseServix(marcas("marcelo", { editaso: true }));
+  dados.funcionarios = [
+    { id: 1, codigo: 309, nome: "Rosana Cristina Martins da Silva", empresa: "SERV CAMP" }, { id: 2, codigo: 577, nome: "Jordao Goncalves da Silva", empresa: "FACILITES" },
+    { id: 3, codigo: 50, nome: "Aecio Amorim Reis", empresa: "SERV CAMP" }, { id: 4, codigo: 60, nome: "Carlos Antigo", empresa: "SERV CAMP" },
+    { id: 5, codigo: 70, nome: "Igual Ja", empresa: "SERV CAMP" }
+  ];
+  dados.aso = [{ funcionario_id: 4, ultimo_exame: "2026-06-01", exemplo: false }, { funcionario_id: 5, ultimo_exame: "2026-03-05", exemplo: false }];
+  const a = ambiente(dados);
+  const manda = corpo => pede("marcelo", { method: "POST", query: { t: "aso-importar" }, body: corpo });
+  const sim = await manda({ arquivo });
+  assert.strictEqual(sim.statusCode, 200);
+  const por = n => sim.body.itens.find(i => i.nome === n);
+  const itensRosana = sim.body.itens.filter(i => i.nome === "ROSANA CRISTINA MARTINS DA SILVA");
+  assert.strictEqual(itensRosana.length, 2, "empresas diferentes não se misturam");
+  assert.ok(itensRosana.some(i => i.status === "atualizar" && i.nova === "2026-10-23" && i.codigo === 309));
+  assert.ok(itensRosana.some(i => i.status === "empresa_diferente"));
+  assert.strictEqual(por("JORDAO GONÇALVES DA SILVA").nova, "2026-11-25", "25/11/2027 − 365 dias");
+  assert.strictEqual(por("AECIO AMORIM REIS").status, "sem_data");
+  assert.strictEqual(por("CARLOS ANTIGO").status, "mais_antiga");
+  assert.strictEqual(por("PESSOA QUE NAO EXISTE").status, "sem_cadastro");
+  assert.strictEqual(por("IGUAL JA").status, "igual");
+  assert.strictEqual(a.tabelas.aso.length, 2, "simular não grava");
+  const real = await manda({ arquivo, simular: false });
+  assert.strictEqual(real.body.gravados, 2);
+  const aso = id => a.tabelas.aso.find(x => x.funcionario_id === id);
+  assert.strictEqual(aso(1).ultimo_exame, "2026-10-23");
+  assert.strictEqual(aso(2).ultimo_exame, "2026-11-25");
+  assert.strictEqual(aso(4).ultimo_exame, "2026-06-01");
+  assert.ok(!aso(3));
+  assert.strictEqual(a.tabelas.historico.filter(h => h.tabela === "aso").length, 2);
+});
+
 test("ferias.html: o botão 'Importar relatório' do ASO só aparece para quem pode editar e grava só depois da conferência", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
   assert.ok(/id="aso-importar"[^>]*style="display:none"/.test(html), "começa escondido");

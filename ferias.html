@@ -13398,7 +13398,7 @@ function asoImpCaixa(){
 function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; }
 function asoImpEscolher(erro){
   ASO_IMP = { arquivo:'', plano:null };
-  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. O sistema lê só as colunas <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>, mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. Aceita dois modelos: <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou o de Convocação de Exames, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b> (o último periódico é 365 dias antes dessa data). O sistema mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
     '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
   $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
   $('#imp-cancela').onclick = asoImpFechar;
@@ -13427,17 +13427,18 @@ function asoImpConferir(){
   var por = function(st){ return it.filter(function(x){ return x.status === st; }); };
   var mudar = por('atualizar');
   var chip = function(n, txt, cl){ return n ? '<span class="imp-chip ' + (cl || '') + '"><b>' + n + '</b> ' + txt + '</span>' : ''; };
-  var motivo = { igual:'Já está com essa data', mais_antiga:'O sistema já tem data mais nova', nome_diferente:'Código existe, mas o nome é outro', sem_cadastro:'Código não está no cadastro', sem_data:'Sem data no relatório', data_invalida:'Data inválida' };
-  var fora = it.filter(function(x){ return x.status !== 'atualizar'; }).sort(function(a, b){ return (a.status === 'igual') - (b.status === 'igual') || a.codigo - b.codigo; });
+  var motivo = { igual:'Já está com essa data', mais_antiga:'O sistema já tem data mais nova', nome_diferente:'Código existe, mas o nome é outro', empresa_diferente:'O nome existe, mas em outra empresa', sem_cadastro:'Não está no cadastro', sem_data:'Sem data no relatório (sem histórico)', data_invalida:'Data inválida' };
+  var cod = function(x){ return x.codigo == null ? '—' : x.codigo; };
+  var fora = it.filter(function(x){ return x.status !== 'atualizar'; }).sort(function(a, b){ return (a.status === 'igual') - (b.status === 'igual') || (a.codigo || 0) - (b.codigo || 0) || String(a.nome).localeCompare(String(b.nome)); });
   var h = '<div class="imp-chips">' + chip(mudar.length, 'vão ser atualizados', 'ok') + chip(rs.igual, 'já estão iguais') + chip(rs.mais_antiga, 'com data mais antiga (fica a do sistema)') +
-    chip((rs.nome_diferente || 0) + (rs.sem_cadastro || 0), 'não encontrados no cadastro', 'ruim') + chip((rs.sem_data || 0) + (rs.data_invalida || 0), 'sem data válida', 'ruim') + '</div>';
+    chip((rs.nome_diferente || 0) + (rs.sem_cadastro || 0) + (rs.empresa_diferente || 0), 'não encontrados no cadastro', 'ruim') + chip((rs.sem_data || 0) + (rs.data_invalida || 0), 'sem data válida', 'ruim') + '</div>';
   if(mudar.length){
     h += '<div class="imp-tit">Vão ser atualizados</div><div class="imp-tab"><table><thead><tr><th>RE</th><th>Colaborador</th><th>Último periódico</th></tr></thead><tbody>' +
-      mudar.map(function(x){ return '<tr><td>' + x.codigo + '</td><td class="nm">' + escapar(x.nome_sistema || x.nome) + '</td><td>' + (x.atual ? dbr(x.atual) : '—') + '<span class="seta">→</span><span class="nova">' + dbr(x.nova) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+      mudar.map(function(x){ return '<tr><td>' + cod(x) + '</td><td class="nm">' + escapar(x.nome_sistema || x.nome) + '</td><td>' + (x.atual ? dbr(x.atual) : '—') + '<span class="seta">→</span><span class="nova">' + dbr(x.nova) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
   } else h += '<p class="imp-nota"><b>Nada para atualizar.</b> Todas as datas do relatório já estão no sistema, ou o sistema tem datas mais novas.</p>';
   if(fora.length){
     h += '<details' + (rs.nome_diferente || rs.sem_cadastro || rs.sem_data || rs.data_invalida ? ' open' : '') + '><summary>Não serão alterados (' + fora.length + ')</summary><div class="imp-tab" style="margin-top:8px"><table><thead><tr><th>RE</th><th>Nome no relatório</th><th>Motivo</th></tr></thead><tbody>' +
-      fora.map(function(x){ var ex = x.status === 'nome_diferente' ? ' — no cadastro: ' + escapar(x.nome_sistema) : (x.status === 'mais_antiga' ? ' (relatório ' + dbr(x.nova) + ', sistema ' + dbr(x.atual) + ')' : ''); return '<tr><td>' + x.codigo + '</td><td class="nm">' + escapar(x.nome) + '</td><td class="nm">' + motivo[x.status] + ex + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+      fora.map(function(x){ var ex = x.status === 'nome_diferente' ? ' — no cadastro: ' + escapar(x.nome_sistema) : x.status === 'empresa_diferente' ? ' — no cadastro: ' + escapar(x.empresa_sistema || '') : (x.status === 'mais_antiga' ? ' (relatório ' + dbr(x.nova) + ', sistema ' + dbr(x.atual) + ')' : ''); return '<tr><td>' + cod(x) + '</td><td class="nm">' + escapar(x.nome) + '</td><td class="nm">' + motivo[x.status] + ex + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
   }
   $('#imp-corpo').innerHTML = h;
   $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">Escolher outro arquivo</button><button type="button" class="btn" id="imp-cancela">Cancelar</button>' +

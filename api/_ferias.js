@@ -252,10 +252,14 @@ async function importarAso(db, req, res, eu) {
   try { linhas = importarAsoLib.lerRelatorio(Buffer.from(b64, "base64")); } catch (e) { return recusa(res, 400, e.message); }
   if (!linhas.length) return recusa(res, 400, "Não encontrei nenhum colaborador neste arquivo.");
   if (linhas.length > 5000) return recusa(res, 400, "O arquivo tem linhas demais para o relatório do ASO.");
-  const codigos = [...new Set(linhas.map(l => l.codigo))];
   let cadastro = [];
-  for (let i = 0; i < codigos.length; i += 200) {
-    cadastro = cadastro.concat(await db.listar(`funcionarios?select=id,codigo,nome&codigo=in.(${codigos.slice(i, i + 200).join(",")})&order=id`));
+  if (linhas.some(l => l.refazer)) {                  // sem código no arquivo: casa por empresa + nome, então precisa do cadastro todo
+    cadastro = await db.listar("funcionarios?select=id,codigo,nome,empresa&order=id");
+  } else {
+    const codigos = [...new Set(linhas.map(l => l.codigo))];
+    for (let i = 0; i < codigos.length; i += 200) {
+      cadastro = cadastro.concat(await db.listar(`funcionarios?select=id,codigo,nome,empresa&codigo=in.(${codigos.slice(i, i + 200).join(",")})&order=id`));
+    }
   }
   const atual = new Map();
   for (let i = 0; i < cadastro.length; i += 200) {

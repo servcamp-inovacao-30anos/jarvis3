@@ -1,5 +1,8 @@
-// api/_aso_importar.js — importa o relatório "Relação de exames a vencer" (Excel) para o ASO da Programação de Férias.
-// Lê só 3 colunas — Código, Nome do Funcionario e Últ.Exame — e compara com o que está no banco. Não grava nada aqui:
+// api/_aso_importar.js — importa relatórios em Excel para o ASO da Programação de Férias. Dois formatos, reconhecidos pelo cabeçalho:
+//   1. "Relação de exames a vencer": Código, Nome do Funcionario, Últ.Exame  → casa por código + nome.
+//   2. "Convocação de Exames":        Empresa, Nome, Refazer em              → casa por empresa + nome; o último periódico
+//      é "Refazer em" menos 365 dias (o mesmo prazo que o ASO usa: vence = último + 365).
+// Compara com o que está no banco. Não grava nada aqui:
 // quem grava é a rota (api/_ferias.js, t=aso-importar), depois que a pessoa conferiu a lista.
 "use strict";
 
@@ -11,6 +14,8 @@ const nomeNorm = s => semAcento(s).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").rep
 
 const ehCodigo = c => /^(codigo|re|matricula)$/.test(c);
 const ehNome = c => /^nome(do)?(funcionario|colaborador)?$/.test(c);
+const ehEmpresa = c => c === "empresa";
+const ehRefazer = c => /^refazer(em)?$/.test(c);
 const ehData = c => /^(ult(imo)?(s)?(exame|periodico)|dataultimoexame|dataultexame)$/.test(c);
 
 const dois = n => String(n).padStart(2, "0");
@@ -35,6 +40,24 @@ function dataReal(v) {
   return !isNaN(d) && d.toISOString().slice(0, 10) === v;
 }
 
+const DIA = 86400000;
+// "Refazer em" (serial/Date/texto) -> último periódico = 365 dias antes. "" se vazio ou "sem histórico"; null se não entendi.
+function ultimoDoRefazer(v) {
+  if (typeof v === "string" && /^\s*sem\b/i.test(v)) return "";
+  const d = lerData(v);
+  if (!d) return d;
+  if (!dataReal(d)) return null;
+  return new Date(Date.parse(d + "T00:00:00Z") - 365 * DIA).toISOString().slice(0, 10);
+}
+// "Serv Camp Terceirização… (Serv Camp Facilities)" -> "FACILITES"; "… (Serv Camp)" -> "SERV CAMP"; desconhecida -> null
+function grupoEmpresa(e) {
+  const t = semAcento(e).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!t) return null;
+  if (t.includes("facilit")) return "FACILITES";
+  if (t.includes("servcamp")) return "SERV CAMP";
+  return null;
+}
+
 // Lê o arquivo (Buffer). O relatório repete o cabeçalho a cada cliente: cada bloco é lido com o seu próprio cabeçalho.
 function lerRelatorio(buf) {
   let wb;
@@ -47,15 +70,24 @@ function lerRelatorio(buf) {
     rows.forEach((r, i) => {
       const ks = r.map(chave);
       const iC = ks.findIndex(ehCodigo), iN = ks.findIndex(ehNome), iD = ks.findIndex(ehData);
-      if (iC >= 0 && iN >= 0 && iD >= 0) { col = { c: iC, n: iN, d: iD }; achouCabecalho = true; return; }
+      const iE = ks.findIndex(ehEmpresa), iR = ks.findIndex(ehRefazer);
+      if (iC >= 0 && iN >= 0 && iD >= 0) { col = { tipo: "codigo", c: iC, n: iN, d: iD }; achouCabecalho = true; return; }
+      if (iE >= 0 && iN >= 0 && iR >= 0) { col = { tipo: "empresa", e: iE, n: iN, d: iR }; achouCabecalho = true; return; }
       if (!col) return;
+      const nome = String(r[col.n] == null ? "" : r[col.n]).trim();
+      if (col.tipo === "empresa") {
+        const empresa = String(r[col.e] == null ? "" : r[col.e]).trim();
+        if (!nome || !empresa) return;
+        linhas.push({ linha: i + 1, codigo: null, empresa, nome, bruto: r[col.d], refazer: true });
+        return;
+      }
       const cod = r[col.c];
       const num = typeof cod === "number" ? cod : (/^\d+$/.test(String(cod == null ? "" : cod).trim()) ? Number(String(cod).trim()) : NaN);
       if (!Number.isInteger(num) || num <= 0) return;     // linhas de total, cliente, em branco…
-      linhas.push({ linha: i + 1, codigo: num, nome: String(r[col.n] == null ? "" : r[col.n]).trim(), bruto: r[col.d] });
+      linhas.push({ linha: i + 1, codigo: num, nome, bruto: r[col.d] });
     });
   }
-  if (!achouCabecalho) throw new Error("Não achei as colunas Código, Nome do Funcionario e Últ.Exame neste arquivo.");
+  if (!achouCabecalho) throw new Error("Não achei as colunas neste arquivo. Use o relatório com Código, Nome do Funcionario e Últ.Exame, ou o de Convocação de Exames com Empresa, Nome e Refazer em.");
   return linhas;
 }
 
@@ -70,29 +102,48 @@ function mesmoNome(a, b) {
 
 // linhas: do relatório · cadastro: [{id,codigo,nome}] · asoAtual: Map(funcionario_id -> "aaaa-mm-dd"|null) · hoje: "aaaa-mm-dd"
 function planejar(linhas, cadastro, asoAtual, hoje) {
-  const porCodigo = new Map();
-  cadastro.forEach(f => { if (!porCodigo.has(f.codigo)) porCodigo.set(f.codigo, []); porCodigo.get(f.codigo).push(f); });
+  const porCodigo = new Map(), porNome = new Map();
+  cadastro.forEach(f => {
+    if (!porCodigo.has(f.codigo)) porCodigo.set(f.codigo, []);
+    porCodigo.get(f.codigo).push(f);
+    const n = nomeNorm(f.nome);
+    if (!porNome.has(n)) porNome.set(n, []);
+    porNome.get(n).push(f);
+  });
 
   // o mesmo código duas vezes no arquivo: vale a data mais recente
   const unicos = new Map();
   let repetidos = 0;
   linhas.forEach(l => {
-    const d = lerData(l.bruto);
-    const ant = unicos.get(l.codigo);
-    if (!ant) { unicos.set(l.codigo, { ...l, data: d }); return; }
+    const d = l.refazer ? ultimoDoRefazer(l.bruto) : lerData(l.bruto);
+    const k = l.refazer ? "E|" + (grupoEmpresa(l.empresa) || l.empresa) + "|" + nomeNorm(l.nome) : "C|" + l.codigo;
+    const ant = unicos.get(k);
+    if (!ant) { unicos.set(k, { ...l, data: d }); return; }
     repetidos++;
-    if (d && (!ant.data || d > ant.data)) unicos.set(l.codigo, { ...l, data: d });
+    if (d && (!ant.data || d > ant.data)) unicos.set(k, { ...l, data: d });
   });
 
   const itens = [];
   for (const l of unicos.values()) {
     const base = { codigo: l.codigo, nome: l.nome, nova: l.data || null, linha: l.linha };
+    if (l.refazer) base.empresa = l.empresa;
     if (l.data === "") { itens.push({ ...base, status: "sem_data" }); continue; }
     if (l.data === null || !dataReal(l.data) || l.data < "2000-01-01" || l.data > hoje) { itens.push({ ...base, status: "data_invalida", nova: null, bruto: String(l.bruto) }); continue; }
-    const cands = porCodigo.get(l.codigo) || [];
-    if (!cands.length) { itens.push({ ...base, status: "sem_cadastro" }); continue; }
-    const f = cands.find(c => mesmoNome(c.nome, l.nome));
-    if (!f) { itens.push({ ...base, status: "nome_diferente", nome_sistema: cands[0].nome }); continue; }
+    let f;
+    if (l.refazer) {
+      // empresa + nome: o nome precisa bater e a empresa também (quando as duas são conhecidas)
+      const g = grupoEmpresa(l.empresa);
+      const mesmos = [].concat(...[...porNome.entries()].filter(([n]) => n === nomeNorm(l.nome) || mesmoNome(n, l.nome)).map(e => e[1]));
+      if (!mesmos.length) { itens.push({ ...base, status: "sem_cadastro" }); continue; }
+      f = mesmos.find(c => { const gc = grupoEmpresa(c.empresa); return !g || !gc || g === gc; });
+      if (!f) { itens.push({ ...base, status: "empresa_diferente", nome_sistema: mesmos[0].nome, empresa_sistema: mesmos[0].empresa }); continue; }
+      base.codigo = f.codigo;
+    } else {
+      const cands = porCodigo.get(l.codigo) || [];
+      if (!cands.length) { itens.push({ ...base, status: "sem_cadastro" }); continue; }
+      f = cands.find(c => mesmoNome(c.nome, l.nome));
+      if (!f) { itens.push({ ...base, status: "nome_diferente", nome_sistema: cands[0].nome }); continue; }
+    }
     const atual = asoAtual.get(f.id) || null;
     const x = { ...base, funcionario_id: f.id, nome_sistema: f.nome, atual };
     if (atual === l.data) x.status = "igual";
@@ -105,4 +156,4 @@ function planejar(linhas, cadastro, asoAtual, hoje) {
   return { itens, resumo };
 }
 
-module.exports = { lerRelatorio, planejar, lerData, mesmoNome, nomeNorm };
+module.exports = { lerRelatorio, planejar, lerData, mesmoNome, nomeNorm, ultimoDoRefazer, grupoEmpresa };
