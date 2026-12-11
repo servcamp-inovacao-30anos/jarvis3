@@ -127,8 +127,8 @@ test("ícones: RH (pessoas com a mão) no trilho da categoria RH e ASO com o íc
 test("Programação de Férias: ?so=afast e ?so=hist abrem só a tela, e só para quem tem a aba", () => {
   assert.match(ferias, /const SO_AFAST = new URLSearchParams\(location\.search\)\.get\('so'\) === 'afast';/);
   assert.match(ferias, /const SO_HIST = new URLSearchParams\(location\.search\)\.get\('so'\) === 'hist';/);
-  assert.match(ferias, /const SO_TELA = SO_RH \|\| SO_FIN \|\| SO_ASO \|\| SO_AFAST \|\| SO_HIST;/);
-  assert.match(ferias, /html\.so-afast \.lateral,html\.so-hist \.lateral\{display:none!important\}/);
+  assert.match(ferias, /const SO_TELA = SO_RH \|\| SO_FIN \|\| SO_ASO \|\| SO_AFAST \|\| SO_HIST \|\| SO_SOLIC;/);
+  assert.match(ferias, /html\.so-afast \.lateral,html\.so-hist \.lateral,html\.so-solic \.lateral\{display:none!important\}/);
   assert.match(ferias, /if\(SO_AFAST\) return 'afast';/);
   assert.match(ferias, /if\(SO_HIST\) return 'hist';/);
   assert.match(ferias, /if\(SO_AFAST && !pode\('abas','afastados'\)\)\{ semAcessoNoJarvis\(/);
@@ -223,5 +223,5 @@ test("ASO e Financeiro (Programação de Férias) ficam sem a barra do topo: só
 
 test("ASO ocupa a área toda e abre maior (zoom da pele acompanha a largura, só nele)", () => {
   assert.ok(ferias.includes('<script id="escala-auto">') && ferias.includes("MAX = 1.3") && ferias.includes("qual === 'rh'"));
-  assert.ok(index.includes("body.pg-cheio .cnt{padding:0;}") && index.includes('["ferias","feriasafast","feriashist","asoferias","finferias"].includes(p)'));
+  assert.ok(index.includes("body.pg-cheio .cnt{padding:0;}") && index.includes('["ferias","feriasafast","feriashist","feriassolic","asoferias","finferias"].includes(p)'));
 });

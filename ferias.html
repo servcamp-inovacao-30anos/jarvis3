@@ -567,6 +567,32 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 .op.alteracao{background:var(--surface-3);color:var(--ink-2)}
 #print-area{display:none}
 
+/* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) */
+#tela-solic .solic-wrap{max-width:760px;margin:0 auto;display:grid;gap:26px;padding:4px 0 24px}
+#tela-solic h2{font-size:17px;margin:0 0 4px}
+#tela-solic h3{font-size:14px;margin:0 0 2px;color:var(--ink-2)}
+#tela-solic .solic-dica{font-size:13px;color:var(--ink-3);margin:0 0 12px}
+#tela-solic textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical;min-height:88px;box-sizing:border-box}
+#tela-solic .solic-acoes{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#tela-solic .solic-btn{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid var(--accent);
+  background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+#tela-solic .solic-btn:disabled{opacity:.55;cursor:default}
+#tela-solic .solic-btn-sec{background:transparent;color:var(--ink-2);border-color:var(--line)}
+#tela-solic .solic-btn-sec.gravando{border-color:var(--crit);color:var(--crit)}
+#tela-solic #solic-gravando{font-size:12.5px;font-weight:700;color:var(--crit)}
+#tela-solic .solic-msg{font-size:12.5px;font-weight:600;margin-top:8px;min-height:16px}
+#tela-solic .solic-msg.erro{color:var(--crit)}
+#tela-solic .solic-msg.ok{color:var(--ok)}
+#tela-solic .solic-lista{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#tela-solic .solic-lista:empty{display:none}
+#tela-solic .solic-item{padding:14px 18px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+#tela-solic .solic-item:last-child{border-bottom:0}
+#tela-solic .solic-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tela-solic .solic-quando{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-3)}
+#tela-solic .solic-desc{font-size:14px;white-space:pre-wrap}
+#tela-solic .solic-decisao{display:flex;gap:8px;margin-top:4px}
+
 
 /* ---------- barra lateral ---------- */
 .app-grid{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;align-items:start}
@@ -585,10 +611,10 @@ html.so-fin #btn-volta{pointer-events:none;cursor:default}
 html.so-aso .lateral{display:none!important}
 html.so-aso .app-grid{display:block}
 html.so-aso #btn-volta{pointer-events:none;cursor:default}
-/* Modos "só Afastados" (?so=afast) e "só Histórico" (?so=hist): submódulos da Programação de Férias no menu Gestão do Jarvis. */
-html.so-afast .lateral,html.so-hist .lateral{display:none!important}
-html.so-afast .app-grid,html.so-hist .app-grid{display:block}
-html.so-afast #btn-volta,html.so-hist #btn-volta{pointer-events:none;cursor:default}
+/* Modos "só Afastados" (?so=afast), "só Histórico" (?so=hist) e "só Solicitações" (?so=solic): submódulos da Programação de Férias no menu Gestão do Jarvis. */
+html.so-afast .lateral,html.so-hist .lateral,html.so-solic .lateral{display:none!important}
+html.so-afast .app-grid,html.so-hist .app-grid,html.so-solic .app-grid{display:block}
+html.so-afast #btn-volta,html.so-hist #btn-volta,html.so-solic #btn-volta{pointer-events:none;cursor:default}
 /* A Programação é da Servix: não tem mais barra lateral nem tela Usuários (quem vê e quem edita vem da Servix). */
 .lateral{display:none!important}
 .app-grid{display:block}
@@ -7160,6 +7186,7 @@ window.addEventListener("load", function(){
     <button type="button" id="nav-rh" aria-pressed="false" title="RH"><span class="ic"><span class="ic-aso" aria-hidden="true"></span></span><span class="lat-rot">RH</span></button>
     <button type="button" id="nav-user" aria-pressed="false" title="Usuários" hidden>
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg></span><span class="lat-rot">Usuários</span></button>
+    <button type="button" id="nav-solic" aria-pressed="false" title="Solicitações" hidden></button>
   </div>
 
   <div class="lat-pe">
@@ -7381,6 +7408,29 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
       <span class="count" id="h-count"></span>
     </div>
     <div class="hist-box" id="hist-box"></div>
+  </div>
+
+  <div id="tela-solic" hidden>
+    <div class="solic-wrap">
+      <section id="solic-enviar" hidden>
+        <h2>Pedir férias para alguém da sua equipe</h2>
+        <p class="solic-dica">Escreva o pedido ou grave um áudio — a fala vira texto na hora, aqui mesmo no navegador. Diga o nome da pessoa, a RE e o mês.</p>
+        <textarea id="solic-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
+        <div class="solic-acoes">
+          <button type="button" id="solic-gravar" class="solic-btn solic-btn-sec">🎤 Gravar áudio</button>
+          <span id="solic-gravando" hidden>● gravando…</span>
+          <button type="button" id="solic-enviar-btn" class="solic-btn">Enviar solicitação</button>
+        </div>
+        <div id="solic-enviar-msg" class="solic-msg" role="status"></div>
+        <h3>Suas solicitações</h3>
+        <div id="solic-minhas-box" class="solic-lista"></div>
+      </section>
+      <section id="solic-revisar" hidden>
+        <h2>Solicitações dos supervisores</h2>
+        <div id="solic-todas-box" class="solic-lista"></div>
+      </section>
+      <div id="solic-sem-acesso" hidden class="empty">Esta tela é só para supervisores e para quem recebe as solicitações.</div>
+    </div>
   </div>
 
   <div id="tela-fin" hidden>
@@ -7682,12 +7732,15 @@ const SO_ASO = new URLSearchParams(location.search).get('so') === 'aso';
 /* ferias.html?so=afast e ?so=hist: Afastados e Histórico abertos sozinhos, como submódulos da Programação de Férias no menu do Jarvis. */
 const SO_AFAST = new URLSearchParams(location.search).get('so') === 'afast';
 const SO_HIST = new URLSearchParams(location.search).get('so') === 'hist';
-const SO_TELA = SO_RH || SO_FIN || SO_ASO || SO_AFAST || SO_HIST;   // uma tela só, sem a Programação por trás
+/* ferias.html?so=solic: Solicitações dos supervisores, submódulo da Programação no menu Gestão do Jarvis. Quem entra é quem supervisiona alguém ativo (manda) ou quem tem a marca recebersolicitacoes (recebe). */
+const SO_SOLIC = new URLSearchParams(location.search).get('so') === 'solic';
+const SO_TELA = SO_RH || SO_FIN || SO_ASO || SO_AFAST || SO_HIST || SO_SOLIC;   // uma tela só, sem a Programação por trás
 document.documentElement.classList.toggle('so-rh', SO_RH);
 document.documentElement.classList.toggle('so-fin', SO_FIN);
 document.documentElement.classList.toggle('so-aso', SO_ASO);
 document.documentElement.classList.toggle('so-afast', SO_AFAST);
 document.documentElement.classList.toggle('so-hist', SO_HIST);
+document.documentElement.classList.toggle('so-solic', SO_SOLIC);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
@@ -7698,6 +7751,7 @@ function aplicarAbas(){
   $('#nav-user').hidden    = true;   // a tela Usuários acabou: logins e permissões são da Servix
   $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
   $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
+  $('#nav-solic').hidden   = true;   // Solicitações é submódulo no menu Gestão do Jarvis, não a barra lateral da Programação
 }
 function telaInicial(){
   if(SO_RH) return 'rh';
@@ -7705,6 +7759,7 @@ function telaInicial(){
   if(SO_ASO) return 'aso';
   if(SO_AFAST) return 'afast';
   if(SO_HIST) return 'hist';
+  if(SO_SOLIC) return 'solic';
   if(pode('abas','programacao')) return 'escala';
   return 'escala';
 }
@@ -8053,6 +8108,7 @@ async function iniciar(){
   }
 
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
+  EU.solicitante = !!(FE_EU && FE_EU.solicitante); EU.revisor = !!(FE_EU && FE_EU.revisor);
   $('#tela-login').hidden = true;
   $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
@@ -8072,6 +8128,7 @@ async function iniciar(){
   if(SO_ASO && !pode('abas','aso')){ semAcessoNoJarvis('Você não tem acesso ao ASO. Fale com o Departamento Pessoal.', 'asoferias'); return; }
   if(SO_AFAST && !pode('abas','afastados')){ semAcessoNoJarvis('Você não tem acesso aos Afastados. Fale com o Departamento Pessoal.', 'feriasafast'); return; }
   if(SO_HIST && !pode('abas','historico')){ semAcessoNoJarvis('Você não tem acesso ao Histórico. Fale com o Departamento Pessoal.', 'feriashist'); return; }
+  if(SO_SOLIC && !EU.solicitante && !EU.revisor){ semAcessoNoJarvis('Esta tela é só para supervisores e para quem recebe as solicitações. Fale com o Departamento Pessoal.', 'feriassolic'); return; }
   const volta = SO_TELA ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
   if(SO_TELA) $('#tela-app').hidden = false;
@@ -8457,7 +8514,8 @@ const TITULO_TELA = {
   hist:    { txt:'Histórico',    ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></svg>' },
   fin:     { txt:'Financeiro',   ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M9.5 19V5M15 19v-7M20.5 19v-11"/></svg>' },
   rh:      { txt:'RH', ano:false, ic:'<span class="ic-aso" aria-hidden="true"></span>' },
-  user:    { txt:'Usuários',     ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg>' }
+  user:    { txt:'Usuários',     ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg>' },
+  solic:   { txt:'Solicitações', ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v9H9l-5 4V4z"/><path d="M20 9v8l-3-2h-5"/></svg>' }
 };
 
 function tituloDaTela(qual){
@@ -11341,10 +11399,10 @@ function mostrarTela(qual){
   TELA_ATUAL = qual;
   const telas = {escala:'#tela-escala', alertas:'#tela-alertas', hist:'#tela-hist',
                  user:'#tela-user', afast:'#tela-afast',
-                 fin:'#tela-fin', aso:'#tela-aso', rh:'#tela-rh'};
+                 fin:'#tela-fin', aso:'#tela-aso', rh:'#tela-rh', solic:'#tela-solic'};
   const navs  = {escala:'#nav-escala',  alertas:'#nav-alertas',  hist:'#nav-hist',
                  user:'#nav-user',  afast:'#nav-afast',
-                 fin:'#nav-fin',   aso:'#nav-aso', rh:'#nav-rh'};
+                 fin:'#nav-fin',   aso:'#nav-aso', rh:'#nav-rh', solic:'#nav-solic'};
   Object.keys(telas).forEach(k => {
     $(telas[k]).hidden = (k !== qual);
     $(navs[k]).setAttribute('aria-pressed', String(k === qual));
@@ -11375,6 +11433,7 @@ function mostrarTela(qual){
   if(qual === 'afast') desenharAfastados();
   if(typeof asoTopo === 'function') asoTopo(qual === 'aso');
   if(qual === 'aso' && typeof asoCarregar === 'function') asoCarregar();
+  if(qual === 'solic') carregarSolicitacoes();
 }
 $('#nav-escala').onclick  = () => mostrarTela('escala');
 $('#btn-volta').onclick   = () => mostrarTela('escala');
@@ -11419,6 +11478,7 @@ $('#nav-rh').onclick = () => mostrarTela('rh');
 $('#nav-afast').onclick   = () => mostrarTela('afast');
 ['input','change'].forEach(ev => $('#af-q').addEventListener(ev, desenharAfastados));
 $('#nav-hist').onclick    = () => mostrarTela('hist');
+$('#nav-solic').onclick   = () => mostrarTela('solic');
 $('#nav-user').onclick    = () => mostrarTela('user');
 $('#h-recarregar').onclick = () => carregarHistorico();
 $('#h-limpar').onclick = () => { $('#h-q').value = ''; $('#h-op').value = ''; desenharHistorico(); };
@@ -11591,6 +11651,121 @@ async function ativarDemitido(h, btn){
   aviso(`Ativado · ${alvo} voltou para a programação`);
   await carregar();
   await carregarHistorico();
+}
+
+/* -------------------- Solicitações de férias -------------------- */
+/* O supervisor escreve ou grava um áudio (a fala vira texto na hora, com o reconhecimento de voz do
+   próprio navegador — nada sai da tela como áudio); quem tem a marca recebersolicitacoes (Configurações)
+   vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
+let SOLIC_RECONHECE = null;   // SpeechRecognition em uso, se estiver gravando
+function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function solicAlternarGravacao(){
+  const bt = $('#solic-gravar');
+  if(SOLIC_RECONHECE){ SOLIC_RECONHECE.stop(); return; }
+  if(!solicSuportaFala()){
+    $('#solic-enviar-msg').textContent = 'Este navegador não grava áudio com transcrição. Escreva o pedido no campo de texto.';
+    $('#solic-enviar-msg').className = 'solic-msg erro';
+    return;
+  }
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const r = new Rec();
+  r.lang = 'pt-BR'; r.interimResults = false; r.continuous = true;
+  const base = $('#solic-texto').value.trim();
+  const parar = () => { $('#solic-gravando').hidden = true; bt.textContent = '🎤 Gravar áudio'; bt.classList.remove('gravando'); SOLIC_RECONHECE = null; };
+  r.onresult = e => {
+    let texto = '';
+    for(let i = e.resultIndex; i < e.results.length; i++) texto += e.results[i][0].transcript;
+    $('#solic-texto').value = (base ? base + ' ' : '') + texto.trim();
+  };
+  r.onerror = parar;
+  r.onend = parar;
+  r.start();
+  SOLIC_RECONHECE = r;
+  $('#solic-gravando').hidden = false;
+  bt.textContent = '⏹ Parar a gravação'; bt.classList.add('gravando');
+}
+$('#solic-gravar').onclick = solicAlternarGravacao;
+
+async function solicEnviar(){
+  const descricao = $('#solic-texto').value.trim();
+  const msg = $('#solic-enviar-msg');
+  if(!descricao){ msg.textContent = 'Escreva ou grave a solicitação antes de enviar.'; msg.className = 'solic-msg erro'; return; }
+  const bt = $('#solic-enviar-btn'); bt.disabled = true;
+  msg.textContent = 'Enviando…'; msg.className = 'solic-msg';
+  try{
+    const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-criar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jarvisToken() },
+      body: JSON.stringify({ descricao })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+    $('#solic-texto').value = '';
+    msg.textContent = 'Solicitação enviada!'; msg.className = 'solic-msg ok';
+    await carregarSolicitacoes();
+  }catch(e){
+    msg.textContent = 'Não consegui enviar: ' + ((e && e.message) || e); msg.className = 'solic-msg erro';
+  }finally{ bt.disabled = false; }
+}
+$('#solic-enviar-btn').onclick = solicEnviar;
+
+const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Atendida', recusada: 'Recusada' };
+const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
+function solicCartao(s, comAcoes){
+  const d = new Date(s.criado_em);
+  const div = el('div', 'solic-item');
+  div.innerHTML = `<div class="solic-cab"><span class="op ${SOLIC_OP[s.status] || 'alteracao'}">${SOLIC_ROTULO[s.status] || s.status}</span>` +
+    `<b>${escapar(s.supervisor_nome)}</b><span class="solic-quando">${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>` +
+    `<div class="solic-desc">${escapar(s.descricao)}</div>`;
+  if(comAcoes && s.status === 'pendente'){
+    const acoes = el('div', 'solic-decisao');
+    const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Atender';
+    ok.onclick = () => solicResponder(s.id, 'atendida', div);
+    const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
+    nao.onclick = () => solicResponder(s.id, 'recusada', div);
+    acoes.appendChild(ok); acoes.appendChild(nao);
+    div.appendChild(acoes);
+  }
+  return div;
+}
+async function solicResponder(id, status, div){
+  div.style.opacity = '.5';
+  try{
+    const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-responder', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jarvisToken() },
+      body: JSON.stringify({ id, status })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+    await carregarSolicitacoes();
+  }catch(e){
+    div.style.opacity = '';
+    aviso('Não consegui marcar: ' + ((e && e.message) || e), true);
+  }
+}
+async function carregarSolicitacoes(){
+  $('#solic-enviar').hidden = !EU.solicitante;
+  $('#solic-revisar').hidden = !EU.revisor;
+  $('#solic-sem-acesso').hidden = !!(EU.solicitante || EU.revisor);
+  if(!EU.solicitante && !EU.revisor) return;
+  try{
+    const r = await fetch('/api/rh?modulo=ferias&t=solicitacoes-listar', { headers: { Authorization: 'Bearer ' + jarvisToken() } });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+    if(EU.revisor){
+      const box = $('#solic-todas-box'); box.innerHTML = '';
+      if(!j.linhas.length) box.innerHTML = '<div class="empty">Nenhuma solicitação ainda.</div>';
+      else j.linhas.forEach(s => box.appendChild(solicCartao(s, true)));
+    }
+    if(EU.solicitante){
+      const box = $('#solic-minhas-box'); box.innerHTML = '';
+      const minhas = EU.revisor ? j.linhas.filter(s => s.supervisor_id === EU.uid) : j.linhas;
+      if(!minhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
+      else minhas.forEach(s => box.appendChild(solicCartao(s, false)));
+    }
+  }catch(e){
+    const box = $('#solic-todas-box') || $('#solic-minhas-box');
+    if(box) box.innerHTML = '<div class="empty">Não consegui carregar: ' + escapar((e && e.message) || String(e)) + '</div>';
+  }
 }
 
 /* -------------------- eventos de filtro -------------------- */

@@ -560,6 +560,94 @@ test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica
   assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "a marca do ASO só vale na rota do ASO; não muda o papel na Programação");
 });
 
+// ---- Solicitações de férias: o supervisor manda (texto ou fala já transcrita no navegador), quem tem a marca "recebersolicitacoes" decide ----
+
+function comFuncionario(extra = {}) {
+  const t = base();
+  t.usuarios.push({ id: "u-adr", nome: "Adriano Macedo", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "adrianomacedo" });
+  t.funcionarios = [{ id: 1, codigo: 30, nome: "Alan", situacao: "ativo", supervisor: "Adriano Macedo" }];
+  t.app_users = [...(t.app_users || []), ...(extra.app_users || [])];
+  return t;
+}
+
+test("t=eu: solicitante é automático (supervisor de alguém ativo, ou administrador/dona da Servix); revisor só com a marca recebersolicitacoes", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(comFuncionario());
+  const adr = await pede("adrianomacedo", { query: { t: "eu" } });
+  assert.strictEqual(adr.body.solicitante, true, "é supervisor do Alan, que está ativo");
+  assert.strictEqual(adr.body.revisor, false, "sem a marca recebersolicitacoes");
+
+  const amauri = await pede("amauri", { query: { t: "eu" } });
+  assert.strictEqual(amauri.body.solicitante, false, "não supervisiona ninguém nem é administrador");
+
+  const joyce = await pede("joyce", { query: { t: "eu" } });
+  assert.strictEqual(joyce.body.solicitante, true, "dona: manda mesmo sem supervisionar ninguém");
+  assert.strictEqual(joyce.body.revisor, true, "dona: também recebe, mesmo sem a marca");
+
+  ferias.limparMarcas();
+  ambiente(comFuncionario({ app_users: [{ user_key: "adrianomacedo", perms: { guias: { recebersolicitacoes: true } }, ativo: true }] }));
+  const adr2 = await pede("adrianomacedo", { query: { t: "eu" } });
+  assert.strictEqual(adr2.body.revisor, true, "com a marca, também vira revisor");
+});
+
+test("Solicitações: criar exige ser supervisor de alguém ativo (ou administrador); vazio não grava", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(comFuncionario());
+
+  const negado = await pede("amauri", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Solicito férias para o Alan" } });
+  assert.strictEqual(negado.statusCode, 403);
+
+  const vazio = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "   " } });
+  assert.strictEqual(vazio.statusCode, 400);
+  assert.strictEqual((a.tabelas.solicitacoes_ferias || []).length, 0);
+
+  const r = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Solicito férias para o Alan da RE 30, para agosto de 2027" } });
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(a.tabelas.solicitacoes_ferias.length, 1);
+  const linha = a.tabelas.solicitacoes_ferias[0];
+  assert.strictEqual(linha.supervisor_nome, "Adriano Macedo");
+  assert.strictEqual(linha.status, "pendente");
+  assert.ok(linha.descricao.includes("RE 30"));
+
+  const j = await pede("joyce", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "teste da dona" } });
+  assert.strictEqual(j.statusCode, 200, "a dona manda mesmo sem supervisionar ninguém");
+});
+
+test("Solicitações: quem manda só vê as próprias; quem recebe vê todas e marca Atendida/Recusada", async () => {
+  ferias.limparMarcas();
+  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { recebersolicitacoes: true } }, ativo: true }] });
+  t.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "jussilenealmeida" });
+  t.funcionarios.push({ id: 2, codigo: 31, nome: "Outra Pessoa", situacao: "ativo", supervisor: "Jussilene Almeida" });
+  const a = ambiente(t);
+
+  await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "pedido do Adriano" } });
+  await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "pedido da Jussilene" } });
+
+  const vistoPeloAdriano = await pede("adrianomacedo", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(vistoPeloAdriano.body.revisor, false);
+  assert.strictEqual(vistoPeloAdriano.body.linhas.length, 1, "só vê o que ele mesmo mandou");
+  assert.strictEqual(vistoPeloAdriano.body.linhas[0].descricao, "pedido do Adriano");
+
+  const vistoPelaJussilene = await pede("jussilenealmeida", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(vistoPelaJussilene.body.revisor, true);
+  assert.strictEqual(vistoPelaJussilene.body.linhas.length, 2, "quem recebe vê de todo mundo");
+
+  const id = vistoPelaJussilene.body.linhas.find(l => l.descricao === "pedido do Adriano").id;
+
+  const negado = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(negado.statusCode, 403, "quem manda não pode responder");
+
+  const statusInvalido = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "sei-la" } });
+  assert.strictEqual(statusInvalido.statusCode, 400);
+
+  const ok = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(ok.statusCode, 200);
+  const linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "atendida");
+  assert.strictEqual(linha.respondido_nome, "Jussilene Almeida");
+  assert.ok(linha.respondido_em);
+});
+
 test("Servix: a plataforma não tem mais configuração própria; Administrador antigo sem marca vira Consulta (a Servix é a fonte)", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix());

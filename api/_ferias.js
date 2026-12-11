@@ -69,6 +69,8 @@ async function marcasDaServix(db, chave) {
     abas: [marca("ferias", true) ? "programacao" : null, marca("feriasafast", true) ? "afastados" : null,
            marca("asoferias", true) ? "aso" : null, marca("feriashist", admin) ? "historico" : null].filter(Boolean),
     financeiro: guias.finferias === true,
+    // recebe os pedidos de férias que os supervisores mandam (tela Solicitações) e marca Atendida/Recusada
+    receberSolicitacoes: marca("recebersolicitacoes", admin),
     admin
   };
   _marcas.set(chave, { em: agora, v });
@@ -278,6 +280,57 @@ async function importarAso(db, req, res, eu) {
   return res.status(200).json({ ok: true, simulado: simular, gravados: simular ? 0 : mudar.length, resumo: plano.resumo, itens: plano.itens });
 }
 
+// ---------- Solicitações de férias: o supervisor manda (escrito ou falado — a fala já chega transcrita
+// pelo navegador, aqui só entra texto) um pedido para alguém da equipe dele; quem tem a marca
+// "recebersolicitacoes" (ex.: Jussilene e Marcelo) vê todas e decide fora da tela; aqui só marca o status.
+// Quem pode mandar é automático: todo mundo que já aparece como supervisor de algum colaborador ativo
+// no cadastro, sem precisar de permissão própria para isso. ----------
+async function souSupervisorAtivo(db, nome) {
+  if (!nome) return false;
+  const linhas = await db.obter(`funcionarios?select=id&situacao=eq.ativo&supervisor=ilike.${encodeURIComponent(nome)}&limit=1`);
+  return linhas.length > 0;
+}
+// Supervisor de alguém ativo, ou administrador/dona/master da Servix (a pedido dela em 11/12:
+// os administradores também mandam solicitação, não só quem supervisiona alguém)
+async function podeSolicitar(db, eu, ator) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master" || (await marcasDaServix(db, ator)).admin) return true;
+  return souSupervisorAtivo(db, eu.nome);
+}
+// Quem recebe as solicitações e decide (Atendida/Recusada): a marca "recebersolicitacoes" — dona e master sempre
+async function podeReceberSolicitacoes(db, eu, ator) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master") return true;
+  return !!(await marcasDaServix(db, ator)).receberSolicitacoes;
+}
+const SOLICITACAO_STATUS = new Set(["atendida", "recusada"]);
+async function criarSolicitacao(db, req, res, eu, ator) {
+  if (!(await podeSolicitar(db, eu, ator))) return recusa(res, 403, "Só quem é supervisor de alguém na Programação (ou administrador da Servix) pode mandar uma solicitação.");
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const descricao = String(b.descricao || "").trim().slice(0, 2000);
+  if (!descricao) return recusa(res, 400, "Escreva ou grave a solicitação antes de enviar.");
+  await db.inserir("solicitacoes_ferias", [{ supervisor_id: eu.id, supervisor_nome: eu.nome, descricao, status: "pendente" }]);
+  return res.status(200).json({ ok: true });
+}
+async function listarSolicitacoes(db, req, res, eu, ator) {
+  const revisor = await podeReceberSolicitacoes(db, eu, ator);
+  const filtro = revisor ? "" : `&supervisor_id=eq.${encodeURIComponent(eu.id)}`;
+  const linhas = await db.listar(`solicitacoes_ferias?select=*&order=criado_em.desc${filtro}`);
+  return res.status(200).json({ ok: true, revisor, linhas });
+}
+async function responderSolicitacao(db, req, res, eu, ator) {
+  if (!(await podeReceberSolicitacoes(db, eu, ator))) return recusa(res, 403, "Só quem recebe as solicitações pode marcar o status.");
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const id = Number(b.id);
+  const status = String(b.status || "");
+  if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, "Solicitação inválida.");
+  if (!SOLICITACAO_STATUS.has(status)) return recusa(res, 400, "Status inválido.");
+  await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=eq.pendente`, {
+    status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
+  });
+  return res.status(200).json({ ok: true });
+}
+
 // ---------- tela Usuários: acabou. Logins e permissões são da Servix (Configurações › Usuários e 👁️ Guias) ----------
 function usuarios(req, res) {
   return res.status(410).json({ erro: "A gestão de logins e permissões passou para a Servix (Configurações)." });
@@ -292,7 +345,24 @@ module.exports = async function ferias(req, res) {
   try {
     const q = req.query || {};
     const eu = await aplicarMarcasDaServix(db, await euDe(db, ator, q.nome), ator);
-    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator) });
+    if (q.t === "eu" && req.method === "GET") {
+      return res.status(200).json({
+        uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator),
+        solicitante: await podeSolicitar(db, eu, ator), revisor: await podeReceberSolicitacoes(db, eu, ator)
+      });
+    }
+    if (q.t === "solicitacao-criar") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      return await criarSolicitacao(db, req, res, eu, ator);
+    }
+    if (q.t === "solicitacoes-listar") {
+      if (req.method !== "GET") return recusa(res, 405, "Método não aceito.");
+      return await listarSolicitacoes(db, req, res, eu, ator);
+    }
+    if (q.t === "solicitacao-responder") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      return await responderSolicitacao(db, req, res, eu, ator);
+    }
     if (q.t === "aso-ultimo") {
       if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
       if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");

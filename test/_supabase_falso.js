@@ -13,7 +13,7 @@ function filtrar(linhas, params) {
   let out = linhas;
   for (const [k, v] of params) {
     if (PARAMS_DE_CONTROLE.has(k)) continue;
-    const m = String(v).match(/^(not\.)?(neq|eq|gte|lte|gt|lt|in|is)\.(.*)$/);
+    const m = String(v).match(/^(not\.)?(neq|eq|gte|lte|gt|lt|in|is|ilike)\.(.*)$/);
     if (!m) continue;
     const [, nao, op, val] = m;
     const passa = l => {
@@ -26,6 +26,10 @@ function filtrar(linhas, params) {
       if (op === "lte") return x <= val;
       if (op === "gt") return x > val;
       if (op === "lt") return x < val;
+      if (op === "ilike") {
+        const pat = "^" + val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$";
+        return new RegExp(pat, "i").test(x);
+      }
       return val.replace(/^\(|\)$/g, "").split(",").includes(x);
     };
     out = out.filter(l => (nao ? !passa(l) : passa(l)));
@@ -86,7 +90,7 @@ function rpc(tabelas, nome, a) {
 function supabaseFalso(tabelas, opcoes) {
   const o = opcoes || {};
   const log = [];
-  const COM_ID = new Set(["pt_ocorrencias", "pt_mensagens", "pt_competencias", "pt_auditoria", "pt_sms_uso", "dashboard_snapshots", "fm_auditoria", "cel_aparelhos", "lig_contatos"]);
+  const COM_ID = new Set(["pt_ocorrencias", "pt_mensagens", "pt_competencias", "pt_auditoria", "pt_sms_uso", "dashboard_snapshots", "fm_auditoria", "cel_aparelhos", "lig_contatos", "solicitacoes_ferias"]);
   global.fetch = async (url, init = {}) => {
     const u = new URL(url);
     const caminho = u.pathname.replace("/rest/v1/", "");
