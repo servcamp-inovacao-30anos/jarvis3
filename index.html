@@ -5135,6 +5135,7 @@ function navTo(p,btn){
   document.getElementById("pg-"+(p==="fmrel"?"bdvrel":p))?.classList.add("active");
   document.getElementById("pgTitle").textContent=PTITLES[p]||p;
   document.getElementById("pgSub").textContent=perLabel();
+  {const ds=document.getElementById("dataStatus");if(ds)ds.style.display=(p==="asoferias"||p==="finferias")?"none":"";} // ASO e Financeiro não usam a planilha do dashboard: sem a barra "Última planilha"
   // o Relatório de Coberturas tem período próprio: o filtro geral (Hoje/Semana/Turno/Área) não vale lá e só confundiria
   {const lig=p==="ligacoes",rel=p==="bdvrel"||p==="fmrel",fb=document.querySelector(".fb"),tt=document.getElementById("pgTitle");if(fb)fb.style.display=rel||lig||p==="ferias"?"none":""; // Feedback de Faltas tem cabeçalho e filtros próprios (referência do Raphael, 10/11/2026)
     if(tt&&tt.parentElement)tt.parentElement.style.visibility=lig?"hidden":"";document.body.classList.toggle("pg-lig",lig);/* tela cheia: o módulo ocupa a área toda (assets/ligacoes/ligacoes.css) */if(rel)document.getElementById("pgSub").textContent=p==="fmrel"?"Visão da coordenação":"Visão da diretoria";}

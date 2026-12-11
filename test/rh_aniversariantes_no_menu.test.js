@@ -215,3 +215,7 @@ test("ASO: a data do último periódico vira botão editável para quem pode (FE
   assert.ok(f.includes("ultimo_exame:'Último periódico (ASO)'"));
   assert.ok(index.includes('{k:"editaso",nome:"ASO",dica:"editar a data do último periódico"}'));
 });
+
+test("ASO e Financeiro (Programação de Férias) escondem a barra \"Última planilha\" do topo", () => {
+  assert.ok(index.includes('ds.style.display=(p==="asoferias"||p==="finferias")?"none":""'));
+});
