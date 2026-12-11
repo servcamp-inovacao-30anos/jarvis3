@@ -283,7 +283,10 @@ test("Servix: quem tem a marca 'editar a Programação' vira Administrador (camp
   assert.ok(j.permissoes.acoes.includes("sar2g") && !j.permissoes.acoes.includes("deletar"), "marcar o Sar2G vem junto; apagar não");
   assert.ok(j.permissoes.servix === true && j.permissoes.abas.includes("programacao"));
   assert.strictEqual(linhaDe(a, "amauri").papel, "consulta");
-  assert.ok(a.tabelas.historico && a.tabelas.historico.some(h => /Servix/.test(h.campo)), "o histórico registra a mudança");
+  // O Histórico é só de Programação, Afastados e ASO: a sincronização automática do papel/permissões
+  // (vinda das marcas da Servix) não entra, e nunca deveria aparecer com o nome da pessoa sincronizada
+  // como se ela mesma tivesse mexido em permissões.
+  assert.ok(!(a.tabelas.historico || []).some(h => /Servix/.test(h.campo)), "a sincronização de permissões não vai para o Histórico");
 });
 
 test("Servix: 'Demissões' libera concluir demissão, reativar e apagar afastamento (ação deletar), sem os campos da tabela", async () => {

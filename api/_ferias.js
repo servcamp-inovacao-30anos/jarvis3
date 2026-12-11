@@ -92,13 +92,11 @@ async function aplicarMarcasDaServix(db, u, chave) {
   if (u.papel === papel && !!u.financeiro === financeiro && base.servix === true &&
       mesmos(base.abas, permissoes.abas) && mesmos(base.campos, campos) && mesmos(base.acoes, acoes)) return u;
   await db.atualizar(`usuarios?id=eq.${encodeURIComponent(u.id)}`, { papel, permissoes, financeiro });
-  const resumo = [papel === "administrador" ? "edita" : "só consulta", campos.length ? "campos: " + campos.join(", ") : "",
-                  acoes.filter(a => ACOES_DA_SERVIX.includes(a)).length ? "ações: " + acoes.filter(a => ACOES_DA_SERVIX.includes(a)).join(", ") : "",
-                  "abas: " + (m.abas.join(", ") || "nenhuma"), financeiro ? "financeiro" : ""].filter(Boolean).join(" · ");
-  await db.inserir("historico", [{
-    tabela: "usuarios", registro_id: 0, operacao: "alteracao", campo: "permissões (Servix)",
-    valor_antigo: u.papel, valor_novo: `${u.nome || chave} → ${resumo}`, autor_id: u.id, autor_nome: u.nome
-  }]);
+  // Não registra no Histórico: isto é só a sincronização automática do papel/permissões a partir das
+  // marcas da Servix (Configurações → Usuários), e não uma alteração feita por alguém na Programação,
+  // nos Afastados ou no ASO. Além disso, antes gravava autor_id/autor_nome da PESSOA sincronizada
+  // (u), não de quem mexeu nas marcas — então aparecia no Histórico como se o próprio colaborador
+  // tivesse feito a alteração.
   return { ...u, papel, permissoes, financeiro };
 }
 const SELECT_USUARIO = "id,nome,email,papel,ativo,dono,financeiro,permissoes,jarvis_user,criado_em";
