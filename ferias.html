@@ -8694,6 +8694,13 @@ function filtrar(pular){
   // ordem alfabética é o padrão; as outras ordens moram na mesma lista das situações
   const cmp = s === 'conflito-posto' ? cpOrdem(conflitos())
                                      : (ORDENS.find(([v]) => v === s) || [,,POR_NOME])[2];
+  /* na ordem alfabética, quem tem o NOME igual ao buscado vem primeiro. A busca também acha quem tem aquele
+     nome como supervisor, posto ou função (buscar "Ronaldo Cimadon" traz ele e os 59 da equipe dele), e ele
+     ficava perdido no meio da lista */
+  if(q && !ehRE(q) && cmp === POR_NOME){
+    const doNome = x => (x.nome||'').toLowerCase().includes(q) ? 1 : 0;
+    return r.sort((a,b) => doNome(b) - doNome(a) || cmp(a,b));
+  }
   return r.sort(cmp);
 }
 
@@ -11606,7 +11613,11 @@ $('#q').addEventListener('input', () => {
   if(MES_PELA_BUSCA){ MES = null; MES_PELA_BUSCA = false; }
   if(!txt){ desenharTudo(); return; }
 
-  const achados = filtrar('mes').filter(x => x.mes_saida);
+  let achados = filtrar('mes').filter(x => x.mes_saida);
+  /* se alguém tem o nome buscado, é ele que a pessoa quer ver: o mês dele manda (senão a equipe que ele
+     supervisiona, espalhada em vários meses, impedia a tela de ir até ele) */
+  const doNome = ehRE(txt) ? [] : achados.filter(x => (x.nome||'').toLowerCase().includes(txt.toLowerCase()));
+  if(doNome.length) achados = doNome;
   if(!achados.length){ desenharTudo(); return; }
   const meses = [...new Set(achados.flatMap(x => (x.modo === 'fracionado' && x.data_saida_2 && x.mes_saida_2) ? [x.mes_saida, x.mes_saida_2] : [x.mes_saida]))];
   if(meses.length === 1){

@@ -537,6 +537,12 @@ test("ferias.html: o botão 'Importar relatório' do ASO só aparece para quem p
   assert.ok(html.includes("fica a do sistema"), "avisa que data mais antiga não substitui");
 });
 
+test("ferias.html: buscar um nome leva ao colaborador (quem tem o nome vem primeiro e o mês dele manda), mesmo que seja supervisor de outros", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  assert.ok(html.includes("const doNome = x => (x.nome||'').toLowerCase().includes(q) ? 1 : 0;"), "o nome buscado vem primeiro na ordem alfabética");
+  assert.ok(html.includes("if(doNome.length) achados = doNome;"), "o mês do nome buscado manda, não o da equipe que ele supervisiona");
+});
+
 test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica guardado", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix(marcas("amauri", { editafast: true, editaso: true })));
