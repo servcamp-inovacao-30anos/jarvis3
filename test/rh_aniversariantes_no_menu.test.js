@@ -220,3 +220,8 @@ test("ASO e Financeiro (Programação de Férias) ficam sem a barra do topo: só
   assert.ok(index.includes('classList.toggle("pg-semtopo",p==="asoferias"||p==="finferias")'));
   assert.ok(index.includes("body.pg-semtopo .topbar>div:first-child,body.pg-semtopo #dataStatus{display:none;}"));
 });
+
+test("ASO ocupa a área toda e abre maior (zoom da pele acompanha a largura, só nele)", () => {
+  assert.ok(ferias.includes("function asoEscala()") && ferias.includes("Math.min(1.3,"));
+  assert.ok(index.includes("body.pg-semtopo .cnt{padding:0;}"));
+});

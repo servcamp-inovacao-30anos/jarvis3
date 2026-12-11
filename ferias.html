@@ -13385,6 +13385,14 @@ $('#aso-pdf').onclick = function(){
   window.print();
 };
 window.addEventListener('afterprint', function(){ document.body.classList.remove('imprime-aso'); });
+/* ASO maior: a pele encolhe a tela a 90% (menos em janela estreita). Aqui o zoom acompanha a largura da janela, de 90% a 130%,
+   sempre deixando a tabela (cerca de 1.300 px de largura) inteira na tela */
+function asoEscala(){
+  if(!document.documentElement.classList.contains('so-aso')) return;
+  var z = Math.max(0.9, Math.min(1.3, Math.floor(innerWidth / 1300 * 100) / 100));
+  document.documentElement.style.setProperty('--escala-tela', String(z));
+}
+asoEscala(); addEventListener('resize', asoEscala);
 
 document.addEventListener('click', function(e){
   if(!e.target.closest) return;
@@ -13422,7 +13430,7 @@ function asoChipsCabem(){
   document.querySelectorAll('#tela-aso .fchip').forEach(function(ch){
     var s = ch.querySelector('select'); if(!s || !ch.offsetParent) return;
     var t = s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : '';
-    ch.style.flex = '0 0 ' + (Math.ceil(cv.measureText(t).width) + 66) + 'px';
+    ch.style.flex = '0 0 ' + (Math.ceil(cv.measureText(t).width * 1.04) + 72) + 'px';
   });
 }
 var asoDesenharBase = asoDesenhar;
