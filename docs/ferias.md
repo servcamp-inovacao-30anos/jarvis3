@@ -98,3 +98,25 @@ Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sis
 - Casa por **empresa + nome** (sem acento/maiúscula). Empresa do relatório com "Facilities" → FACILITES; as demais "Serv Camp" → SERV CAMP. Nome que só existe em outra empresa não é alterado.
 - Último periódico = **Refazer em − 365 dias** (o ASO vence 365 dias depois do último). Ex.: refazer em 23/10/2027 → último 23/10/2026. "sem histórico" é ignorado.
 - Mesmas regras: só grava data mais nova que a do sistema, conferência antes, histórico depois.
+
+## Migrações pendentes (ainda não rodadas em produção, 13/12/2026)
+
+Este Claude Code (nesta sessão) não tem acesso ao projeto Supabase de produção (`agahqqlhajwhklurcjlc`) —
+só a outros dois projetos sem relação. Por isso as migrações abaixo ficaram só preparadas na branch
+`fix/historico-so-programacao-afastados-aso`, para a Joyce rodar na outra máquina dela (que tem acesso
+completo). Rodar **nesta ordem**, cada uma no SQL Editor do Supabase do Jarvis:
+
+1. `docs/ferias-banco-5-solicitacoes.sql` — tabela `solicitacoes_ferias` (supervisor pede férias de alguém
+   da equipe, texto ou áudio transcrito no navegador; quem já pode editar a Programação vê e marca
+   Aceita/Recusada). Sem essa tabela, `GET /api/rh?modulo=ferias&t=solicitacoes-listar` responde 500.
+2. `docs/ferias-banco-6-demitir-mes-fechado.sql` — corrige a trava "Mês fechado" bloqueando o `demitir()`
+   quando a pessoa tem férias gravada em mês fechado (ela arquiva no Histórico antes de apagar, mas a
+   trava de edição manual disparava também nesse apagão interno).
+3. `docs/ferias-banco-7-demitir-preserva-mes-fechado.sql` — redesenha o `demitir()` por cima da correção
+   acima: a férias que já aconteceu (mês fechado, com ou sem Sar2G) deixa de ser apagada e continua
+   aparecendo normal no mês dela; só a parte futura sai da programação. O cadastro vira `situacao =
+   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Depende da
+   migração 6 já ter rodado (reaproveita a mesma trava `jarvis.ignora_trava_mes`).
+
+Depois de rodar as três, conferir uma demissão de teste (RE com férias em mês fechado) e reativar pelo
+Histórico, para ver se a situação volta para "Ativo" sem precisar restaurar nada.
