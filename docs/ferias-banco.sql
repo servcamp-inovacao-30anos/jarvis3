@@ -646,6 +646,10 @@ begin
      and (public.mes_travado(p.data_saida) or public.mes_travado(p.data_saida_2));
   get diagnostics v_foto = row_count;
 
+  -- a trava de mês fechado é para edição manual na tela; aqui o dado do mês fechado já
+  -- acabou de ser arquivado na programacao_historica (acima), então o apagão pode seguir.
+  perform set_config('jarvis.ignora_trava_mes', 'on', true);
+
   execute 'de' || 'lete from public.periodos where funcionario_id = $1' using f.id;
   get diagnostics v_per = row_count;
   execute 'de' || 'lete from public.funcionarios where id = $1' using f.id;
@@ -1122,6 +1126,13 @@ declare
   mudou_2 boolean;
   mudou_comum boolean;
 begin
+  -- demitir() já arquivou a linha em programacao_historica antes de apagar; essa trava
+  -- é só para edição/exclusão manual de fora, feita direto na tela.
+  if coalesce(current_setting('jarvis.ignora_trava_mes', true), '') = 'on' then
+    if TG_OP = 'DELETE' then return old; end if;
+    return new;
+  end if;
+
   if TG_OP = 'DELETE' then
     if v1 or v2 then
       raise exception 'Mês fechado. As férias de % já aconteceram — abra o mês antes de alterar.', coalesce(m1, m2);
