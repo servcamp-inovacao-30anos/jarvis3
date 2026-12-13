@@ -7423,8 +7423,10 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
           <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
         </div>
         <div id="solicm-enviar-msg" class="solic-msg" role="status"></div>
-        <h3>Suas solicitações</h3>
-        <div id="solicm-minhas-box" class="solic-lista"></div>
+        <div id="solicm-minhas">
+          <h3>Suas solicitações</h3>
+          <div id="solicm-minhas-box" class="solic-lista"></div>
+        </div>
       </section>
       <section id="solicm-revisar" hidden>
         <h3>Solicitações dos supervisores</h3>
@@ -11704,10 +11706,13 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
 solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
 
 /* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
-   revisar (quem tem a marca recebersolicitacoes), ou os dois, se a pessoa for as duas coisas */
+   revisar (quem tem a marca recebersolicitacoes), ou os dois, se a pessoa for as duas coisas.
+   Quem revisa já vê tudo (inclusive os próprios pedidos) na lista de baixo, então "Suas solicitações"
+   só aparece para quem manda mas NÃO revisa — senão o próprio pedido apareceria duas vezes. */
 $('#nav-solic-rapido').onclick = () => {
   $('#solicm-enviar-msg').textContent = ''; $('#solicm-enviar-msg').className = 'solic-msg';
   $('#solicm-enviar').hidden = !EU.solicitante;
+  $('#solicm-minhas').hidden = EU.revisor;
   $('#solicm-revisar').hidden = !EU.revisor;
   $('#solic-modal').showModal();
   carregarSolicitacoes();
@@ -11759,11 +11764,10 @@ async function carregarSolicitacoes(){
       if(!j.linhas.length) box.innerHTML = '<div class="empty">Nenhuma solicitação ainda.</div>';
       else j.linhas.forEach(s => box.appendChild(solicCartao(s, true)));
     }
-    if(EU.solicitante){
+    if(EU.solicitante && !EU.revisor){
       const box = $('#solicm-minhas-box'); box.innerHTML = '';
-      const minhas = EU.revisor ? j.linhas.filter(s => s.supervisor_id === EU.uid) : j.linhas;
-      if(!minhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
-      else minhas.forEach(s => box.appendChild(solicCartao(s, false)));
+      if(!j.linhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
+      else j.linhas.forEach(s => box.appendChild(solicCartao(s, false)));
     }
   }catch(e){
     const box = $('#solicm-todas-box') || $('#solicm-minhas-box');
