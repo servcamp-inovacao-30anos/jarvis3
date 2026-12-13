@@ -224,7 +224,7 @@ const HTML = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
 test("index.html: guia em Gestão para todos, página com a plataforma, carrega só ao abrir", () => {
   assert.ok(HTML.includes(`<div class="ni" data-pg="ferias" onclick="navTo('ferias',this)">`), "sem data-perm: todos veem");
   assert.ok(HTML.includes('<div class="page" id="pg-ferias">'));
-  assert.ok(HTML.includes('<iframe id="fe-frame" title="Programação de Férias" allow="fullscreen"></iframe>'));
+  assert.ok(HTML.includes('<iframe id="fe-frame" title="Programação de Férias" allow="fullscreen; microphone"></iframe>'));
   assert.ok(HTML.includes('else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");}'));
   assert.ok(HTML.includes('ferias:"Programação de Férias"'));
   assert.ok(HTML.includes('fb.style.display=rel||lig||p==="ferias"?"none":""'));

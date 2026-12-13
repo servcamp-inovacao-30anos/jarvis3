@@ -567,8 +567,8 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 .op.alteracao{background:var(--surface-3);color:var(--ink-2)}
 #print-area{display:none}
 
-/* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) — vale para a tela
-   cheia (#tela-solic) e para o atalho rápido da Programação (#solic-modal), os dois usam .solic-wrap */
+/* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) — tudo no modal
+   #solic-modal, aberto pelo botão "Solicitações" da Programação */
 .solic-wrap{max-width:760px;margin:0 auto;display:grid;gap:26px;padding:4px 0 24px}
 .solic-wrap h2{font-size:17px;margin:0 0 4px}
 .solic-wrap h3{font-size:14px;margin:0 0 2px;color:var(--ink-2)}
@@ -611,10 +611,10 @@ html.so-fin #btn-volta{pointer-events:none;cursor:default}
 html.so-aso .lateral{display:none!important}
 html.so-aso .app-grid{display:block}
 html.so-aso #btn-volta{pointer-events:none;cursor:default}
-/* Modos "só Afastados" (?so=afast), "só Histórico" (?so=hist) e "só Solicitações" (?so=solic): submódulos da Programação de Férias no menu Gestão do Jarvis. */
-html.so-afast .lateral,html.so-hist .lateral,html.so-solic .lateral{display:none!important}
-html.so-afast .app-grid,html.so-hist .app-grid,html.so-solic .app-grid{display:block}
-html.so-afast #btn-volta,html.so-hist #btn-volta,html.so-solic #btn-volta{pointer-events:none;cursor:default}
+/* Modos "só Afastados" (?so=afast) e "só Histórico" (?so=hist): submódulos da Programação de Férias no menu Gestão do Jarvis. */
+html.so-afast .lateral,html.so-hist .lateral{display:none!important}
+html.so-afast .app-grid,html.so-hist .app-grid{display:block}
+html.so-afast #btn-volta,html.so-hist #btn-volta{pointer-events:none;cursor:default}
 /* A Programação é da Servix: não tem mais barra lateral nem tela Usuários (quem vê e quem edita vem da Servix). */
 .lateral{display:none!important}
 .app-grid{display:block}
@@ -7186,7 +7186,6 @@ window.addEventListener("load", function(){
     <button type="button" id="nav-rh" aria-pressed="false" title="RH"><span class="ic"><span class="ic-aso" aria-hidden="true"></span></span><span class="lat-rot">RH</span></button>
     <button type="button" id="nav-user" aria-pressed="false" title="Usuários" hidden>
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg></span><span class="lat-rot">Usuários</span></button>
-    <button type="button" id="nav-solic" aria-pressed="false" title="Solicitações" hidden></button>
   </div>
 
   <div class="lat-pe">
@@ -7215,8 +7214,8 @@ window.addEventListener("load", function(){
   <div class="nav">
     <button type="button" id="nav-alertas" aria-pressed="false">Alertas <span class="badge-n" id="n-alertas" hidden>0</span></button>
     <button type="button" id="btn-trava" class="trava" hidden></button>
-    <!-- Atalho para o supervisor pedir férias sem sair da Programação; abre o modal #solic-modal. Só aparece para quem pode mandar solicitação. -->
-    <button type="button" id="nav-solic-rapido" hidden>Solicitar férias</button>
+    <!-- Atalho para pedir férias ou revisar pedidos sem sair da Programação; abre o modal #solic-modal. Só aparece para quem pode mandar ou receber solicitação. -->
+    <button type="button" id="nav-solic-rapido" hidden>Solicitações</button>
   </div>
 
   <style id="avisos-sar2g">
@@ -7412,40 +7411,25 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
     <div class="hist-box" id="hist-box"></div>
   </div>
 
-  <div id="tela-solic" hidden>
-    <div class="solic-wrap">
-      <section id="solic-enviar" hidden>
-        <h2>Pedir férias para alguém da sua equipe</h2>
-        <textarea id="solic-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
-        <div class="solic-acoes">
-          <button type="button" id="solic-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
-          <span id="solic-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
-          <button type="button" id="solic-enviar-btn" class="solic-btn">Enviar solicitação</button>
-        </div>
-        <div id="solic-enviar-msg" class="solic-msg" role="status"></div>
-        <h3>Suas solicitações</h3>
-        <div id="solic-minhas-box" class="solic-lista"></div>
-      </section>
-      <section id="solic-revisar" hidden>
-        <h2>Solicitações dos supervisores</h2>
-        <div id="solic-todas-box" class="solic-lista"></div>
-      </section>
-      <div id="solic-sem-acesso" hidden class="empty">Esta tela é só para supervisores e para quem recebe as solicitações.</div>
-    </div>
-  </div>
-
-  <!-- Atalho da Programação (botão #nav-solic-rapido): pedir férias sem sair da escala, sem a lista de quem recebe -->
+  <!-- Atalho da Programação (botão #nav-solic-rapido): quem pode mandar escreve ou grava; quem recebe vê os pedidos e decide — tudo num modal só, sem tela própria -->
   <dialog id="solic-modal" class="dlg-pergunta">
     <div class="pergunta-corpo solic-wrap">
-      <h3>Solicitação de férias</h3>
-      <textarea id="solicm-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
-      <div class="solic-acoes">
-        <button type="button" id="solicm-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
-        <span id="solicm-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
-        <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
-      </div>
-      <div id="solicm-enviar-msg" class="solic-msg" role="status"></div>
-      <div id="solicm-minhas-box" class="solic-lista"></div>
+      <h3>Solicitações</h3>
+      <section id="solicm-enviar" hidden>
+        <textarea id="solicm-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
+        <div class="solic-acoes">
+          <button type="button" id="solicm-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
+          <span id="solicm-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
+          <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
+        </div>
+        <div id="solicm-enviar-msg" class="solic-msg" role="status"></div>
+        <h3>Suas solicitações</h3>
+        <div id="solicm-minhas-box" class="solic-lista"></div>
+      </section>
+      <section id="solicm-revisar" hidden>
+        <h3>Solicitações dos supervisores</h3>
+        <div id="solicm-todas-box" class="solic-lista"></div>
+      </section>
       <div class="pergunta-pe"><button type="button" class="btn" id="solicm-fechar">Fechar</button></div>
     </div>
   </dialog>
@@ -7749,15 +7733,12 @@ const SO_ASO = new URLSearchParams(location.search).get('so') === 'aso';
 /* ferias.html?so=afast e ?so=hist: Afastados e Histórico abertos sozinhos, como submódulos da Programação de Férias no menu do Jarvis. */
 const SO_AFAST = new URLSearchParams(location.search).get('so') === 'afast';
 const SO_HIST = new URLSearchParams(location.search).get('so') === 'hist';
-/* ferias.html?so=solic: Solicitações dos supervisores, submódulo da Programação no menu Gestão do Jarvis. Quem entra é quem supervisiona alguém ativo (manda) ou quem tem a marca recebersolicitacoes (recebe). */
-const SO_SOLIC = new URLSearchParams(location.search).get('so') === 'solic';
-const SO_TELA = SO_RH || SO_FIN || SO_ASO || SO_AFAST || SO_HIST || SO_SOLIC;   // uma tela só, sem a Programação por trás
+const SO_TELA = SO_RH || SO_FIN || SO_ASO || SO_AFAST || SO_HIST;   // uma tela só, sem a Programação por trás
 document.documentElement.classList.toggle('so-rh', SO_RH);
 document.documentElement.classList.toggle('so-fin', SO_FIN);
 document.documentElement.classList.toggle('so-aso', SO_ASO);
 document.documentElement.classList.toggle('so-afast', SO_AFAST);
 document.documentElement.classList.toggle('so-hist', SO_HIST);
-document.documentElement.classList.toggle('so-solic', SO_SOLIC);
 /* abas da barra lateral conforme as caixinhas */
 function aplicarAbas(){
   const prog = pode('abas','programacao');
@@ -7768,7 +7749,6 @@ function aplicarAbas(){
   $('#nav-user').hidden    = true;   // a tela Usuários acabou: logins e permissões são da Servix
   $('#nav-fin').hidden     = true;   // o Financeiro saiu da Programação de Férias: agora fica no menu Diretoria do Jarvis
   $('#nav-rh').hidden      = true;   // RH saiu da Programação de Férias: agora fica no menu RH do Jarvis
-  $('#nav-solic').hidden   = true;   // Solicitações é submódulo no menu Gestão do Jarvis, não a barra lateral da Programação
 }
 function telaInicial(){
   if(SO_RH) return 'rh';
@@ -7776,7 +7756,6 @@ function telaInicial(){
   if(SO_ASO) return 'aso';
   if(SO_AFAST) return 'afast';
   if(SO_HIST) return 'hist';
-  if(SO_SOLIC) return 'solic';
   if(pode('abas','programacao')) return 'escala';
   return 'escala';
 }
@@ -8126,7 +8105,7 @@ async function iniciar(){
 
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
   EU.solicitante = !!(FE_EU && FE_EU.solicitante); EU.revisor = !!(FE_EU && FE_EU.revisor);
-  $('#nav-solic-rapido').hidden = !EU.solicitante;   // atalho de "Solicitar férias" na Programação
+  $('#nav-solic-rapido').hidden = !(EU.solicitante || EU.revisor);   // atalho de "Solicitações" na Programação
   $('#tela-login').hidden = true;
   $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
@@ -8146,7 +8125,6 @@ async function iniciar(){
   if(SO_ASO && !pode('abas','aso')){ semAcessoNoJarvis('Você não tem acesso ao ASO. Fale com o Departamento Pessoal.', 'asoferias'); return; }
   if(SO_AFAST && !pode('abas','afastados')){ semAcessoNoJarvis('Você não tem acesso aos Afastados. Fale com o Departamento Pessoal.', 'feriasafast'); return; }
   if(SO_HIST && !pode('abas','historico')){ semAcessoNoJarvis('Você não tem acesso ao Histórico. Fale com o Departamento Pessoal.', 'feriashist'); return; }
-  if(SO_SOLIC && !EU.solicitante && !EU.revisor){ semAcessoNoJarvis('Esta tela é só para supervisores e para quem recebe as solicitações. Fale com o Departamento Pessoal.', 'feriassolic'); return; }
   const volta = SO_TELA ? null : telaDeVolta();
   mostrarTela(volta || telaInicial());
   if(SO_TELA) $('#tela-app').hidden = false;
@@ -8532,8 +8510,7 @@ const TITULO_TELA = {
   hist:    { txt:'Histórico',    ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></svg>' },
   fin:     { txt:'Financeiro',   ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M9.5 19V5M15 19v-7M20.5 19v-11"/></svg>' },
   rh:      { txt:'RH', ano:false, ic:'<span class="ic-aso" aria-hidden="true"></span>' },
-  user:    { txt:'Usuários',     ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg>' },
-  solic:   { txt:'Solicitações', ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v9H9l-5 4V4z"/><path d="M20 9v8l-3-2h-5"/></svg>' }
+  user:    { txt:'Usuários',     ano:false, ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M17 11h4M19 9v4"/></svg>' }
 };
 
 function tituloDaTela(qual){
@@ -11417,10 +11394,10 @@ function mostrarTela(qual){
   TELA_ATUAL = qual;
   const telas = {escala:'#tela-escala', alertas:'#tela-alertas', hist:'#tela-hist',
                  user:'#tela-user', afast:'#tela-afast',
-                 fin:'#tela-fin', aso:'#tela-aso', rh:'#tela-rh', solic:'#tela-solic'};
+                 fin:'#tela-fin', aso:'#tela-aso', rh:'#tela-rh'};
   const navs  = {escala:'#nav-escala',  alertas:'#nav-alertas',  hist:'#nav-hist',
                  user:'#nav-user',  afast:'#nav-afast',
-                 fin:'#nav-fin',   aso:'#nav-aso', rh:'#nav-rh', solic:'#nav-solic'};
+                 fin:'#nav-fin',   aso:'#nav-aso', rh:'#nav-rh'};
   Object.keys(telas).forEach(k => {
     $(telas[k]).hidden = (k !== qual);
     $(navs[k]).setAttribute('aria-pressed', String(k === qual));
@@ -11451,7 +11428,6 @@ function mostrarTela(qual){
   if(qual === 'afast') desenharAfastados();
   if(typeof asoTopo === 'function') asoTopo(qual === 'aso');
   if(qual === 'aso' && typeof asoCarregar === 'function') asoCarregar();
-  if(qual === 'solic') carregarSolicitacoes();
 }
 $('#nav-escala').onclick  = () => mostrarTela('escala');
 $('#btn-volta').onclick   = () => mostrarTela('escala');
@@ -11496,7 +11472,6 @@ $('#nav-rh').onclick = () => mostrarTela('rh');
 $('#nav-afast').onclick   = () => mostrarTela('afast');
 ['input','change'].forEach(ev => $('#af-q').addEventListener(ev, desenharAfastados));
 $('#nav-hist').onclick    = () => mostrarTela('hist');
-$('#nav-solic').onclick   = () => mostrarTela('solic');
 $('#nav-user').onclick    = () => mostrarTela('user');
 $('#h-recarregar').onclick = () => carregarHistorico();
 $('#h-limpar').onclick = () => { $('#h-q').value = ''; $('#h-op').value = ''; desenharHistorico(); };
@@ -11675,8 +11650,7 @@ async function ativarDemitido(h, btn){
 /* O supervisor escreve ou grava um áudio (a fala vira texto na hora, com o reconhecimento de voz do
    próprio navegador — nada sai da tela como áudio); quem tem a marca recebersolicitacoes (Configurações)
    vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
-/* liga um formulário de solicitação (textarea + gravar + enviar) aos elementos dados; serve tanto para
-   a tela cheia (solic-*) quanto para o atalho rápido da Programação (solicm-*), sem duplicar a lógica */
+/* liga o formulário de solicitação (textarea + gravar + enviar) do modal aos seus elementos */
 function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
   let reconhece = null;
@@ -11727,29 +11701,18 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
   }
   enviarBtn.onclick = enviar;
 }
-solicLigarForm($('#solic-texto'), $('#solic-gravar'), $('#solic-gravando'), $('#solic-enviar-btn'), $('#solic-enviar-msg'), carregarSolicitacoes);
-solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacaoRapida);
+solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
 
-/* atalho na Programação: abre o modal, sem a lista de quem recebe (isso fica só na tela cheia) */
+/* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
+   revisar (quem tem a marca recebersolicitacoes), ou os dois, se a pessoa for as duas coisas */
 $('#nav-solic-rapido').onclick = () => {
   $('#solicm-enviar-msg').textContent = ''; $('#solicm-enviar-msg').className = 'solic-msg';
+  $('#solicm-enviar').hidden = !EU.solicitante;
+  $('#solicm-revisar').hidden = !EU.revisor;
   $('#solic-modal').showModal();
-  carregarSolicitacaoRapida();
+  carregarSolicitacoes();
 };
 $('#solicm-fechar').onclick = () => $('#solic-modal').close();
-async function carregarSolicitacaoRapida(){
-  const box = $('#solicm-minhas-box'); box.innerHTML = '';
-  try{
-    const r = await fetch('/api/rh?modulo=ferias&t=solicitacoes-listar', { headers: { Authorization: 'Bearer ' + jarvisToken() } });
-    const j = await r.json().catch(() => ({}));
-    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
-    const minhas = j.revisor ? j.linhas.filter(s => s.supervisor_id === EU.uid) : j.linhas;
-    if(!minhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
-    else minhas.slice(0, 5).forEach(s => box.appendChild(solicCartao(s, false)));
-  }catch(e){
-    box.innerHTML = '<div class="empty">Não consegui carregar: ' + escapar((e && e.message) || String(e)) + '</div>';
-  }
-}
 
 const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Atendida', recusada: 'Recusada' };
 const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
@@ -11786,27 +11749,24 @@ async function solicResponder(id, status, div){
   }
 }
 async function carregarSolicitacoes(){
-  $('#solic-enviar').hidden = !EU.solicitante;
-  $('#solic-revisar').hidden = !EU.revisor;
-  $('#solic-sem-acesso').hidden = !!(EU.solicitante || EU.revisor);
   if(!EU.solicitante && !EU.revisor) return;
   try{
     const r = await fetch('/api/rh?modulo=ferias&t=solicitacoes-listar', { headers: { Authorization: 'Bearer ' + jarvisToken() } });
     const j = await r.json().catch(() => ({}));
     if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
     if(EU.revisor){
-      const box = $('#solic-todas-box'); box.innerHTML = '';
+      const box = $('#solicm-todas-box'); box.innerHTML = '';
       if(!j.linhas.length) box.innerHTML = '<div class="empty">Nenhuma solicitação ainda.</div>';
       else j.linhas.forEach(s => box.appendChild(solicCartao(s, true)));
     }
     if(EU.solicitante){
-      const box = $('#solic-minhas-box'); box.innerHTML = '';
+      const box = $('#solicm-minhas-box'); box.innerHTML = '';
       const minhas = EU.revisor ? j.linhas.filter(s => s.supervisor_id === EU.uid) : j.linhas;
       if(!minhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
       else minhas.forEach(s => box.appendChild(solicCartao(s, false)));
     }
   }catch(e){
-    const box = $('#solic-todas-box') || $('#solic-minhas-box');
+    const box = $('#solicm-todas-box') || $('#solicm-minhas-box');
     if(box) box.innerHTML = '<div class="empty">Não consegui carregar: ' + escapar((e && e.message) || String(e)) + '</div>';
   }
 }
