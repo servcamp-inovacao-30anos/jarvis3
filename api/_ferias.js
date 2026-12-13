@@ -69,8 +69,6 @@ async function marcasDaServix(db, chave) {
     abas: [marca("ferias", true) ? "programacao" : null, marca("feriasafast", true) ? "afastados" : null,
            marca("asoferias", true) ? "aso" : null, marca("feriashist", admin) ? "historico" : null].filter(Boolean),
     financeiro: guias.finferias === true,
-    // recebe os pedidos de férias que os supervisores mandam (tela Solicitações) e marca Atendida/Recusada
-    receberSolicitacoes: marca("recebersolicitacoes", admin),
     admin
   };
   _marcas.set(chave, { em: agora, v });
@@ -281,8 +279,8 @@ async function importarAso(db, req, res, eu) {
 }
 
 // ---------- Solicitações de férias: o supervisor manda (escrito ou falado — a fala já chega transcrita
-// pelo navegador, aqui só entra texto) um pedido para alguém da equipe dele; quem tem a marca
-// "recebersolicitacoes" (ex.: Jussilene e Marcelo) vê todas e decide fora da tela; aqui só marca o status.
+// pelo navegador, aqui só entra texto) um pedido para alguém da equipe dele; quem já pode EDITAR a
+// Programação (a marca "editferias", a mesma do resto da tela) vê todas e decide (Atendida/Recusada).
 // Quem pode mandar é automático: todo mundo que já aparece como supervisor de algum colaborador ativo
 // no cadastro, sem precisar de permissão própria para isso. ----------
 async function souSupervisorAtivo(db, nome) {
@@ -297,11 +295,11 @@ async function podeSolicitar(db, eu, ator) {
   if (eu.dono || eu.papel === "master" || (await marcasDaServix(db, ator)).admin) return true;
   return souSupervisorAtivo(db, eu.nome);
 }
-// Quem recebe as solicitações e decide (Atendida/Recusada): a marca "recebersolicitacoes" — dona e master sempre
+// Quem recebe as solicitações e decide (Atendida/Recusada): quem edita a Programação — dona e master sempre
 async function podeReceberSolicitacoes(db, eu, ator) {
   if (!eu || !eu.ativo) return false;
   if (eu.dono || eu.papel === "master") return true;
-  return !!(await marcasDaServix(db, ator)).receberSolicitacoes;
+  return !!(await marcasDaServix(db, ator)).ferias;
 }
 const SOLICITACAO_STATUS = new Set(["atendida", "recusada"]);
 async function criarSolicitacao(db, req, res, eu, ator) {

@@ -7214,8 +7214,8 @@ window.addEventListener("load", function(){
   <div class="nav">
     <button type="button" id="nav-alertas" aria-pressed="false">Alertas <span class="badge-n" id="n-alertas" hidden>0</span></button>
     <button type="button" id="btn-trava" class="trava" hidden></button>
-    <!-- Atalho para pedir férias ou revisar pedidos sem sair da Programação; abre o modal #solic-modal. Só aparece para quem pode mandar ou receber solicitação. -->
-    <button type="button" id="nav-solic-rapido" hidden>Solicitações</button>
+    <!-- Atalho para pedir férias ou revisar pedidos sem sair da Programação; abre o modal #solic-modal. Só aparece para quem pode mandar ou receber solicitação. O selo pisca com os pedidos pendentes, igual ao de Alertas. -->
+    <button type="button" id="nav-solic-rapido" hidden>Solicitações <span class="badge-n" id="n-solic" hidden>0</span></button>
   </div>
 
   <style id="avisos-sar2g">
@@ -8108,6 +8108,7 @@ async function iniciar(){
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
   EU.solicitante = !!(FE_EU && FE_EU.solicitante); EU.revisor = !!(FE_EU && FE_EU.revisor);
   $('#nav-solic-rapido').hidden = !(EU.solicitante || EU.revisor);   // atalho de "Solicitações" na Programação
+  if(EU.revisor) carregarSolicitacoes();   // já traz o selo de pendentes piscando, sem precisar abrir o modal
   $('#tela-login').hidden = true;
   $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
@@ -11650,7 +11651,7 @@ async function ativarDemitido(h, btn){
 
 /* -------------------- Solicitações de férias -------------------- */
 /* O supervisor escreve ou grava um áudio (a fala vira texto na hora, com o reconhecimento de voz do
-   próprio navegador — nada sai da tela como áudio); quem tem a marca recebersolicitacoes (Configurações)
+   próprio navegador — nada sai da tela como áudio); quem já pode editar a Programação de Férias
    vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
 /* liga o formulário de solicitação (textarea + gravar + enviar) do modal aos seus elementos */
 function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
@@ -11706,7 +11707,7 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
 solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
 
 /* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
-   revisar (quem tem a marca recebersolicitacoes), ou os dois, se a pessoa for as duas coisas.
+   revisar (quem já pode editar a Programação), ou os dois, se a pessoa for as duas coisas.
    Quem revisa já vê tudo (inclusive os próprios pedidos) na lista de baixo, então "Suas solicitações"
    só aparece para quem manda mas NÃO revisa — senão o próprio pedido apareceria duas vezes. */
 $('#nav-solic-rapido').onclick = () => {
@@ -11719,23 +11720,29 @@ $('#nav-solic-rapido').onclick = () => {
 };
 $('#solicm-fechar').onclick = () => $('#solic-modal').close();
 
-const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Atendida', recusada: 'Recusada' };
+/* lista de quem manda, acompanhando o próprio pedido: mostra o status (igual ao Histórico) */
+const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Aceita', recusada: 'Recusada' };
 const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
-function solicCartao(s, comAcoes){
+function solicCartao(s){
   const d = new Date(s.criado_em);
   const div = el('div', 'solic-item');
   div.innerHTML = `<div class="solic-cab"><span class="op ${SOLIC_OP[s.status] || 'alteracao'}">${SOLIC_ROTULO[s.status] || s.status}</span>` +
-    `<b>${escapar(s.supervisor_nome)}</b><span class="solic-quando">${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>` +
+    `<span class="solic-quando">${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>` +
     `<div class="solic-desc">${escapar(s.descricao)}</div>`;
-  if(comAcoes && s.status === 'pendente'){
-    const acoes = el('div', 'solic-decisao');
-    const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Atender';
-    ok.onclick = () => solicResponder(s.id, 'atendida', div);
-    const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
-    nao.onclick = () => solicResponder(s.id, 'recusada', div);
-    acoes.appendChild(ok); acoes.appendChild(nao);
-    div.appendChild(acoes);
-  }
+  return div;
+}
+/* lista de quem revisa: só o pedido pendente, de quem, e os botões — igual um alerta a resolver */
+function solicCartaoRevisar(s){
+  const div = el('div', 'solic-item');
+  div.innerHTML = `<div class="solic-cab"><b>${escapar(s.supervisor_nome)}</b></div>` +
+    `<div class="solic-desc">${escapar(s.descricao)}</div>`;
+  const acoes = el('div', 'solic-decisao');
+  const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Aceitar';
+  ok.onclick = () => solicResponder(s.id, 'atendida', div);
+  const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
+  nao.onclick = () => solicResponder(s.id, 'recusada', div);
+  acoes.appendChild(ok); acoes.appendChild(nao);
+  div.appendChild(acoes);
   return div;
 }
 async function solicResponder(id, status, div){
@@ -11753,6 +11760,14 @@ async function solicResponder(id, status, div){
     aviso('Não consegui marcar: ' + ((e && e.message) || e), true);
   }
 }
+/* o botão "Solicitações" pisca com o número de pedidos pendentes, igual ao botão Alertas */
+function atualizarContadorSolicitacoes(n){
+  const b = $('#n-solic'), nav = $('#nav-solic-rapido');
+  if(!b || !nav) return;
+  b.hidden = !n;
+  b.textContent = n;
+  nav.classList.toggle('pisca', n > 0);
+}
 async function carregarSolicitacoes(){
   if(!EU.solicitante && !EU.revisor) return;
   try{
@@ -11760,14 +11775,16 @@ async function carregarSolicitacoes(){
     const j = await r.json().catch(() => ({}));
     if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
     if(EU.revisor){
+      const pendentes = j.linhas.filter(s => s.status === 'pendente');
+      atualizarContadorSolicitacoes(pendentes.length);
       const box = $('#solicm-todas-box'); box.innerHTML = '';
-      if(!j.linhas.length) box.innerHTML = '<div class="empty">Nenhuma solicitação ainda.</div>';
-      else j.linhas.forEach(s => box.appendChild(solicCartao(s, true)));
+      if(!pendentes.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
+      else pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
     }
     if(EU.solicitante && !EU.revisor){
       const box = $('#solicm-minhas-box'); box.innerHTML = '';
       if(!j.linhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
-      else j.linhas.forEach(s => box.appendChild(solicCartao(s, false)));
+      else j.linhas.forEach(s => box.appendChild(solicCartao(s)));
     }
   }catch(e){
     const box = $('#solicm-todas-box') || $('#solicm-minhas-box');

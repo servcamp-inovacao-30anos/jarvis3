@@ -2,9 +2,9 @@
 -- PROGRAMAÇÃO DE FÉRIAS — parte 5: Solicitações dos supervisores
 -- Tabela nova para o supervisor mandar um pedido de férias (escrito ou falado — a
 -- fala já chega transcrita em texto pelo navegador, antes de sair da tela) para
--- alguém da equipe dele. Quem tem a marca "recebersolicitacoes" (Configurações ›
--- Usuários › 👁️ Guias › Pode editar — ex.: Jussilene e Marcelo) vê todos os pedidos
--- e marca Atendida/Recusada; o supervisor só vê os que ele mesmo mandou.
+-- alguém da equipe dele. Quem já pode EDITAR a Programação de Férias (Configurações ›
+-- Usuários › 👁️ Guias › Pode editar › "Programação de Férias" — ex.: Jussilene e Marcelo)
+-- vê todos os pedidos e marca Atendida/Recusada; o supervisor só vê os que ele mesmo mandou.
 -- A API do Jarvis (api/_ferias.js) lê e grava direto com a chave de serviço, e é
 -- ela quem decide quem vê o quê: fe_app não tem política aqui, mesmo padrão da
 -- tabela aso (sem acesso direto da tela via PostgREST).

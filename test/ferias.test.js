@@ -560,7 +560,7 @@ test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica
   assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "a marca do ASO só vale na rota do ASO; não muda o papel na Programação");
 });
 
-// ---- Solicitações de férias: o supervisor manda (texto ou fala já transcrita no navegador), quem tem a marca "recebersolicitacoes" decide ----
+// ---- Solicitações de férias: o supervisor manda (texto ou fala já transcrita no navegador), quem já pode editar a Programação decide ----
 
 function comFuncionario(extra = {}) {
   const t = base();
@@ -570,12 +570,12 @@ function comFuncionario(extra = {}) {
   return t;
 }
 
-test("t=eu: solicitante é automático (supervisor de alguém ativo, ou administrador/dona da Servix); revisor só com a marca recebersolicitacoes", async () => {
+test("t=eu: solicitante é automático (supervisor de alguém ativo, ou administrador/dona da Servix); revisor só com quem já edita a Programação", async () => {
   ferias.limparMarcas();
   const a = ambiente(comFuncionario());
   const adr = await pede("adrianomacedo", { query: { t: "eu" } });
   assert.strictEqual(adr.body.solicitante, true, "é supervisor do Alan, que está ativo");
-  assert.strictEqual(adr.body.revisor, false, "sem a marca recebersolicitacoes");
+  assert.strictEqual(adr.body.revisor, false, "sem a marca editferias");
 
   const amauri = await pede("amauri", { query: { t: "eu" } });
   assert.strictEqual(amauri.body.solicitante, false, "não supervisiona ninguém nem é administrador");
@@ -585,9 +585,9 @@ test("t=eu: solicitante é automático (supervisor de alguém ativo, ou administ
   assert.strictEqual(joyce.body.revisor, true, "dona: também recebe, mesmo sem a marca");
 
   ferias.limparMarcas();
-  ambiente(comFuncionario({ app_users: [{ user_key: "adrianomacedo", perms: { guias: { recebersolicitacoes: true } }, ativo: true }] }));
+  ambiente(comFuncionario({ app_users: [{ user_key: "adrianomacedo", perms: { guias: { editferias: true } }, ativo: true }] }));
   const adr2 = await pede("adrianomacedo", { query: { t: "eu" } });
-  assert.strictEqual(adr2.body.revisor, true, "com a marca, também vira revisor");
+  assert.strictEqual(adr2.body.revisor, true, "com a marca de editar a Programação, também vira revisor");
 });
 
 test("Solicitações: criar exige ser supervisor de alguém ativo (ou administrador); vazio não grava", async () => {
@@ -615,7 +615,7 @@ test("Solicitações: criar exige ser supervisor de alguém ativo (ou administra
 
 test("Solicitações: quem manda só vê as próprias; quem recebe vê todas e marca Atendida/Recusada", async () => {
   ferias.limparMarcas();
-  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { recebersolicitacoes: true } }, ativo: true }] });
+  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true }] });
   t.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "jussilenealmeida" });
   t.funcionarios.push({ id: 2, codigo: 31, nome: "Outra Pessoa", situacao: "ativo", supervisor: "Jussilene Almeida" });
   const a = ambiente(t);
