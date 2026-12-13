@@ -393,6 +393,62 @@ test("ASO: a data do último periódico só é gravada por quem tem a marca 'ASO
   assert.strictEqual((await grava("joaoygor", { funcionario_id: 7, ultimo_exame: "2026-08-01" })).statusCode, 403, "a marca desligada vale por cima");
 });
 
+test("ASO: importar o documento (foto/PDF) lê matrícula, nome e data e casa com o cadastro, sem gravar nada sozinho", async () => {
+  ferias.limparMarcas();
+  const documentoAsoLib = require("../api/_aso_documento");
+  const lerTextoOriginal = documentoAsoLib.lerTexto;
+  let ultimoBuf = null;
+  documentoAsoLib.lerTexto = async (buf) => { ultimoBuf = buf; return documentoAsoLib.__textoDeTeste || ""; };
+  try {
+    const dados = baseServix(marcas("marcelo", { editaso: true }));
+    dados.funcionarios = [
+      { id: 7, codigo: 4402, nome: "EVELIN DA SILVA TORRES" },
+      { id: 8, codigo: 4403, nome: "FULANO DE TAL HOMONIMO" },
+      { id: 9, codigo: 4404, nome: "FULANO DE TAL HOMONIMO" }
+    ];
+    dados.aso = [{ funcionario_id: 7, ultimo_exame: "2025-01-10", exemplo: true }];
+    const a = ambiente(dados);
+    const manda = (u, corpo) => pede(u, { method: "POST", query: { t: "aso-documento" }, body: corpo });
+
+    assert.strictEqual((await manda("amauri", { arquivo: "QQ==" })).statusCode, 403, "sem a marca do ASO, não lê");
+    assert.strictEqual((await pede("marcelo", { query: { t: "aso-documento" } })).statusCode, 405, "só POST");
+    assert.strictEqual((await manda("marcelo", {})).statusCode, 400, "sem arquivo, recusa");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    const r1 = await manda("marcelo", { arquivo: "QQ==" });
+    assert.strictEqual(r1.statusCode, 200);
+    assert.strictEqual(r1.body.status, "atualizar");
+    assert.strictEqual(r1.body.funcionario.id, 7);
+    assert.strictEqual(r1.body.lido.data, "2026-12-01");
+    assert.strictEqual(r1.body.atual, "2025-01-10");
+    assert.ok(Buffer.isBuffer(ultimoBuf) && ultimoBuf.toString() === "A", "o arquivo chega decodificado, só na memória");
+    assert.strictEqual(a.tabelas.aso[0].ultimo_exame, "2025-01-10", "só leu: não gravou nada sozinho");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n10/01/2025 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "igual", "mesma data que já está gravada");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n10/01/2020 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "mais_antiga");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\nsem nenhuma data reconhecível aqui";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "sem_data");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 999999\nNome:\nNINGUEM CONHECIDO AQUI\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "sem_cadastro");
+
+    documentoAsoLib.__textoDeTeste = "Nome:\nFULANO DE TAL HOMONIMO\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    const r2 = await manda("marcelo", { arquivo: "QQ==" });
+    assert.strictEqual(r2.body.status, "varios_candidatos", "sem matrícula e com nome repetido, pede para escolher");
+    assert.strictEqual(r2.body.candidatos.length, 2);
+
+    documentoAsoLib.lerTexto = async () => { throw new Error("Não consegui ler esse documento."); };
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).statusCode, 400, "erro de leitura vira 400, não quebra");
+  } finally {
+    documentoAsoLib.lerTexto = lerTextoOriginal;
+    delete documentoAsoLib.__textoDeTeste;
+  }
+});
+
 // relatório "Relação de exames a vencer": cabeçalho repetido a cada cliente, totais no meio, datas em serial do Excel
 function relatorioAso() {
   const XLSX = require("xlsx");

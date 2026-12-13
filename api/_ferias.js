@@ -10,6 +10,8 @@
 //      que as políticas, travas e o histórico do banco sabem quem é (o mesmo que o login do Supabase fazia);
 //   3. faz o que a função de borda "usuarios" fazia (tela Usuários), com as mesmas regras.
 //   POST t=aso-importar  importa o relatório do ASO (Excel): simular (padrão) mostra o que muda; simular:false grava
+//   POST t=aso-documento lê a foto/PDF do ASO de 1 colaborador (OCR local, nada do arquivo é gravado) e devolve
+//                      o que leu para conferir; quem grava de fato é t=aso-ultimo, depois da conferência
 //   GET  t=eu          quem sou eu na plataforma (o id que a página usa como "login")
 //   *    (sem t)       PostgREST: o caminho vem no cabeçalho x-fe-path (/rest/v1/<tabela|rpc/função>?...)
 //                      ou, para a tela Usuários, /functions/v1/usuarios
@@ -278,6 +280,50 @@ async function importarAso(db, req, res, eu) {
   return res.status(200).json({ ok: true, simulado: simular, gravados: simular ? 0 : mudar.length, resumo: plano.resumo, itens: plano.itens });
 }
 
+// Lê a foto ou o PDF do ASO de 1 colaborador (OCR local, em vendor/tessdata — nada sai daqui): tira a
+// matrícula, o nome e a data do exame ("Avaliação Clínica e Exames Complementares Realizados"), casa com
+// o cadastro e devolve para a tela conferir. Não grava nada e não guarda o arquivo em lugar nenhum — só
+// grava quem confere, pela mesma rota t=aso-ultimo de sempre.
+async function lerDocumentoAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const b64 = typeof b.arquivo === "string" ? b.arquivo.replace(/^data:[^,]*,/, "") : "";
+  if (!b64) return recusa(res, 400, "Escolha a foto ou o PDF do ASO.");
+  if (b64.length > 4.5 * 1024 * 1024) return recusa(res, 413, "O arquivo é grande demais.");
+  let buf;
+  try { buf = Buffer.from(b64, "base64"); } catch (e) { return recusa(res, 400, "Arquivo inválido."); }
+
+  // só carrega o tesseract.js (pesado) quando alguém de fato usa esta rota, nunca nas outras chamadas do módulo
+  const documentoAsoLib = require("./_aso_documento");
+  let texto;
+  try { texto = await documentoAsoLib.lerTexto(buf, b.mime); }
+  catch (e) { return recusa(res, 400, e.message || "Não consegui ler esse documento."); }
+
+  const campos = documentoAsoLib.extrairCampos(texto);
+  const dataLida = campos.data_sugerida && dataValida(campos.data_sugerida) ? campos.data_sugerida : null;
+  const lido = { matricula: campos.matricula, nome: campos.nome, datas_candidatas: campos.datas_candidatas, data: dataLida };
+
+  const cadastro = await db.listar("funcionarios?select=id,codigo,nome&order=id");
+  let candidatos = campos.matricula ? cadastro.filter(f => f.codigo === Number(campos.matricula)) : [];
+  if (!candidatos.length && campos.nome) candidatos = cadastro.filter(f => importarAsoLib.mesmoNome(f.nome, campos.nome));
+
+  if (!candidatos.length) return res.status(200).json({ ok: true, status: "sem_cadastro", lido, funcionario: null, candidatos: [] });
+  if (candidatos.length > 1) {
+    return res.status(200).json({
+      ok: true, status: "varios_candidatos", lido, funcionario: null,
+      candidatos: candidatos.map(f => ({ id: f.id, codigo: f.codigo, nome: f.nome }))
+    });
+  }
+  const f = candidatos[0];
+  const [a] = await db.obter(`aso?select=ultimo_exame&funcionario_id=eq.${f.id}&limit=1`);
+  const atual = (a && a.ultimo_exame) || null;
+  let status;
+  if (!dataLida) status = "sem_data";
+  else if (atual === dataLida) status = "igual";
+  else if (atual && atual > dataLida) status = "mais_antiga";
+  else status = "atualizar";
+  return res.status(200).json({ ok: true, status, lido, atual, funcionario: { id: f.id, codigo: f.codigo, nome: f.nome }, candidatos: [] });
+}
+
 // ---------- Solicitações de férias: o supervisor manda (escrito ou falado — a fala já chega transcrita
 // pelo navegador, aqui só entra texto) um pedido para alguém da equipe dele; quem já pode EDITAR a
 // Programação (a marca "editferias", a mesma do resto da tela) vê todas e decide (Atendida/Recusada).
@@ -370,6 +416,11 @@ module.exports = async function ferias(req, res) {
       if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
       if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
       return await importarAso(db, req, res, eu);
+    }
+    if (q.t === "aso-documento") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await lerDocumentoAso(db, req, res, eu);
     }
     const caminho = String(req.headers["x-fe-path"] || "");
     if (caminho === "/functions/v1/usuarios" && req.method === "POST") return usuarios(req, res);
