@@ -11487,11 +11487,23 @@ $('#h-limpar').onclick = () => { $('#h-q').value = ''; $('#h-op').value = ''; de
 
 async function carregarHistorico(){
   $('#hist-box').innerHTML = '<div class="empty">Carregando…</div>';
-  const { data, error } = await sb.from('historico')
-    .select('*').order('quando', {ascending:false}).limit(500);
-  if(error){ $('#hist-box').innerHTML = '<div class="empty">Não foi possível carregar: ' +
-      escapar(error.message) + '</div>'; return; }
-  HIST = data || [];
+  // fica tudo visível por 365 dias contando da data do registro — antes parava
+  // sempre nos 500 mais recentes e coisa mais antiga (ainda dentro do ano) sumia
+  const corte = new Date(Date.now() - 365*24*60*60*1000).toISOString();
+  const pagina = 1000;
+  let tudo = [], de = 0;
+  for(;;){
+    const { data, error } = await sb.from('historico')
+      .select('*').gte('quando', corte)
+      .order('quando', {ascending:false}).order('id', {ascending:false})
+      .range(de, de + pagina - 1);
+    if(error){ $('#hist-box').innerHTML = '<div class="empty">Não foi possível carregar: ' +
+        escapar(error.message) + '</div>'; return; }
+    tudo = tudo.concat(data || []);
+    if(!data || data.length < pagina) break;
+    de += pagina;
+  }
+  HIST = tudo;
   desenharHistorico();
 }
 
