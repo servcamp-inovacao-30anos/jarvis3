@@ -7509,8 +7509,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <button class="btn" id="aso-limpar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5.5h-5.5"/></svg><span>Limpar filtros</span></button>
       </span>
       <span class="tools-dir">
-        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico a partir do relatório em Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar relatório</span></button>
-        <button class="btn" id="aso-documento" type="button" style="display:none" title="Lê a foto ou o PDF do ASO de um colaborador e preenche a data sozinho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Importar documento</span></button>
+        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico: relatório em Excel, ou a foto/PDF do ASO de um colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar dados</span></button>
         <button class="btn" id="aso-pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M6.5 14.5h11V21h-11z"/></svg><span>Imprimir / PDF</span></button>
         <button class="btn" id="aso-excel" type="button"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M0 2.25L13.65 0V22.6L0 20.4Z M3.75 7.55H5.35L6.4 10.3L7.55 7.3H9.33L7.33 11.375L9.4 15.45H7.55L6.4 12.375L5.18 15.2H3.58L5.4 11.375Z"/><path d="M13.65 2.2H23.25V20.45H13.65Z M13.65 2.97H22.65V19.65H13.65ZM13.65 4.6H16.9V6.675H13.65ZM13.65 7.425H16.9V9.5H13.65ZM13.65 10.275H16.9V12.35H13.65ZM13.65 13.175H16.9V15.25H13.65ZM13.65 16.025H16.9V18.1H13.65ZM17.7 4.6H21.5V6.675H17.7ZM17.7 7.425H21.5V9.5H17.7ZM17.7 10.275H21.5V12.35H17.7ZM17.7 13.175H21.5V15.25H17.7ZM17.7 16.025H21.5V18.1H17.7Z"/></svg><span>Excel</span></button>
       </span>
@@ -13334,28 +13333,8 @@ document.addEventListener('DOMContentLoaded', function() {
 #aso-imp details{margin-top:10px} #aso-imp summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 #aso-imp .imp-pe{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line-2)}
 #aso-imp .imp-erro{color:var(--crit);font-size:13.5px;margin:10px 0 0}
-#aso-doc{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
-#aso-doc.on{display:flex}
-#aso-doc .imp-cx{width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
-#aso-doc .imp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 8px}
-#aso-doc .imp-cab h3{margin:0;font-size:18px}
-#aso-doc .imp-x{all:unset;cursor:pointer;font-size:22px;line-height:1;padding:2px 8px;border-radius:8px;color:var(--ink-3)}
-#aso-doc .imp-x:hover{color:var(--ink);background:var(--surface-2)}
-#aso-doc .imp-corpo{padding:6px 20px 14px;overflow:auto;min-height:0}
-#aso-doc .imp-nota{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:0 0 12px}
-#aso-doc .imp-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--surface-2)}
-#aso-doc .imp-arq input[type=file]{font:inherit;font-size:13px;color:var(--ink);max-width:100%}
-#aso-doc .imp-tab{max-height:300px;overflow:auto;border:1px solid var(--line-2);border-radius:10px}
-#aso-doc table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse;font-size:13px}
-#aso-doc th:first-child,#aso-doc td:first-child{width:64px}
-#aso-doc th,#aso-doc td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
-#aso-doc td.nm{white-space:normal}
-#aso-doc th{position:sticky;top:0;background:var(--surface-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
-#aso-doc tr:last-child td{border-bottom:0}
-#aso-doc .imp-pe{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line-2)}
-#aso-doc .imp-erro{color:var(--crit);font-size:13.5px;margin:10px 0 0}
-#aso-doc input[type=date]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px}
-#aso-doc input[type=text]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;width:100%;max-width:320px}
+#aso-imp input[type=date]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px}
+#aso-imp input[type=text]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;width:100%;max-width:320px}
 #tela-aso .aso-edita{display:inline-flex;align-items:center;gap:5px}
 #tela-aso .aso-edita .campo-data{width:152px;flex:none}
 #tela-aso .aso-edita input[type=date]{font:inherit;font-size:13px;height:30px;width:100%;box-sizing:border-box;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink)}
@@ -13429,7 +13408,6 @@ async function asoCarregar(){
   asoMontarControles();
   asoDesenhar();
   $('#aso-importar').style.display = asoPodeEditar() ? '' : 'none';
-  $('#aso-documento').style.display = asoPodeEditar() ? '' : 'none';
   if(typeof window.avisoAsoEntrada === 'function') window.avisoAsoEntrada();   // a mensagem de entrada, para todos os logins
 }
 
@@ -13623,8 +13601,12 @@ function asoTitulo(){
   return p.join(' — ');
 }
 
-/* Importar o relatório "Relação de exames a vencer" (Excel): lê o arquivo, mostra o que vai mudar e só grava depois do OK */
+/* Importar dados do ASO: relatório em Excel ("Relação de exames a vencer" ou "Convocação de Exames"),
+   OU a foto/PDF do ASO de 1 colaborador (OCR local, lê matrícula/nome/data e mostra pra conferir —
+   o arquivo em si nunca fica gravado em lugar nenhum). Mesmo botão, mesmo modal: o tipo do arquivo
+   escolhido decide qual dos dois caminhos é seguido. Em todo caso só grava depois do OK na tela. */
 var ASO_IMP = { arquivo:'', plano:null };
+var ASO_DOC = { resp:null, funcionarioId:null };
 function asoImpChamar(simular){
   return fetch('/api/rh?modulo=ferias&t=aso-importar', { method:'POST',
     headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
@@ -13632,22 +13614,30 @@ function asoImpChamar(simular){
       return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
     });
 }
+function asoDocChamar(arquivo, mime){
+  return fetch('/api/rh?modulo=ferias&t=aso-documento', { method:'POST',
+    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+    body: JSON.stringify({ arquivo: arquivo, mime: mime }) }).then(jarvisExpirou).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
+    });
+}
 function asoImpCaixa(){
   var o = $('#aso-imp');
   if(o) return o;
   o = document.createElement('div'); o.id = 'aso-imp';
-  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar relatório do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
+  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar dados do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
   document.body.appendChild(o);
   o.querySelector('.imp-x').onclick = asoImpFechar;
   o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoImpFechar(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoImpFechar(); });
   return o;
 }
-function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; }
+function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; ASO_DOC = { resp:null, funcionarioId:null }; }
 function asoImpEscolher(erro){
   ASO_IMP = { arquivo:'', plano:null };
-  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. Aceita dois modelos: <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou o de Convocação de Exames, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b> (o último periódico é 365 dias antes dessa data). O sistema mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
-    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
+  ASO_DOC = { resp:null, funcionarioId:null };
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório do ASO em <b>Excel</b> (modelo <b>Relação de exames a vencer</b>, com <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou <b>Convocação de Exames</b>, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b>), <b>ou</b> a foto/PDF do ASO de 1 colaborador (lê a matrícula, o nome e a data do exame sozinho; o documento em si não fica gravado em lugar nenhum). O sistema mostra o que vai mudar e só grava depois do seu OK.</p>' +
+    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls,.pdf,.jpg,.jpeg,image/jpeg,application/pdf"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
   $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
   $('#imp-cancela').onclick = asoImpFechar;
   $('#imp-arq').onchange = asoImpLer;
@@ -13656,6 +13646,8 @@ function asoImpAbrir(){ asoImpCaixa().classList.add('on'); asoImpEscolher(); }
 function asoImpLer(){
   var f = this.files && this.files[0];
   if(!f) return;
+  var ehDocUnico = /\.(pdf|jpe?g)$/i.test(f.name) || /^(application\/pdf|image\/jpeg)$/i.test(f.type);
+  if(ehDocUnico) return asoDocLer.call(this);
   if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Envie o relatório em Excel, sem outras planilhas.'); return; }
   var fr = new FileReader();
   fr.onload = async function(){
@@ -13709,53 +13701,24 @@ async function asoImpGravar(){
 }
 $('#aso-importar').onclick = asoImpAbrir;
 
-/* Importar o documento do ASO (foto ou PDF de 1 colaborador): lê no servidor (OCR local, nada do
-   arquivo fica gravado em lugar nenhum), tira matrícula/nome/data do exame e mostra para conferir;
-   quem grava de fato é a mesma rota t=aso-ultimo da edição manual, só depois da conferência */
-var ASO_DOC = { resp:null, funcionarioId:null };
-function asoDocChamar(arquivo, mime){
-  return fetch('/api/rh?modulo=ferias&t=aso-documento', { method:'POST',
-    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
-    body: JSON.stringify({ arquivo: arquivo, mime: mime }) }).then(jarvisExpirou).then(function(r){
-      return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
-    });
-}
-function asoDocCaixa(){
-  var o = $('#aso-doc');
-  if(o) return o;
-  o = document.createElement('div'); o.id = 'aso-doc';
-  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="doc-tit"><div class="imp-cab"><h3 id="doc-tit">Importar documento do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="doc-corpo"></div><div class="imp-pe" id="doc-pe"></div></div>';
-  document.body.appendChild(o);
-  o.querySelector('.imp-x').onclick = asoDocFechar;
-  o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoDocFechar(); });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoDocFechar(); });
-  return o;
-}
-function asoDocFechar(){ var o = $('#aso-doc'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_DOC = { resp:null, funcionarioId:null }; }
-function asoDocEscolher(erro){
-  ASO_DOC = { resp:null, funcionarioId:null };
-  $('#doc-corpo').innerHTML = '<p class="imp-nota">Escolha a <b>foto</b> ou o <b>PDF</b> do ASO de um colaborador. O documento em si não fica gravado em lugar nenhum — só a data do exame e quem é o colaborador. Funciona melhor com a foto nítida, sem corte das partes "Funcionário" e "Avaliação Clínica e Exames Complementares Realizados".</p>' +
-    '<div class="imp-arq"><input type="file" id="doc-arq" accept=".pdf,.jpg,.jpeg,image/jpeg,application/pdf"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
-  $('#doc-pe').innerHTML = '<button type="button" class="btn" id="doc-cancela">Cancelar</button>';
-  $('#doc-cancela').onclick = asoDocFechar;
-  $('#doc-arq').onchange = asoDocLer;
-}
-function asoDocAbrir(){ asoDocCaixa().classList.add('on'); asoDocEscolher(); }
+/* Caminho da foto/PDF do ASO de 1 colaborador (OCR local): reaproveita o modal #aso-imp acima.
+   O arquivo em si nunca fica gravado em lugar nenhum; quem grava de fato é a mesma rota t=aso-ultimo
+   da edição manual, só depois da conferência na tela. */
 function asoDocLer(){
   var f = this.files && this.files[0];
   if(!f) return;
-  if(f.size > 3 * 1024 * 1024){ asoDocEscolher('O arquivo é grande demais. Tente uma foto com menos resolução.'); return; }
+  if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Tente uma foto com menos resolução.'); return; }
   var fr = new FileReader();
   fr.onload = async function(){
     var arquivo = String(fr.result).split(',')[1] || '';
-    $('#doc-corpo').innerHTML = '<p class="imp-nota">Lendo o documento… pode levar alguns segundos.</p>'; $('#doc-pe').innerHTML = '';
+    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o documento… pode levar alguns segundos.</p>'; $('#imp-pe').innerHTML = '';
     try{
       var r = await asoDocChamar(arquivo, f.type);
-      if(!r.ok){ asoDocEscolher(r.j.message || r.j.erro || ('Não foi possível ler o documento (' + r.status + ').')); return; }
+      if(!r.ok){ asoImpEscolher(r.j.message || r.j.erro || ('Não foi possível ler o documento (' + r.status + ').')); return; }
       ASO_DOC.resp = r.j; asoDocConferir();
-    }catch(e){ asoDocEscolher('Não foi possível ler o documento. Confira a internet e tente de novo.'); }
+    }catch(e){ asoImpEscolher('Não foi possível ler o documento. Confira a internet e tente de novo.'); }
   };
-  fr.onerror = function(){ asoDocEscolher('Não consegui abrir o arquivo.'); };
+  fr.onerror = function(){ asoImpEscolher('Não consegui abrir o arquivo.'); };
   fr.readAsDataURL(f);
 }
 function asoDocAcharPorNome(nome){
@@ -13783,10 +13746,10 @@ function asoDocConferir(){
     h += '<p class="imp-nota">Digite o nome do colaborador (como está na Programação):</p><input type="text" id="doc-nome" list="lista-nomes" placeholder="Nome do colaborador" autocomplete="off">';
   }
   h += '<p class="imp-nota">Data do exame:</p><input type="date" id="doc-data" value="' + (lido.data || '') + '">';
-  $('#doc-corpo').innerHTML = h;
-  $('#doc-pe').innerHTML = '<button type="button" class="btn" id="doc-outro">Escolher outro arquivo</button><button type="button" class="btn" id="doc-cancela">Cancelar</button><button type="button" class="btn primary" id="doc-ok">Confirmar e gravar</button>';
-  $('#doc-outro').onclick = function(){ asoDocEscolher(); };
-  $('#doc-cancela').onclick = asoDocFechar;
+  $('#imp-corpo').innerHTML = h;
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">Escolher outro arquivo</button><button type="button" class="btn" id="imp-cancela">Cancelar</button><button type="button" class="btn primary" id="doc-ok">Confirmar e gravar</button>';
+  $('#imp-outro').onclick = function(){ asoImpEscolher(); };
+  $('#imp-cancela').onclick = asoImpFechar;
   $('#doc-ok').onclick = asoDocGravar;
   document.querySelectorAll('.doc-esc').forEach(function(b){
     b.onclick = function(){
@@ -13805,21 +13768,20 @@ async function asoDocGravar(){
   var data = $('#doc-data').value;
   if(!ASO_DOC.funcionarioId){ aviso('Escolha um colaborador válido.', true); return; }
   if(!data){ aviso('Informe a data do exame.', true); return; }
-  var o = $('#aso-doc'), ok = $('#doc-ok');
-  o.dataset.ocupado = '1'; $('#doc-pe').querySelectorAll('button').forEach(function(b){ b.disabled = true; }); ok.textContent = 'Gravando…';
+  var o = $('#aso-imp'), ok = $('#doc-ok');
+  o.dataset.ocupado = '1'; $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = true; }); ok.textContent = 'Gravando…';
   try{
     var r = await fetch('/api/rh?modulo=ferias&t=aso-ultimo', { method:'POST',
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
       body: JSON.stringify({ funcionario_id: ASO_DOC.funcionarioId, ultimo_exame: data }) }).then(jarvisExpirou);
     var j = await r.json().catch(function(){ return {}; });
     delete o.dataset.ocupado;
-    if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#doc-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
-    asoDocFechar();
+    if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
+    asoImpFechar();
     aviso(j.mudou ? 'ASO atualizado.' : 'Já estava com essa data.');
     await asoCarregar();
-  }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#doc-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
+  }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
 }
-$('#aso-documento').onclick = asoDocAbrir;
 
 $('#aso-excel').onclick = function(){
   var l = asoNaTela();
