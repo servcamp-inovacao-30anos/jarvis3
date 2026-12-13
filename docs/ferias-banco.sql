@@ -532,7 +532,7 @@ ALTER TABLE public.funcionarios ADD CONSTRAINT escala_valida CHECK (((escala IS 
 ALTER TABLE public.funcionarios ADD CONSTRAINT funcionarios_codigo_key UNIQUE (codigo);
 ALTER TABLE public.funcionarios ADD CONSTRAINT funcionarios_pkey PRIMARY KEY (id);
 ALTER TABLE public.funcionarios ADD CONSTRAINT funcionarios_sexo_check CHECK ((sexo = ANY (ARRAY['F'::text, 'M'::text])));
-ALTER TABLE public.funcionarios ADD CONSTRAINT situacao_valida CHECK ((situacao = ANY (ARRAY['ativo'::text, 'afastado'::text, 'maternidade'::text])));
+ALTER TABLE public.funcionarios ADD CONSTRAINT situacao_valida CHECK ((situacao = ANY (ARRAY['ativo'::text, 'afastado'::text, 'maternidade'::text, 'desligado'::text])));
 ALTER TABLE public.historico ADD CONSTRAINT historico_operacao_check CHECK ((operacao = ANY (ARRAY['inclusao'::text, 'alteracao'::text, 'exclusao'::text])));
 ALTER TABLE public.historico ADD CONSTRAINT historico_pkey PRIMARY KEY (id);
 ALTER TABLE public.meses_abertos ADD CONSTRAINT meses_abertos_mes_check CHECK (((mes >= 1) AND (mes <= 12)));
@@ -617,10 +617,13 @@ CREATE FUNCTION public.demitir(p_codigo integer, p_quando date DEFAULT CURRENT_D
  SET search_path TO 'public'
 AS $function$
 declare
-  f       public.funcionarios%rowtype;
-  v_foto  int := 0;
-  v_per   int := 0;
-  v_msg   text;
+  f        public.funcionarios%rowtype;
+  r        public.periodos%rowtype;
+  fechado1 boolean;
+  fechado2 boolean;
+  v_foto   int := 0;
+  v_fut    int := 0;
+  v_msg    text;
 begin
   if not (public.eh_dono() or public.pode('acoes', 'deletar')) then
     raise exception 'Seu acesso não permite demitir (excluir funcionário da programação).';
@@ -628,11 +631,16 @@ begin
 
   select * into f from public.funcionarios where codigo = p_codigo;
   if not found then return jsonb_build_object('ok', false, 'erro', 'RE ' || p_codigo || ' nao encontrado'); end if;
+  if f.situacao = 'desligado' then
+    return jsonb_build_object('ok', true, 'mensagem', format('%s (RE %s) já estava desligado.', f.nome, f.codigo));
+  end if;
 
-  insert into public.lixeira_29_09 (origem, id, dados) values ('funcionarios', f.id, to_jsonb(f));
   insert into public.lixeira_29_09 (origem, id, dados)
     select 'periodos', p.id, to_jsonb(p) from public.periodos p where p.funcionario_id = f.id;
 
+  -- Guarda uma foto no Histórico de toda saída que já aconteceu (mês fechado), fracionada ou não.
+  -- É só um registro paralelo para a aba Histórico: o período continua vivo em public.periodos
+  -- (ver abaixo) e segue aparecendo normal no mês em que aconteceu.
   insert into public.programacao_historica
     (codigo,nome,funcao,cliente,supervisor,turno,escala,inicio_aquisitivo,fim_aquisitivo,
      dias_direito,abono_dias,modo,dias_bloco_1,data_saida,data_saida_2,cobertura,observacao,
@@ -646,18 +654,37 @@ begin
      and (public.mes_travado(p.data_saida) or public.mes_travado(p.data_saida_2));
   get diagnostics v_foto = row_count;
 
-  -- a trava de mês fechado é para edição manual na tela; aqui o dado do mês fechado já
-  -- acabou de ser arquivado na programacao_historica (acima), então o apagão pode seguir.
+  -- a trava de mês fechado é para edição manual na tela; aqui é o próprio demitir() arrumando
+  -- a programação futura de quem saiu, com o que já aconteceu preservado linha por linha abaixo.
   perform set_config('jarvis.ignora_trava_mes', 'on', true);
 
-  execute 'de' || 'lete from public.periodos where funcionario_id = $1' using f.id;
-  get diagnostics v_per = row_count;
-  execute 'de' || 'lete from public.funcionarios where id = $1' using f.id;
+  -- Período por período: o que já aconteceu (mês fechado, com ou sem Sar2G marcado) fica
+  -- exatamente como está — não é tocado. Só sai da programação futura o que ainda não
+  -- aconteceu; numa férias fracionada, se só uma das saídas já ocorreu, tira-se só a outra.
+  for r in select * from public.periodos where funcionario_id = f.id loop
+    fechado1 := r.data_saida   is not null and public.mes_travado(r.data_saida);
+    fechado2 := r.data_saida_2 is not null and public.mes_travado(r.data_saida_2);
+    if not fechado1 and not fechado2 then
+      delete from public.periodos where id = r.id;
+      v_fut := v_fut + 1;
+    elsif fechado1 and not fechado2 and r.data_saida_2 is not null then
+      update public.periodos set data_saida_2 = null, cobertura_2 = null, sar2g_2 = false where id = r.id;
+      v_fut := v_fut + 1;
+    elsif fechado2 and not fechado1 and r.data_saida is not null then
+      update public.periodos
+         set data_saida = null, cobertura = null, dias_bloco_1 = null,
+             excecao_data = null, excecao_por = null, excecao_em = null, sar2g_1 = false
+       where id = r.id;
+      v_fut := v_fut + 1;
+    end if;
+  end loop;
 
-  v_msg := format('%s (RE %s) demitido - excluido da programacao.%s',
+  update public.funcionarios set situacao = 'desligado' where id = f.id;
+
+  v_msg := format('%s (RE %s) desligado - sai da programacao futura.%s',
                   f.nome, f.codigo,
                   case when v_foto > 0
-                       then format(' Fica so a linha de %s mes(es) ja fechado(s).', v_foto)
+                       then format(' A ferias ja ocorrida (%s mes(es)) continua na programacao normal, so congelada no Historico.', v_foto)
                        else '' end);
 
   insert into public.historico
@@ -665,7 +692,7 @@ begin
   values ('funcionarios', f.id, f.nome, 'exclusao', 'demissao',
           to_char(p_quando,'DD/MM/YYYY'), v_msg, p_quem);
 
-  return jsonb_build_object('ok', true, 'periodos_apagados', v_per,
+  return jsonb_build_object('ok', true, 'periodos_mexidos', v_fut,
                             'linhas_congeladas', v_foto, 'mensagem', v_msg);
 end $function$;
 CREATE FUNCTION public.dias_afastado_no_periodo(p_funcionario bigint, p_ini date, p_fim date, p_ate date DEFAULT NULL::date)
@@ -842,6 +869,7 @@ CREATE FUNCTION public.reativar_demitido(p_funcionario_id bigint)
  SET search_path TO 'public'
 AS $function$
 declare
+  f        public.funcionarios%rowtype;
   v_dados  jsonb;
   v_per    jsonb;
   v_nome   text;
@@ -851,6 +879,27 @@ declare
 begin
   if not (public.eh_dono() or public.pode('acoes', 'deletar')) then
     raise exception 'Seu acesso não permite ativar (voltar cadastro para a programação).';
+  end if;
+
+  select nome into v_autor from public.usuarios where id = public.fe_uid();
+
+  -- Desde a correção de 13/12/2026 o demitir() não apaga mais o cadastro (só marca
+  -- situacao = 'desligado'): reativar é só voltar para 'ativo'. O caminho pela lixeira
+  -- abaixo continua valendo para quem foi desligado antes dessa correção.
+  select * into f from public.funcionarios where id = p_funcionario_id;
+  if found then
+    if f.situacao is distinct from 'desligado' then
+      return jsonb_build_object('ok', false, 'erro', f.nome || ' não está desligado.');
+    end if;
+
+    update public.funcionarios set situacao = 'ativo' where id = p_funcionario_id;
+
+    insert into public.historico
+      (tabela, registro_id, funcionario_id, funcionario_nome, operacao, campo, valor_antigo, valor_novo, autor_nome)
+    values ('funcionarios', p_funcionario_id, p_funcionario_id, f.nome, 'inclusao', 'reativacao',
+            'demitido', 'reativado', coalesce(v_autor, 'Usuário'));
+
+    return jsonb_build_object('ok', true, 'nome', f.nome, 'codigo', f.codigo, 'periodos', 0);
   end if;
 
   select dados into v_dados from public.lixeira_29_09
@@ -885,8 +934,6 @@ begin
                jsonb_build_object('sar2g_1', false, 'sar2g_2', false, 'ferias_combinadas', false) || v_per)).*;
     v_qtd := v_qtd + 1;
   end loop;
-
-  select nome into v_autor from public.usuarios where id = public.fe_uid();
 
   insert into public.historico
     (tabela, registro_id, funcionario_id, funcionario_nome, operacao, campo, valor_antigo, valor_novo, autor_nome)
@@ -1515,10 +1562,7 @@ CREATE OR REPLACE VIEW public.vw_escala AS
     p.ferias_combinadas,
     p.cobertura_2
    FROM periodos p
-     JOIN funcionarios f ON f.id = p.funcionario_id
-  WHERE NOT ((EXISTS ( SELECT 1
-           FROM programacao_historica ph
-          WHERE ph.codigo = f.codigo AND ph.inicio_aquisitivo = p.inicio_aquisitivo AND ph.motivo = 'Demitido'::text)) AND NOT (p.data_saida IS NOT NULL AND NOT mes_travado(p.data_saida) OR p.data_saida_2 IS NOT NULL AND NOT mes_travado(p.data_saida_2)));
+     JOIN funcionarios f ON f.id = p.funcionario_id;
 CREATE OR REPLACE VIEW public.vw_ficha_saidas AS
  SELECT p.id AS periodo_id,
         CASE

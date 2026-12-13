@@ -8256,7 +8256,7 @@ async function carregar(jaBuscado){
   FERIADOS = (fer.data || []).filter(h => h.conta_para_ferias);
 
   // as listas de escolha saem só de quem está na casa hoje e na programação
-  const naProg = vivas.filter(r => r.situacao !== 'afastado');
+  const naProg = vivas.filter(r => r.situacao !== 'afastado' && r.situacao !== 'desligado');
   const distintos = c => [...new Set(naProg.map(r => r[c]).filter(Boolean))]
                           .sort((a,b) => a.localeCompare(b,'pt-BR'));
   CLIENTES = distintos('cliente');
@@ -9494,6 +9494,7 @@ function linha(r){
   const temAlerta = temAlertaAberto(r);
   if(r.congelado)                   tags.appendChild(tag(r.motivo_congelado || 'Demitido','neutral'));
   else if(r.situacao === 'maternidade') tags.appendChild(tag('Licença Maternidade','neutral'));
+  else if(r.situacao === 'desligado')   tags.appendChild(tag('Desligado','neutral'));
   else if(r.situacao !== 'ativo')       tags.appendChild(tag('Afastado','neutral'));
   if(semDireito) tags.appendChild(tag('Perda de direito','bad'));
   else if(r.modo === 'trabalhadas') tags.appendChild(tag(`Férias Trabalhadas ${r.dias_gozo} dias`,'bad'));
@@ -9934,7 +9935,7 @@ function travarFicha(livre){
 function campoSituacao(f, periodo){
   const d = el('div');
   const k = el('div','k'); k.textContent = 'Situação'; d.appendChild(k);
-  const ROT = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade' };
+  const ROT = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade', desligado:'Desligado' };
 
   /* 11/10: Situação e Registrar retorno são caixinhas separadas no painel de
      Permissões — quem só registra retorno vê a situação escrita e o botão. */
@@ -11352,6 +11353,7 @@ function situacaoTexto(r){
   const t = [];
   if(r.congelado) t.push(r.motivo_congelado || 'Demitido');
   else if(r.situacao === 'maternidade') t.push('Licença Maternidade');
+  else if(r.situacao === 'desligado') t.push('Desligado');
   else if(r.situacao && r.situacao !== 'ativo') t.push('Afastado');
   const semDireito = r.dias_gozo === 0;
   if(semDireito) t.push('Perda de direito');
@@ -11493,7 +11495,7 @@ async function carregarHistorico(){
   desenharHistorico();
 }
 
-const SITUACAO_ROTULO = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade' };
+const SITUACAO_ROTULO = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade', desligado:'Desligado' };
 
 function valorLegivel(campo, v){
   if(campo === 'sar2g_1' || campo === 'sar2g_2' || campo === 'ferias_combinadas')
