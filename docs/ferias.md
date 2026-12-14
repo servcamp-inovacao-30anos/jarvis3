@@ -104,7 +104,11 @@ Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sis
 Este Claude Code (nesta sessão) não tem acesso ao projeto Supabase de produção (`agahqqlhajwhklurcjlc`) —
 só a outros dois projetos sem relação. Por isso as migrações abaixo ficaram só preparadas na branch
 `fix/historico-so-programacao-afastados-aso`, para a Joyce rodar na outra máquina dela (que tem acesso
-completo). Rodar **nesta ordem**, cada uma no SQL Editor do Supabase do Jarvis:
+completo).
+
+Dá pra colar tudo de uma vez: `docs/ferias-banco-5-a-8-combinado.sql` já junta as 4 partes, na ordem
+certa, cada uma com seu próprio `begin`/`commit` (se uma falhar no meio, as anteriores já commitadas
+continuam valendo). Ou rodar **separado, nesta ordem**, cada uma no SQL Editor do Supabase do Jarvis:
 
 1. `docs/ferias-banco-5-solicitacoes.sql` — tabela `solicitacoes_ferias` (supervisor pede férias de alguém
    da equipe, texto ou áudio transcrito no navegador; quem já pode editar a Programação vê e marca
