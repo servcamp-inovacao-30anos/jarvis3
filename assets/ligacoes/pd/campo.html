@@ -1262,12 +1262,18 @@ html.noite .res{filter:brightness(.88) saturate(1.05)}
   .ferr select{max-width:140px}
   #euTag{display:none}
 }
-/* mapa: uma rolagem só (a do próprio mapa); as regiões nunca rolam por dentro */
-.mapa{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;grid-template-rows:auto minmax(min-content,1.75fr) auto minmax(min-content,1fr)}
-.central.aberta .mapa{grid-template-rows:auto minmax(min-content,2.4fr) auto minmax(min-content,1fr)}
+/* mapa: cada região tem tamanho fixo e rola por dentro (muita gente não estica o cartão); clicar no cabeçalho abre todos numa janela */
+.mapa{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;grid-template-rows:auto minmax(170px,1.75fr) auto minmax(150px,1fr)}
+.central.aberta .mapa{grid-template-rows:auto minmax(170px,2.4fr) auto minmax(150px,1fr)}
 .esq.gaveta-aberta .mapa{overflow:visible}
-.pinos{overflow:visible;flex:none}
-.faixa{min-height:min-content}
+#dlg .dlg-bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:min(62vh,640px);margin:0;padding:4px;overflow:auto;list-style:none}
+#dlg .dlg-bl li{display:flex;flex-direction:column;padding:8px 10px;border-radius:4px;background:#2b2722;color:#f3ead2}
+#dlg .dlg-bl small{color:#cfc4a8}
+#dlg .dlg-pinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-height:min(62vh,640px);margin:0;padding:6px 4px 4px;overflow:auto;list-style:none}
+.reg-cab.pode-exp{cursor:pointer}
+.reg-exp{grid-column:1/-1;justify-self:start;margin:2px 0 0;padding:1px 8px;border:0;border-radius:999px;background:rgb(30 37 31 / .07);color:var(--txt2);font:600 var(--t1)/1.5 var(--f-txt);cursor:pointer}
+.reg-exp:hover{background:rgb(30 37 31 / .13);color:var(--txt)}
+.bl .reg-exp{background:rgb(255 255 255 / .14);color:#f3ead2}.bl .reg-exp:hover{background:rgb(255 255 255 / .24);color:#fff}
 
 /* com a ficha aberta a gaveta vira lista simples, sem texto cortado nem rolagem de lado */
 .central.aberta .tb td small,.central.aberta .tb td:first-child .etq{display:none}
@@ -1677,14 +1683,40 @@ function pinoHTML(p) {
     + '<span class="pino-rot" aria-hidden="true"><b title="' + esc(nm) + '">' + esc(nm) + "</b>" + etq(t.tom, t.texto) + seloConf(p) + linhaAtraso(p) + "<small>" + diasNoCaso(p) + "</small></span></button></li>";
 }
 function regiaoHTML(e, i) {
-  if (e.k === "blacklist") return '<section class="regiao bl" data-regiao="blacklist" aria-labelledby="rg-blacklist">' + papel(i + 1) + '<i class="costura" aria-hidden="true"></i><header class="reg-cab"><h3 class="reg-nome" id="rg-blacklist">Black List</h3><p class="reg-n"><b data-num="r-blacklist">' + D.blacklist_total + "</b>" + (D.blacklist_total === 1 ? "pessoa" : "pessoas") + ' no arquivo</p><p class="reg-sub"></p></header><div class="bl-corpo">' + CADEADO + '<p class="bl-txt">Arquivo restrito. Quem vai para lá sai do mapa e não pode ser recontratado.</p></div></section>';
+  if (e.k === "blacklist") return '<section class="regiao bl" data-regiao="blacklist" aria-labelledby="rg-blacklist">' + papel(i + 1) + '<i class="costura" aria-hidden="true"></i><header class="reg-cab pode-exp" data-acao="expandir" data-k="blacklist"><h3 class="reg-nome" id="rg-blacklist">Black List</h3><p class="reg-n"><b data-num="r-blacklist">' + D.blacklist_total + "</b>" + (D.blacklist_total === 1 ? "pessoa" : "pessoas") + ' no arquivo</p><p class="reg-sub"></p><button type="button" class="reg-exp" data-acao="expandir" data-k="blacklist" aria-haspopup="dialog">Ver todos (' + D.blacklist_total + ') numa janela</button></header><div class="bl-corpo">' + CADEADO + '<p class="bl-txt">Arquivo restrito. Quem vai para lá sai do mapa e não pode ser recontratado.</p></div></section>';
   const lista = casos().filter(p => p.etapa === e.k).concat(e.k === "alerta" ? D.experiencia.filter(expVencendo) : []), vis = lista.filter(passa).sort(ordemPinos);
-  const u = lista.filter(precisaHoje).length, n = lista.length;
+  const u = lista.filter(precisaHoje).length, n = lista.length, podeExp = true; // todo cartão abre numa janela
   return '<section class="regiao" data-regiao="' + e.k + '" aria-labelledby="rg-' + e.k + '">' + papel(i + 1, relevo(i + 1, 3 + Math.min(u, 3)))
-    + '<header class="reg-cab"><h3 class="reg-nome" id="rg-' + e.k + '">' + e.nome + '</h3><p class="reg-n"><b data-num="r-' + e.k + '">' + n + "</b>" + (n === 1 ? "pessoa" : "pessoas") + "</p>"
+    + '<header class="reg-cab' + (podeExp ? " pode-exp" : "") + '"' + (podeExp ? ' data-acao="expandir" data-k="' + e.k + '"' : "") + '><h3 class="reg-nome" id="rg-' + e.k + '">' + e.nome + '</h3><p class="reg-n"><b data-num="r-' + e.k + '">' + n + "</b>" + (n === 1 ? "pessoa" : "pessoas") + "</p>"
     + '<p class="reg-sub">' + (u ? '<span class="reg-urg">' + ico("urgente") + u + " para decidir</span>" : "") + (vis.length !== n ? "<em>" + vis.length + " no filtro</em>" : "") + "</p>"
+    + (podeExp ? '<button type="button" class="reg-exp" data-acao="expandir" data-k="' + e.k + '" aria-haspopup="dialog">Ver todos (' + vis.length + ") numa janela</button>" : "")
     + (e.k === "novos" && n > 1 ? '<button type="button" class="bt mini lote" data-acao="lote" aria-label="Marcar conversa para vários" title="Marcar conversa para vários">' + ico("cal") + '<span class="rot">Marcar conversa para vários</span></button>' : "") + "</header>"
     + '<ul class="pinos" aria-label="Pessoas em ' + e.nome + '">' + (vis.length ? vis.map(pinoHTML).join("") : '<li class="vazio-reg">' + (n ? "<b>Ninguém com esses filtros.</b>Limpe os filtros para ver as " + plural(n, "pessoa", "pessoas") + "." : "<b>" + e.vazio + "</b>" + e.vazio2) + "</li>") + "</ul></section>";
+}
+// todos os casos de uma região numa janela própria; clicar num deles fecha a janela e abre a ficha
+async function listaBL() {
+  if (PREVIA) return ((await (await fetch("mock-pd.json", { cache: "no-store" })).json()).blacklist_lista || []);
+  const r = await API("/api/ligacoes?acao=blacklist", { headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error("O servidor respondeu " + r.status + ".");
+  return (await r.json()).pessoas || [];
+}
+async function verBlackList() {
+  dialogo("Black List", "Quem está no arquivo", '<p class="bl-carr">Carregando…</p>', "Fechar", async () => {});
+  $$("[data-cancela]", dlg)[1].hidden = true;
+  const alvo = dlg.querySelector(".bl-carr");
+  try {
+    const l = await listaBL(); D.blacklist_total = l.length;
+    $("#dlgT + p") && ($("#dlgT + p").textContent = plural(l.length, "pessoa", "pessoas") + " no arquivo");
+    alvo.outerHTML = l.length ? '<ul class="dlg-bl">' + l.map(x => "<li><b>" + esc(x.nome || "") + "</b><small>RE " + esc(x.re || "") + (x.incluidoEm ? " · na Black List desde " + quando(x.incluidoEm).slice(0, 10) : "") + "</small></li>").join("") + "</ul>" : "<p>Ninguém na Black List.</p>";
+  } catch (x) { alvo.textContent = "Não deu para carregar a Black List. " + x.message; }
+}
+function verRegiao(k) {
+  if (k === "blacklist") return verBlackList();
+  const e = ETAPAS.find(x => x.k === k), vis = casos().filter(p => p.etapa === k).concat(k === "alerta" ? D.experiencia.filter(expVencendo) : []).filter(passa).sort(ordemPinos);
+  dialogo(esc(e.nome), plural(vis.length, "pessoa", "pessoas") + (filtrando() ? " com os filtros de agora" : ""), (vis.length ? '<ul class="pinos dlg-pinos">' + vis.map(pinoHTML).join("") + "</ul>" : "<p>Ninguém aqui" + (filtrando() ? " com os filtros de agora" : "") + ".</p>"), "Fechar", async () => {});
+  $$("[data-cancela]", dlg)[1].hidden = true;
+  dlg.classList.add("largo"); dlg.addEventListener("close", () => dlg.classList.remove("largo"), { once: true });
+  dlg.querySelector(".dlg-pinos").addEventListener("click", ev => { if (ev.target.closest(".pino")) dlg.close(); });
 }
 function desenharMapa() {
   $("#fx1").innerHTML = ETAPAS.filter(e => e.faixa === 1).map(regiaoHTML).join("");
@@ -3158,6 +3190,7 @@ function acao(nome, el) {
   const p = S.sel && acha(S.sel);
   if (nome === "proximo") return proximo();
   if (nome === "dia") return iniciarDia();
+  if (nome === "expandir") return verRegiao(el.dataset.k);
   if (nome === "so-acao") { S.soAcao = !S.soAcao; if (S.soAcao && D.experiencia.some(precisaHoje)) Object.assign(S, { gaveta: true, gTab: "agenda" }); desenhar(); return $("#btSoAcao") && $("#btSoAcao").focus(); }
   if (nome === "lote") return dlgMarcar(casos().filter(x => x.etapa === "novos"));
   if (nome === "diretoria") return dlgDiretoria(el.dataset.m);
