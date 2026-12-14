@@ -13971,6 +13971,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
    até a Joyce mandar o arquivo com as datas reais — aí troca-se rhNasc(). */
 (function(){
   var MODELO_CHAVE = 'rh-modelo-cartao';
+  var MODELO_DB = 'rh_cartao_modelo';   // chave na tabela config: o cartão fica guardado no banco, igual para todos os usuários
   var RH_EXEMPLO = false;   // sai quando as datas reais entrarem
   var rhMes = (new Date()).getMonth();
   var modelo = null;
@@ -14227,7 +14228,35 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     q.forEach(function(x){ s[0] += x[1]; s[1] += x[2]; s[2] += x[3]; });
     return '#' + s.map(function(v){ var n = Math.round(v / q.length); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
   }
-  function rhGuardar(){ try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){ aviso('O cartão não coube na memória do navegador: ele vale só até fechar esta página.', true); } }
+  function rhGuardar(){
+    try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){ aviso('O cartão não coube na memória do navegador: ele vale só até fechar esta página.', true); }
+    rhModeloNuvem(false);
+  }
+  /* O cartão modelo fica no banco (tabela config), não só neste navegador: assim quem tem a aba do aniversário
+     (a Sandra, por exemplo) vê o mesmo cartão que a Joyce anexou. Só quem pode escrever na config (dona/Master) consegue guardar. */
+  function rhModeloNuvem(quieto){
+    if(!modelo) return;
+    try{
+      sb.from('config').upsert({chave: MODELO_DB, valor: JSON.stringify(modelo), descricao: 'Cartão modelo dos aniversariantes (RH)'}, {onConflict: 'chave'}).then(function(r){
+        if(r && r.error && !quieto) aviso('O cartão ficou só neste navegador: você não tem permissão para guardá-lo para os outros usuários.', true);
+      });
+    }catch(e){}
+  }
+  function rhModeloCarregar(){
+    try{
+      sb.from('config').select('valor').eq('chave', MODELO_DB).then(function(r){
+        if(!r || r.error) return;
+        var v = r.data && r.data[0] && r.data[0].valor;
+        if(!v){ if(modelo) rhModeloNuvem(true); return; }   // o banco ainda não tem cartão e este navegador tem: sobe a cópia (só vale para quem pode escrever)
+        var m = null; try{ m = JSON.parse(v); }catch(e){ return; }
+        if(!m || m.tipo !== 'img' || !m.cfg || !m.url) return;
+        if(modelo && modelo.url === m.url && JSON.stringify(modelo.cfg) === JSON.stringify(m.cfg)) return;
+        modelo = m;
+        try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){}
+        rhModeloDesenhar();
+      });
+    }catch(e){}
+  }
 
   /* ---- anexar (um cartão novo apaga o anterior) ---- */
   function rhAbrir(e){ if(e && e.stopPropagation) e.stopPropagation(); document.getElementById('rh-arq').click(); }
@@ -14261,6 +14290,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     var g = localStorage.getItem(MODELO_CHAVE); modelo = g ? JSON.parse(g) : null;
     if(modelo && (modelo.tipo !== 'img' || !modelo.cfg)) modelo = null;
   }catch(e){ modelo = null; }
+  rhModeloCarregar();
 
   /* ---- editor: onde o nome fica ---- */
   var ed = null, edCv, edIm, edCfg, edAntes, edPega = false, edArrasta = false, edBase = null;
