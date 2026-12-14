@@ -1,0 +1,1648 @@
+{
+ "ok": true,
+ "hoje": "2026-12-11",
+ "pessoas": [
+  {
+   "chave": "48213|CARLOS",
+   "re": "48213",
+   "nome": "CARLOS RIBEIRO",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "JULIANA ROCHA",
+   "etapa": "novos",
+   "etapa_registrada": "novos",
+   "desde": "2026-12-10",
+   "por": "Sistema",
+   "motivo": "Não retornou as mensagens do SAC",
+   "entrada": {
+    "porta": "sem_retorno",
+    "gatilho": "2026-12-10",
+    "em": "2026-12-10",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Caso novo: escolher o próximo passo"
+   ],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-12-02",
+    "2026-12-06",
+    "2026-12-09"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-10T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "48990|BRUNO",
+   "re": "48990",
+   "nome": "BRUNO COSTA",
+   "cargo": "PORTEIRO",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "FRANK PIMENTEL",
+   "etapa": "novos",
+   "etapa_registrada": "novos",
+   "desde": "2026-12-11",
+   "por": "Sistema",
+   "motivo": "Não retornou as mensagens do SAC",
+   "entrada": {
+    "porta": "sem_retorno",
+    "gatilho": "2026-12-11",
+    "em": "2026-12-11",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Caso novo: escolher o próximo passo"
+   ],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-12-08"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-11T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "39102|PRISCILA",
+   "re": "39102",
+   "nome": "PRISCILA MOREIRA",
+   "cargo": "VIGILANTE",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "MARCELO TEIXEIRA",
+   "etapa": "novos",
+   "etapa_registrada": "novos",
+   "desde": "2026-12-09",
+   "por": "Sistema",
+   "motivo": "Voltou a faltar depois de conversar com o SAC",
+   "entrada": {
+    "porta": "feedback",
+    "gatilho": "2026-12-09",
+    "em": "2026-12-09",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Caso novo: escolher o próximo passo",
+    "Faltou 1 vez enquanto aguarda decisão"
+   ],
+   "faltas_no_caso": [
+    "2026-12-11"
+   ],
+   "injustificadas": [
+    "2026-11-21",
+    "2026-11-29",
+    "2026-12-11"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-09T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "51877|ANA",
+   "re": "51877",
+   "nome": "ANA PRADO",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "FRANK PIMENTEL",
+   "etapa": "convocacao",
+   "etapa_registrada": "convocacao",
+   "desde": "2026-12-07",
+   "por": "Sistema",
+   "motivo": "Voltou a faltar depois de conversar com o SAC",
+   "entrada": {
+    "porta": "feedback",
+    "gatilho": "2026-12-07",
+    "em": "2026-12-07",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Não compareceu à conversa marcada"
+   ],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-11-26",
+    "2026-12-05"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-07T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "convocacao": {
+    "forma": "base",
+    "data": "2026-12-10"
+   },
+   "nao_compareceu": true,
+   "responsavel": "Jussilene",
+   "atraso_dias": 1,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "39004|MARCOS",
+   "re": "39004",
+   "nome": "MARCOS ALVES",
+   "cargo": "RECEPCIONISTA",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "JULIANA ROCHA",
+   "escala": "5X2",
+   "etapa": "acordo",
+   "etapa_registrada": "acordo",
+   "desde": "2026-11-14",
+   "por": "Sistema",
+   "motivo": "Voltou a faltar depois de conversar com o SAC",
+   "entrada": {
+    "porta": "feedback",
+    "gatilho": "2026-11-14",
+    "em": "2026-11-14",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Descumpriu o acordo",
+    "Demissão aguardando confirmação da Jussilene"
+   ],
+   "faltas_no_caso": [
+    "2026-12-08"
+   ],
+   "injustificadas": [
+    "2026-11-01",
+    "2026-12-08"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-11-14T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    },
+    {
+     "em": "2026-12-09T10:00:00",
+     "por": "Coordenação",
+     "tipo": "conversa",
+     "texto": "Explicou a falta de 08/12: filho doente, sem atestado"
+    }
+   ],
+   "acordo": {
+    "combinado": "Avisar o supervisor antes de faltar e não faltar sem atestado",
+    "prazo": "2027-01-13",
+    "status": "quebrado",
+    "numero": 1,
+    "pode_renegociar": true,
+    "analisar": []
+   },
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": {
+    "para": "desligado",
+    "por": "Raphael Victor",
+    "em": "2026-12-10",
+    "motivo": "Descumpriu o acordo duas vezes e continua faltando sem avisar."
+   },
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "40551|DIEGO",
+   "re": "40551",
+   "nome": "DIEGO LIMA",
+   "cargo": "VIGILANTE",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "JULIANA ROCHA",
+   "escala": "12X36",
+   "etapa": "acordo",
+   "etapa_registrada": "acordo",
+   "desde": "2026-11-29",
+   "por": "Sistema",
+   "motivo": "Não retornou as mensagens do SAC",
+   "entrada": {
+    "porta": "sem_retorno",
+    "gatilho": "2026-11-29",
+    "em": "2026-11-29",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-11-11"
+   ],
+   "abonadas": [
+    [
+     "2026-12-03",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-11-29T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "acordo": {
+    "combinado": "Chegar no horário e justificar faltas no mesmo dia",
+    "prazo": "2027-01-28",
+    "status": "em_dia",
+    "numero": 1,
+    "pode_renegociar": true,
+    "analisar": []
+   },
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "33310|RITA",
+   "re": "33310",
+   "nome": "RITA LOURENCO",
+   "cargo": "RECEPCIONISTA",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "MARCELO TEIXEIRA",
+   "etapa": "concluido",
+   "etapa_registrada": "concluido",
+   "desde": "2026-11-24",
+   "por": "Sistema",
+   "motivo": "Não retornou as mensagens do SAC",
+   "entrada": {
+    "porta": "sem_retorno",
+    "gatilho": "2026-11-24",
+    "em": "2026-11-24",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-09-12"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-11-24T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "28774|JULIANA",
+   "re": "28774",
+   "nome": "JULIANA SOUZA",
+   "cargo": "VIGILANTE",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "FRANK PIMENTEL",
+   "escala": "6X1",
+   "etapa": "alerta",
+   "etapa_registrada": "alerta",
+   "desde": "2026-12-05",
+   "por": "Sistema",
+   "motivo": "Voltou a faltar depois de conversar com o SAC",
+   "entrada": {
+    "porta": "feedback",
+    "gatilho": "2026-12-05",
+    "em": "2026-12-05",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Chegou a data de revisar o alerta"
+   ],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-11-16"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-05T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "alerta": {
+    "motivo": "Situação familiar",
+    "revisao": "2026-12-04",
+    "vencida": true
+   },
+   "responsavel": "Jussilene",
+   "atraso_dias": 2,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": null
+  },
+  {
+   "chave": "30120|PAULO",
+   "re": "30120",
+   "nome": "PAULO MENDES",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "FRANK PIMENTEL",
+   "etapa": "desligado",
+   "etapa_registrada": "desligado",
+   "desde": "2026-12-07",
+   "por": "Sistema",
+   "motivo": "Voltou a faltar depois de conversar com o SAC",
+   "entrada": {
+    "porta": "feedback",
+    "gatilho": "2026-12-01",
+    "em": "2026-12-01",
+    "detalhe": {}
+   },
+   "anteriores": 0,
+   "experiencia": null,
+   "na_blacklist": false,
+   "pedidos": [
+    "Demissão ainda não registrada pelo RH",
+    "Sem baixa no RH há 4 dias úteis"
+   ],
+   "faltas_no_caso": [],
+   "injustificadas": [
+    "2026-11-06",
+    "2026-11-21"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "admissao": "2024-03-10",
+   "linha": [
+    {
+     "em": "2026-12-07T12:00:00Z",
+     "por": "Sistema",
+     "tipo": "etapa",
+     "para": "novos",
+     "de": null,
+     "texto": "Entrou automaticamente"
+    }
+   ],
+   "desligado": {
+    "origem": "coordenacao",
+    "confirmado": false,
+    "decidido_em": "2026-12-07",
+    "nao_recontratar": true
+   },
+   "responsavel": "Jussilene",
+   "atraso_dias": 0,
+   "pendente_confirmacao": null,
+   "rh_sem_baixa_dias": 4
+  }
+ ],
+ "experiencia": [
+  {
+   "chave": "7030|KATIA",
+   "re": "7030",
+   "nome": "KATIA REGINA BARROS",
+   "cargo": "RECEPCIONISTA",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-28",
+   "experiencia": {
+    "admissao": "2026-10-28",
+    "dia": 45,
+    "fim1": "2026-12-11",
+    "fim2": "2027-01-25",
+    "proximo": "2026-12-11",
+    "faltam": 0,
+    "janela": true
+   },
+   "injustificadas": [
+    "2026-11-10",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-12-07"
+   ],
+   "abonadas": [
+    [
+     "2026-11-25",
+     "A"
+    ]
+   ],
+   "medidas": [
+    {
+     "data": "2026-12-07",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-11-10",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-12-07"
+   ],
+   "sinal": true,
+   "pedidos": [
+    "Experiência vence em 0 dias"
+   ]
+  },
+  {
+   "chave": "7026|ELAINE",
+   "re": "7026",
+   "nome": "ELAINE CRISTINA MOTA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-11-06",
+   "experiencia": {
+    "admissao": "2026-11-06",
+    "dia": 36,
+    "fim1": "2026-12-20",
+    "fim2": "2027-02-03",
+    "proximo": "2026-12-20",
+    "faltam": 9,
+    "janela": true
+   },
+   "injustificadas": [
+    "2026-11-17"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-11-17"
+   ],
+   "sinal": true,
+   "pedidos": [
+    "Experiência vence em 9 dias"
+   ]
+  },
+  {
+   "chave": "7011|PAULO",
+   "re": "7011",
+   "nome": "PAULO HENRIQUE ALVES",
+   "cargo": "VIGILANTE",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-09-27",
+   "experiencia": {
+    "admissao": "2026-09-27",
+    "dia": 76,
+    "fim1": "2026-11-10",
+    "fim2": "2026-12-25",
+    "proximo": "2026-12-25",
+    "faltam": 14,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-10-06",
+    "2026-11-07",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-25",
+    "2026-11-30",
+    "2026-12-11"
+   ],
+   "abonadas": [],
+   "medidas": [
+    {
+     "data": "2026-12-11",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-10-06",
+    "2026-11-07",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-25",
+    "2026-11-30",
+    "2026-12-11"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7006|CAMILA",
+   "re": "7006",
+   "nome": "CAMILA APARECIDA BALBINO RODRIGUES",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-09-30",
+   "experiencia": {
+    "admissao": "2026-09-30",
+    "dia": 73,
+    "fim1": "2026-11-13",
+    "fim2": "2026-12-28",
+    "proximo": "2026-12-28",
+    "faltam": 17,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-27",
+    "2026-12-03"
+   ],
+   "abonadas": [],
+   "medidas": [
+    {
+     "data": "2026-12-03",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-27",
+    "2026-12-03"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7020|ADRIANA",
+   "re": "7020",
+   "nome": "ADRIANA FERREIRA NUNES",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-05",
+   "experiencia": {
+    "admissao": "2026-10-05",
+    "dia": 68,
+    "fim1": "2026-11-18",
+    "fim2": "2027-01-02",
+    "proximo": "2027-01-02",
+    "faltam": 22,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-10-12",
+    "2026-12-03"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-10-12",
+    "2026-12-03"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7010|LUCIANA",
+   "re": "7010",
+   "nome": "LUCIANA DIAS COSTA",
+   "cargo": "VIGILANTE",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-11-20",
+   "experiencia": {
+    "admissao": "2026-11-20",
+    "dia": 22,
+    "fim1": "2027-01-03",
+    "fim2": "2027-02-17",
+    "proximo": "2027-01-03",
+    "faltam": 23,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-04"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-12-04"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7015|MARCOS",
+   "re": "7015",
+   "nome": "MARCOS VINICIUS OLIVEIRA",
+   "cargo": "VIGILANTE",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-11-23",
+   "experiencia": {
+    "admissao": "2026-11-23",
+    "dia": 19,
+    "fim1": "2027-01-06",
+    "fim2": "2027-02-20",
+    "proximo": "2027-01-06",
+    "faltam": 26,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-01",
+    "2026-12-06",
+    "2026-12-09"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-12-01",
+    "2026-12-06",
+    "2026-12-09"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7025|GILBERTO",
+   "re": "7025",
+   "nome": "GILBERTO MACHADO",
+   "cargo": "PORTEIRO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-11",
+   "experiencia": {
+    "admissao": "2026-10-11",
+    "dia": 62,
+    "fim1": "2026-11-24",
+    "fim2": "2027-01-08",
+    "proximo": "2027-01-08",
+    "faltam": 28,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-11-11"
+   ],
+   "abonadas": [
+    [
+     "2026-11-30",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [
+    "2026-11-11"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7021|CLAUDIO",
+   "re": "7021",
+   "nome": "CLAUDIO ROBERTO DIAS",
+   "cargo": "RECEPCIONISTA",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-11-26",
+   "experiencia": {
+    "admissao": "2026-11-26",
+    "dia": 16,
+    "fim1": "2027-01-09",
+    "fim2": "2027-02-23",
+    "proximo": "2027-01-09",
+    "faltam": 29,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-07"
+   ],
+   "abonadas": [
+    [
+     "2026-12-04",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [
+    "2026-12-07"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7002|ARIANE",
+   "re": "7002",
+   "nome": "ARIANE SANTANA LOPES",
+   "cargo": "VIGILANTE",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-11-28",
+   "experiencia": {
+    "admissao": "2026-11-28",
+    "dia": 14,
+    "fim1": "2027-01-11",
+    "fim2": "2027-02-25",
+    "proximo": "2027-01-11",
+    "faltam": 31,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-05"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-12-05"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7024|SIMONE",
+   "re": "7024",
+   "nome": "SIMONE DE OLIVEIRA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-11-30",
+   "experiencia": {
+    "admissao": "2026-11-30",
+    "dia": 12,
+    "fim1": "2027-01-13",
+    "fim2": "2027-02-27",
+    "proximo": "2027-01-13",
+    "faltam": 33,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-10",
+    "2026-12-11"
+   ],
+   "abonadas": [
+    [
+     "2026-11-25",
+     "A"
+    ]
+   ],
+   "medidas": [
+    {
+     "data": "2026-12-11",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-10",
+    "2026-12-11"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7003|ROSANA",
+   "re": "7003",
+   "nome": "ROSANA DA SILVA SANTOS",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-12-02",
+   "experiencia": {
+    "admissao": "2026-12-02",
+    "dia": 10,
+    "fim1": "2027-01-15",
+    "fim2": "2027-03-01",
+    "proximo": "2027-01-15",
+    "faltam": 35,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-06",
+    "2026-12-09"
+   ],
+   "abonadas": [],
+   "medidas": [
+    {
+     "data": "2026-12-09",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-06",
+    "2026-12-09"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7018|TATIANE",
+   "re": "7018",
+   "nome": "TATIANE CRISTINA GOMES",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-12-08",
+   "experiencia": {
+    "admissao": "2026-12-08",
+    "dia": 4,
+    "fim1": "2027-01-21",
+    "fim2": "2027-03-07",
+    "proximo": "2027-01-21",
+    "faltam": 41,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-12-11"
+   ],
+   "abonadas": [
+    [
+     "2026-11-27",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [
+    "2026-12-11"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7017|EDSON",
+   "re": "7017",
+   "nome": "EDSON LUIZ MARTINS",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-25",
+   "experiencia": {
+    "admissao": "2026-10-25",
+    "dia": 48,
+    "fim1": "2026-12-08",
+    "fim2": "2027-01-22",
+    "proximo": "2027-01-22",
+    "faltam": 42,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-10-31",
+    "2026-11-04",
+    "2026-11-09",
+    "2026-11-19"
+   ],
+   "abonadas": [],
+   "medidas": [
+    {
+     "data": "2026-11-19",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-10-31",
+    "2026-11-04",
+    "2026-11-09",
+    "2026-11-19"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7031|LEANDRO",
+   "re": "7031",
+   "nome": "LEANDRO SILVA CRUZ",
+   "cargo": "PORTEIRO",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-10-25",
+   "experiencia": {
+    "admissao": "2026-10-25",
+    "dia": 48,
+    "fim1": "2026-12-08",
+    "fim2": "2027-01-22",
+    "proximo": "2027-01-22",
+    "faltam": 42,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-10-27",
+    "2026-11-12",
+    "2026-11-25"
+   ],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [
+    "2026-10-27",
+    "2026-11-12",
+    "2026-11-25"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7032|MONICA",
+   "re": "7032",
+   "nome": "MONICA ALVES PRADO",
+   "cargo": "PORTEIRO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-26",
+   "experiencia": {
+    "admissao": "2026-10-26",
+    "dia": 47,
+    "fim1": "2026-12-09",
+    "fim2": "2027-01-23",
+    "proximo": "2027-01-23",
+    "faltam": 43,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-11-18"
+   ],
+   "abonadas": [
+    [
+     "2026-11-25",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [
+    "2026-11-18"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7009|ANTONIO",
+   "re": "7009",
+   "nome": "ANTONIO MARCOS FERREIRA",
+   "cargo": "VIGILANTE",
+   "posto": "ESCOLA ESTADUAL CAMPINAS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-27",
+   "experiencia": {
+    "admissao": "2026-10-27",
+    "dia": 46,
+    "fim1": "2026-12-10",
+    "fim2": "2027-01-24",
+    "proximo": "2027-01-24",
+    "faltam": 44,
+    "janela": false
+   },
+   "injustificadas": [
+    "2026-11-01",
+    "2026-11-15",
+    "2026-11-25",
+    "2026-12-05"
+   ],
+   "abonadas": [
+    [
+     "2026-11-30",
+     "A"
+    ]
+   ],
+   "medidas": [
+    {
+     "data": "2026-12-05",
+     "tipo": "ADVERTENCIA ESCRITA",
+     "grau": "",
+     "motivo": "Faltas sem justificativa"
+    }
+   ],
+   "faltas": [
+    "2026-11-01",
+    "2026-11-15",
+    "2026-11-25",
+    "2026-12-05"
+   ],
+   "sinal": true,
+   "pedidos": []
+  },
+  {
+   "chave": "7000|IRIS",
+   "re": "7000",
+   "nome": "IRIS GONCALVES LOPES",
+   "cargo": "RECEPCIONISTA",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-29",
+   "experiencia": {
+    "admissao": "2026-10-29",
+    "dia": 44,
+    "fim1": "2026-12-12",
+    "fim2": "2027-01-26",
+    "proximo": "2026-12-12",
+    "faltam": 1,
+    "janela": true
+   },
+   "injustificadas": [],
+   "abonadas": [
+    [
+     "2026-11-23",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7016|SANDRA",
+   "re": "7016",
+   "nome": "SANDRA REGINA CAMPOS",
+   "cargo": "RECEPCIONISTA",
+   "posto": "ESCOLA ESTADUAL CAMPINAS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-11-04",
+   "experiencia": {
+    "admissao": "2026-11-04",
+    "dia": 38,
+    "fim1": "2026-12-18",
+    "fim2": "2027-02-01",
+    "proximo": "2026-12-18",
+    "faltam": 7,
+    "janela": true
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7008|MARIA",
+   "re": "7008",
+   "nome": "MARIA APARECIDA SOUZA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-11-08",
+   "experiencia": {
+    "admissao": "2026-11-08",
+    "dia": 34,
+    "fim1": "2026-12-22",
+    "fim2": "2027-02-05",
+    "proximo": "2026-12-22",
+    "faltam": 11,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7023|RAFAEL",
+   "re": "7023",
+   "nome": "RAFAEL AUGUSTO PINTO",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-09-28",
+   "experiencia": {
+    "admissao": "2026-09-28",
+    "dia": 75,
+    "fim1": "2026-11-11",
+    "fim2": "2026-12-26",
+    "proximo": "2026-12-26",
+    "faltam": 15,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7033|VALDIR",
+   "re": "7033",
+   "nome": "VALDIR DOS SANTOS",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "FABRICA BOSCH",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-11-14",
+   "experiencia": {
+    "admissao": "2026-11-14",
+    "dia": 28,
+    "fim1": "2026-12-28",
+    "fim2": "2027-02-11",
+    "proximo": "2026-12-28",
+    "faltam": 17,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7004|ELISEU",
+   "re": "7004",
+   "nome": "ELISEU DE JESUS DA HORA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-10-01",
+   "experiencia": {
+    "admissao": "2026-10-01",
+    "dia": 72,
+    "fim1": "2026-11-14",
+    "fim2": "2026-12-29",
+    "proximo": "2026-12-29",
+    "faltam": 18,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7005|ROSIVANIA",
+   "re": "7005",
+   "nome": "ROSIVANIA DOS SANTOS SILVA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "ESCOLA ESTADUAL CAMPINAS",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-11-16",
+   "experiencia": {
+    "admissao": "2026-11-16",
+    "dia": 26,
+    "fim1": "2026-12-30",
+    "fim2": "2027-02-13",
+    "proximo": "2026-12-30",
+    "faltam": 19,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [
+    [
+     "2026-12-07",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7019|WELLINGTON",
+   "re": "7019",
+   "nome": "WELLINGTON BATISTA SILVA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "ESCOLA ESTADUAL CAMPINAS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-02",
+   "experiencia": {
+    "admissao": "2026-10-02",
+    "dia": 71,
+    "fim1": "2026-11-15",
+    "fim2": "2026-12-30",
+    "proximo": "2026-12-30",
+    "faltam": 19,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7027|JOAO",
+   "re": "7027",
+   "nome": "JOAO PEDRO CARDOSO",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-10-03",
+   "experiencia": {
+    "admissao": "2026-10-03",
+    "dia": 70,
+    "fim1": "2026-11-16",
+    "fim2": "2026-12-31",
+    "proximo": "2026-12-31",
+    "faltam": 20,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7028|DENISE",
+   "re": "7028",
+   "nome": "DENISE APARECIDA REIS",
+   "cargo": "VIGILANTE",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-03",
+   "experiencia": {
+    "admissao": "2026-10-03",
+    "dia": 70,
+    "fim1": "2026-11-16",
+    "fim2": "2026-12-31",
+    "proximo": "2026-12-31",
+    "faltam": 20,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7029|FABIO",
+   "re": "7029",
+   "nome": "FABIO HENRIQUE TEIXEIRA",
+   "cargo": "AUXILIAR DE LIMPEZA",
+   "posto": "ESCOLA ESTADUAL CAMPINAS",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-11-18",
+   "experiencia": {
+    "admissao": "2026-11-18",
+    "dia": 24,
+    "fim1": "2027-01-01",
+    "fim2": "2027-02-15",
+    "proximo": "2027-01-01",
+    "faltam": 21,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7007|JOSE",
+   "re": "7007",
+   "nome": "JOSE CARLOS PEREIRA",
+   "cargo": "PORTEIRO",
+   "posto": "SHOPPING NORTE",
+   "supervisor": "FRANK PIMENTEL",
+   "admissao": "2026-10-12",
+   "experiencia": {
+    "admissao": "2026-10-12",
+    "dia": 61,
+    "fim1": "2026-11-25",
+    "fim2": "2027-01-09",
+    "proximo": "2027-01-09",
+    "faltam": 29,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7001|VILMA",
+   "re": "7001",
+   "nome": "VILMA DO NASCIMENTO",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-11-27",
+   "experiencia": {
+    "admissao": "2026-11-27",
+    "dia": 15,
+    "fim1": "2027-01-10",
+    "fim2": "2027-02-24",
+    "proximo": "2027-01-10",
+    "faltam": 30,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7013|RODRIGO",
+   "re": "7013",
+   "nome": "RODRIGO SANTOS MOURA",
+   "cargo": "RECEPCIONISTA",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-13",
+   "experiencia": {
+    "admissao": "2026-10-13",
+    "dia": 60,
+    "fim1": "2026-11-26",
+    "fim2": "2027-01-10",
+    "proximo": "2027-01-10",
+    "faltam": 30,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [
+    [
+     "2026-11-26",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7022|PATRICIA",
+   "re": "7022",
+   "nome": "PATRICIA LOPES ARAUJO",
+   "cargo": "VIGILANTE",
+   "posto": "CONDOMINIO JARDIM EUROPA",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-10-14",
+   "experiencia": {
+    "admissao": "2026-10-14",
+    "dia": 59,
+    "fim1": "2026-11-27",
+    "fim2": "2027-01-11",
+    "proximo": "2027-01-11",
+    "faltam": 31,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [
+    [
+     "2026-12-10",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7012|FERNANDA",
+   "re": "7012",
+   "nome": "FERNANDA RIBEIRO LIMA",
+   "cargo": "PORTEIRO",
+   "posto": "PREFEITURA DE VALINHOS",
+   "supervisor": "MARCELO TEIXEIRA",
+   "admissao": "2026-12-01",
+   "experiencia": {
+    "admissao": "2026-12-01",
+    "dia": 11,
+    "fim1": "2027-01-14",
+    "fim2": "2027-02-28",
+    "proximo": "2027-01-14",
+    "faltam": 34,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  },
+  {
+   "chave": "7014|JULIANA",
+   "re": "7014",
+   "nome": "JULIANA MENDES ROCHA",
+   "cargo": "CONTROLADOR DE ACESSO",
+   "posto": "HOSPITAL SAO LUCAS",
+   "supervisor": "JULIANA ROCHA",
+   "admissao": "2026-10-25",
+   "experiencia": {
+    "admissao": "2026-10-25",
+    "dia": 48,
+    "fim1": "2026-12-08",
+    "fim2": "2027-01-22",
+    "proximo": "2027-01-22",
+    "faltam": 42,
+    "janela": false
+   },
+   "injustificadas": [],
+   "abonadas": [
+    [
+     "2026-12-01",
+     "A"
+    ]
+   ],
+   "medidas": [],
+   "faltas": [],
+   "sinal": false,
+   "pedidos": []
+  }
+ ],
+ "numeros": {
+  "acordos_cumpridos": 4,
+  "acordos_quebrados": 2,
+  "voltaram": 1,
+  "media_dias_decisao": 3.5,
+  "desligados_experiencia": 2,
+  "desligados_depois": 1
+ },
+ "etapas": {
+  "novos": "Novos casos",
+  "convocacao": "Chamados para conversar",
+  "acordo": "Em acordo",
+  "concluido": "Concluídos",
+  "alerta": "Em alerta",
+  "desligado": "Demitidos",
+  "blacklist": "Black List"
+ },
+ "portas": {
+  "sem_retorno": "Não retornou as mensagens do SAC",
+  "feedback": "Voltou a faltar depois de conversar com o SAC"
+ },
+ "prazo_acordo_dias": 60,
+ "blacklist_total": 3,
+ "resumo": {
+  "atrasados": 2,
+  "aguardando_confirmacao": 1,
+  "rh_sem_baixa": 1
+ },
+ "resultados": {
+  "supervisores": [
+   {
+    "nome": "FRANK PIMENTEL",
+    "casos_abertos": 4,
+    "acordos_cumpridos": 2,
+    "acordos_quebrados": 0,
+    "voltaram_a_faltar": 0,
+    "tempo_medio_dias": 2.5
+   },
+   {
+    "nome": "JULIANA ROCHA",
+    "casos_abertos": 3,
+    "acordos_cumpridos": 1,
+    "acordos_quebrados": 2,
+    "voltaram_a_faltar": 1,
+    "tempo_medio_dias": 4.0
+   },
+   {
+    "nome": "MARCELO TEIXEIRA",
+    "casos_abertos": 1,
+    "acordos_cumpridos": 1,
+    "acordos_quebrados": 0,
+    "voltaram_a_faltar": 0,
+    "tempo_medio_dias": 3.0
+   }
+  ],
+  "postos": [
+   {
+    "nome": "FABRICA BOSCH",
+    "casos_abertos": 2,
+    "acordos_cumpridos": 1,
+    "acordos_quebrados": 0,
+    "voltaram_a_faltar": 0,
+    "tempo_medio_dias": 3.0
+   },
+   {
+    "nome": "HOSPITAL SAO LUCAS",
+    "casos_abertos": 1,
+    "acordos_cumpridos": 0,
+    "acordos_quebrados": 0,
+    "voltaram_a_faltar": 0,
+    "tempo_medio_dias": 2.0
+   },
+   {
+    "nome": "PREFEITURA DE VALINHOS",
+    "casos_abertos": 4,
+    "acordos_cumpridos": 2,
+    "acordos_quebrados": 2,
+    "voltaram_a_faltar": 1,
+    "tempo_medio_dias": 4.5
+   },
+   {
+    "nome": "SHOPPING NORTE",
+    "casos_abertos": 1,
+    "acordos_cumpridos": 1,
+    "acordos_quebrados": 0,
+    "voltaram_a_faltar": 0,
+    "tempo_medio_dias": 3.0
+   }
+  ]
+ },
+ "avisos_pendentes": [
+  {
+   "id": "atraso|51877|ANA|2026-12-07",
+   "tipo": "atraso",
+   "chave": "51877|ANA",
+   "texto": "Decisão atrasada: ANA PRADO (Fábrica Bosch) está em \"Chamados para conversar\" desde 07/12 e já passou 1 dia útil do prazo de 3. Abra o Ponto de Decisão e escolha o próximo passo."
+  },
+  {
+   "id": "fim_periodo|7023|RAFAEL AUGUSTO PINTO|2026-12-26",
+   "tipo": "fim_periodo",
+   "chave": "7023|RAFAEL",
+   "texto": "Fim da experiência: RAFAEL AUGUSTO PINTO (Hospital São Lucas) completa 90 dias em 26/12, daqui a 15 dias. Decida até lá se ele continua na empresa."
+  }
+ ]
+}

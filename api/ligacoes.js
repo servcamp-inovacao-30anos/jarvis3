@@ -21,7 +21,10 @@
 //   POST   ?acao=blacklist        { re, nome, obs? } inclui · { chave, obs } edita a anotação · { chave, remover:true } retira
 //                                  · { chave, ocorrencia } registra uma ocorrência datada no perfil
 //   GET    ?acao=pd            Ponto de Decisão (só coordenação): casos, experiência, números (regras em _pd_regras.js)
+//   POST   ?acao=pd_confirmar { chave, decisao: confirmar|recusar|cancelar, motivo? } segunda aprovação · ?acao=pd_aviso_enviado { id } aviso já enviado pelo WhatsApp do SAC
 //   POST   ?acao=pd_mover      { chave | re+nome, para, motivo, ... } muda de etapa · ?acao=pd_registro { chave, tipo, ... } registra na ficha
+//   POST   ?acao=pd_chave_excel · pd_revogar_excel   Excel conectado do Ponto de Decisão (só coordenação): cria a chave (90 dias) ou cancela todas
+//   GET    ?acao=pd_planilha&tabela=resumo|casos|experiencia|historico|listas&sup=&k=   o que o Excel lê (formato=json: tudo de uma vez)
 //   GET/POST ?acao=zap_autorizar | zap_registrar | zap_modelo   WhatsApp do SAC (o Baileys roda no PC do SAC, wa-sac/; a tela fala com ele)
 //
 // Regras em _lig_regras.js. Autorização no servidor: quem não tem "lig" não lê nem grava nada,
@@ -34,6 +37,7 @@ const P = require("./_lig_painel");
 const IND = require("./_lig_indicadores");
 const FR = require("./_faltas_regras");
 const PD = require("./_pd_regras");
+const PDX = require("./_pd_excel");
 
 const erro = (res, status, mensagem, codigo) => res.status(status).json({ error: mensagem, codigo });
 const hojeSP = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
@@ -380,20 +384,24 @@ async function incluirNaBL(db, ator, body, atual) {
 // (evento com ator "sistema"), na leitura do painel do SAC ou do próprio Ponto de Decisão.
 const PD_NAO = "Só a coordenação acessa o Ponto de Decisão.";
 async function sincronizarPD(db, pessoas) {
-  const ev = await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]);
+  const ev = await eventosDe(db, PD.ACOES);
   const novos = PD.entradasNovas(pessoas, PD.casos(ev));
   if (!novos.length) return PD.casos(ev);
   await db.inserir("fm_auditoria", novos.map(n => evento("sistema", PD.ACAO_ETAPA, n.chave, null,
-    { para: "convocacao", de: null, motivo: PD.PORTAS[n.porta], re: n.re, nome: n.nome, entrada: { porta: n.porta, gatilho: n.gatilho, detalhe: n.detalhe } })));
-  return PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]));
+    { para: "novos", de: null, motivo: PD.PORTAS[n.porta], re: n.re, nome: n.nome, entrada: { porta: n.porta, gatilho: n.gatilho, detalhe: n.detalhe } })));
+  return PD.casos(await eventosDe(db, PD.ACOES));
 }
+const pdTipo = e => ({ [PD.ACAO_ETAPA]: "etapa", [PD.ACAO_PENDENTE]: "pendente", [PD.ACAO_CONFIRMACAO]: "confirmacao" })[e.acao] || e.depois.tipo;
+const pdTexto = e => e.acao === PD.ACAO_PENDENTE ? (e.depois.para === "blacklist" ? "Inclusão na Black List" : "Demissão") + " aguardando confirmação da " + PD.RESPONSAVEL + ": " + (e.depois.motivo || "") : e.acao === PD.ACAO_CONFIRMACAO ? (e.depois.decisao === "recusar" ? "Recusado: " : "Pedido cancelado: ") + (e.depois.motivo || "")
+  : e.acao === PD.ACAO_ETAPA ? e.depois.motivo || "" : e.depois.texto || "";
 const pdLinha = c => c.eventos.map(e => ({ em: e.criado_em || null, por: e.ator === "sistema" ? "Sistema" : L.NOMES[e.ator] || e.ator || "",
-  tipo: e.acao === PD.ACAO_ETAPA ? "etapa" : e.depois.tipo, para: e.depois.para || null, de: e.depois.de || null, texto: e.acao === PD.ACAO_ETAPA ? e.depois.motivo || "" : e.depois.texto || "",
+  tipo: pdTipo(e), para: e.depois.para || null, de: e.depois.de || null, texto: pdTexto(e),
   forma: e.depois.forma || null, data: e.depois.data || null, entrada: e.depois.entrada || null, acordo: e.depois.acordo || null })).reverse();
 async function pdPainel({ res, db, ator }) {
   if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
   const hoje = hojeSP(), { r } = await dadosPainel(db);
   const casos = Object.values(await sincronizarPD(db, r.pessoas)).filter(c => c.etapa);
+  const feriados = new Set(FR.comFeriadosNacionais((await db.listar("fm_feriados?select=data")).map(f => f.data), hoje));
   const ativos = (await ativosDaUltimaPlanilha(db)).map(dadosDoAtivo);
   const emCaso = new Set(casos.map(c => c.chave));
   const exp = ativos.map(a => ({ ...a, chave: PD.chaveDe(a.re, a.nome), experiencia: PD.experiencia(a.admissao, hoje) })).filter(a => a.experiencia && !emCaso.has(a.chave));
@@ -403,21 +411,73 @@ async function pdPainel({ res, db, ator }) {
   const pessoas = casos.map(c => {
     const h = porChave[c.chave] || {}, av = PD.avaliar(c, h, hoje, temAtivos), x = PD.experiencia(h.admissao, hoje);
     if (x && x.janela) av.pedidos.push("Experiência vence em " + x.faltam + (x.faltam === 1 ? " dia" : " dias"));
+    const g = PD.gestao(c, av, hoje, feriados);
+    if (g.pendente_confirmacao) g.pendente_confirmacao.por = L.NOMES[g.pendente_confirmacao.por] || g.pendente_confirmacao.por;
+    if (g.atraso_dias) av.pedidos.push("Atrasado há " + g.atraso_dias + (g.atraso_dias === 1 ? " dia útil" : " dias úteis"));
+    if (g.rh_sem_baixa_dias) av.pedidos.push("Sem baixa no RH há " + g.rh_sem_baixa_dias + " dias úteis");
+    if (g.pendente_confirmacao) av.pedidos.push((g.pendente_confirmacao.para === "blacklist" ? "Inclusão na Black List" : "Demissão") + " aguardando confirmação da " + PD.RESPONSAVEL);
     return { ...h, chave: c.chave, re: c.re, nome: h.nome || c.nome, etapa: av.etapa, etapa_registrada: c.etapa, desde: c.desde, por: L.NOMES[c.por] || (c.por === "sistema" ? "Sistema" : c.por), motivo: c.motivo,
-      entrada: c.entrada || null, anteriores: Math.max(0, c.ciclos - 1), experiencia: x, na_blacklist: !!naBL[c.chave], linha: pdLinha(c), ...av };
+      entrada: c.entrada || null, anteriores: Math.max(0, c.ciclos - 1), experiencia: x, na_blacklist: !!naBL[c.chave], linha: pdLinha(c), ...av, ...g };
   });
+  const pessoasOrd = PD.atrasadosPrimeiro(pessoas);
   const experiencia = exp.map(a => {
     const h = porChave[a.chave] || {}, desde = a.experiencia.admissao;
     const faltas = (h.injustificadas || []).filter(d => d >= desde), medidas = (h.medidas || []).filter(m => m.data >= desde);
     return { ...h, ...a, faltas, medidas, sinal: faltas.length + medidas.length > 0, pedidos: a.experiencia.janela && faltas.length + medidas.length ? ["Experiência vence em " + a.experiencia.faltam + (a.experiencia.faltam === 1 ? " dia" : " dias")] : [] };
   }).sort((a, b) => Number(b.sinal) - Number(a.sinal) || a.experiencia.proximo.localeCompare(b.experiencia.proximo));
   const numeros = PD.numeros(casos.map(c => ({ ...c, admissao: (porChave[c.chave] || {}).admissao })));
-  return res.status(200).json({ ok: true, hoje, pessoas, experiencia, numeros, etapas: PD.ETAPAS, portas: PD.PORTAS, prazo_acordo_dias: PD.PRAZO_ACORDO_DIAS });
+  const resumo = { atrasados: pessoas.filter(p => p.atraso_dias > 0).length, aguardando_confirmacao: pessoas.filter(p => p.pendente_confirmacao).length, rh_sem_baixa: pessoas.filter(p => p.rh_sem_baixa_dias != null).length };
+  const enviados = new Set((await eventosDe(db, [PD.ACAO_AVISO])).map(e => String(e.chave)));
+  return res.status(200).json({ ok: true, hoje, eu: { login: ator, nome: L.NOMES[ator] || ator, responsavel: ator === PD.LOGIN_RESPONSAVEL }, pessoas: pessoasOrd, experiencia, numeros, resumo, resultados: PD.resultados(pessoas), avisos_pendentes: PD.avisos(pessoas, experiencia, enviados),
+    etapas: PD.ETAPAS, portas: PD.PORTAS, prazo_acordo_dias: PD.PRAZO_ACORDO_DIAS });
+}
+// ── Excel conectado do Ponto de Decisão ──────────────────────────────────────
+// Mesmo mecanismo do Faltas x Medidas (api/_faltas.js): a chave é um token de escopo "xlpd" que vale 90 dias,
+// só abre pd_planilha e deixa de valer quando a coordenação cancela as chaves (corte de data na fm_auditoria).
+// Quem lê é o dono da chave: se ele perder o acesso ao Ponto de Decisão, o arquivo para de atualizar.
+const DIAS_CHAVE_XL = 90, ACAO_PD_XL_CHAVE = "PD_XL_CHAVE", ACAO_PD_XL_REVOGAR = "PD_XL_REVOGAR";
+async function pdChaveValida(req, db) {
+  const secret = process.env.AUTH_SECRET;
+  const p = secret ? _auth.verify(_auth.tokenFrom(req) || String((req.query && req.query.k) || ""), secret) : null;
+  if (!p || !p.s) return true; // sessão normal (a tela gera o arquivo); a assinatura já foi conferida no handler
+  if (p.s !== "xlpd") return false;
+  const [corte] = await db.obter(`fm_auditoria?select=criado_em&entidade=eq.${L.ENTIDADE}&acao=eq.${ACAO_PD_XL_REVOGAR}&order=criado_em.desc,id.desc&limit=1`);
+  return !(corte && Date.parse(corte.criado_em) > Number(p.i || 0));
+}
+async function pdPlanilha({ req, res, db, ator }) {
+  if (!(await pdChaveValida(req, db))) return erro(res, 401, "Chave do Excel inválida, vencida ou cancelada. Gere o arquivo de novo no Ponto de Decisão.", "CHAVE_INVALIDA");
+  // lê o mesmo GET ?acao=pd da tela (mesmas contas e a mesma permissão)
+  const cap = { codigo: 200, corpo: null, status(c) { this.codigo = c; return this; }, json(o) { this.corpo = o; return this; } };
+  await pdPainel({ db, ator, res: cap });
+  if (cap.codigo !== 200) return res.status(cap.codigo).json(cap.corpo);
+  const q = req.query || {}, d = PDX.montar(cap.corpo, q.sup);
+  if (String(q.formato || "").toLowerCase() === "json") return res.status(200).json({ ok: true, ...d });
+  const t = d.tabelas[String(q.tabela || "casos")];
+  if (!t) return erro(res, 400, "Tabela desconhecida.", "TABELA_DESCONHECIDA");
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.status(200).send(PDX.html(t, "Ponto de Decisão"));
+}
+async function pdChaveExcel({ res, db, ator }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) return erro(res, 400, "O login por token não está ativo; não há como emitir a chave do Excel.", "SEM_SEGREDO");
+  const agora = Date.now(), jti = require("crypto").randomBytes(6).toString("hex");
+  const chave = _auth.sign(ator, secret, DIAS_CHAVE_XL * 24, { s: "xlpd", i: agora, j: jti });
+  const validaAte = new Date(agora + DIAS_CHAVE_XL * 86400000).toISOString();
+  await db.inserir("fm_auditoria", [evento(ator, ACAO_PD_XL_CHAVE, jti, null, { validaAte })]);
+  return res.status(200).json({ ok: true, chave, validaAte, dias: DIAS_CHAVE_XL });
+}
+// cancelar todas: só a coordenação (no Faltas x Medidas, só os aprovadores; aqui quem usa o Ponto de Decisão já é a coordenação)
+async function pdRevogarExcel({ res, db, ator }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  await db.inserir("fm_auditoria", [evento(ator, ACAO_PD_XL_REVOGAR, "todas")]);
+  return res.status(200).json({ ok: true });
 }
 // { chave, para, motivo, combinado?, prazo?, revisao?, nao_recontratar? } · quem ainda não está: { re, nome, ... } (só Alerta, Desligados, Black List)
 async function pdMover({ res, db, ator, body }) {
   if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
-  const hoje = hojeSP(), casos = PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]));
+  const hoje = hojeSP(), casos = PD.casos(await eventosDe(db, PD.ACOES));
   let caso = body.chave != null ? casos[String(body.chave)] : null;
   if (body.chave != null && !caso) return erro(res, 404, "Essa pessoa não está no Ponto de Decisão.", "NAO_ENCONTRADO");
   let re = caso ? caso.re : null, nome = caso ? caso.nome : "";
@@ -428,21 +488,77 @@ async function pdMover({ res, db, ator, body }) {
   }
   const v = PD.validarMovimento(caso, null, body, hoje);
   if (v.erro) return erro(res, 400, v.erro, "DADOS_INVALIDOS");
-  if (v.depois.para === "blacklist") {
-    const b = await incluirNaBL(db, ator, { re, nome, obs: v.depois.motivo }, L.blacklistAtual(await eventosDe(db, [L.ACAO_BLACKLIST])));
-    if (b.erro && b.codigo !== "DUPLICADO") return erro(res, b.status, b.erro, b.codigo);
+  const chave = PD.chaveDe(re, nome), sensivel = PD.DECISOES_SENSIVEIS.includes(v.depois.para);
+  if (caso && caso.pendente && ator !== PD.LOGIN_RESPONSAVEL) return erro(res, 409, "Já existe um pedido de demissão ou de Black List esperando a confirmação da " + PD.RESPONSAVEL + ". Cancele-o antes de decidir de novo.", "PENDENTE");
+  // Demitir e Black List por quem não é a responsável: segunda aprovação. A pessoa não muda de etapa até a confirmação.
+  if (sensivel && ator !== PD.LOGIN_RESPONSAVEL) {
+    const evs = [];
+    // quem ainda não está no Ponto de Decisão entra em Novos casos para a pendência aparecer na fila
+    if (!caso || !caso.etapa) evs.push(evento("sistema", PD.ACAO_ETAPA, chave, null, { para: "novos", de: null, motivo: "Decisão aguardando confirmação da " + PD.RESPONSAVEL, re, nome, entrada: { porta: "sem_retorno", gatilho: hoje, detalhe: { manual: true } } }));
+    evs.push(evento(ator, PD.ACAO_PENDENTE, chave, null, { para: v.depois.para, motivo: v.depois.motivo, nao_recontratar: !!(v.depois.desligado && v.depois.desligado.nao_recontratar), re, nome }));
+    await db.inserir("fm_auditoria", evs);
+    return res.status(200).json({ ok: true, chave, pendente: true, etapa: caso && caso.etapa || "novos" });
   }
-  const chave = PD.chaveDe(re, nome);
-  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_ETAPA, chave, null, { ...v.depois, re, nome })]);
+  const r = await aplicarMovimento(db, ator, caso, chave, re, nome, v.depois);
+  if (r.erro) return erro(res, r.status, r.erro, r.codigo);
   return res.status(200).json({ ok: true, chave, etapa: v.depois.para });
+}
+// grava a mudança de etapa (e a Black List, quando é o caso). Usada na decisão direta e na confirmação.
+async function aplicarMovimento(db, ator, caso, chave, re, nome, depois) {
+  if (depois.para === "blacklist") {
+    const b = await incluirNaBL(db, ator, { re, nome, obs: depois.motivo }, L.blacklistAtual(await eventosDe(db, [L.ACAO_BLACKLIST])));
+    if (b.erro && b.codigo !== "DUPLICADO") return b;
+  }
+  // enviado à mão pelo card "Não responderam": abre um caso novo, como a entrada automática
+  if (depois.para === "novos" && (!caso || !caso.etapa || caso.etapa === "concluido")) depois.entrada = { porta: "sem_retorno", gatilho: hojeSP(), detalhe: { manual: true } };
+  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_ETAPA, chave, null, { ...depois, re, nome })]);
+  return {};
+}
+// { chave, decisao: confirmar|recusar|cancelar, motivo? } · confirmar e recusar só da responsável (a decisão dela vale na hora);
+// cancelar só de quem pediu. Recusar exige o motivo e mantém a etapa.
+async function pdConfirmar({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const caso = PD.casos(await eventosDe(db, PD.ACOES))[String(body.chave || "")];
+  if (!caso) return erro(res, 404, "Essa pessoa não está no Ponto de Decisão.", "NAO_ENCONTRADO");
+  const pend = caso.pendente, decisao = String(body.decisao || "");
+  if (!["confirmar", "recusar", "cancelar"].includes(decisao)) return erro(res, 400, "Escolha confirmar, recusar ou cancelar.", "DADOS_INVALIDOS");
+  if (!pend) return erro(res, 409, "Não há decisão aguardando confirmação para essa pessoa.", "SEM_PENDENCIA");
+  if (decisao === "cancelar") {
+    if (ator !== pend.por) return erro(res, 403, "Só quem fez o pedido pode cancelá-lo.", "NAO_AUTORIZADO");
+    await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_CONFIRMACAO, caso.chave, null, { decisao, motivo: "Pedido cancelado por quem fez", re: caso.re, nome: caso.nome })]);
+    return res.status(200).json({ ok: true, chave: caso.chave, etapa: caso.etapa });
+  }
+  if (ator !== PD.LOGIN_RESPONSAVEL) return erro(res, 403, "Só a " + PD.RESPONSAVEL + " confirma ou recusa essa decisão.", "NAO_AUTORIZADO");
+  if (decisao === "recusar") {
+    const motivo = L.limpaTexto(body.motivo, 1000);
+    if (motivo.length < PD.MIN_MOTIVO) return erro(res, 400, "Escreva o motivo da recusa (pelo menos " + PD.MIN_MOTIVO + " letras).", "DADOS_INVALIDOS");
+    await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_CONFIRMACAO, caso.chave, null, { decisao, motivo, re: caso.re, nome: caso.nome })]);
+    return res.status(200).json({ ok: true, chave: caso.chave, etapa: caso.etapa });
+  }
+  const v = PD.validarMovimento(caso, null, { para: pend.para, motivo: pend.motivo, nao_recontratar: pend.nao_recontratar }, hojeSP());
+  if (v.erro) return erro(res, 400, v.erro, "DADOS_INVALIDOS");
+  const r = await aplicarMovimento(db, ator, caso, caso.chave, caso.re, caso.nome, { ...v.depois, pedido_por: pend.por });
+  if (r.erro) return erro(res, r.status, r.erro, r.codigo);
+  return res.status(200).json({ ok: true, chave: caso.chave, etapa: v.depois.para });
+}
+// { id } · a tela do computador do SAC avisa que mandou o aviso pelo WhatsApp: ele não é gerado de novo
+async function pdAvisoEnviado({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const id = String(body.id || "");
+  if (!/^(atraso|fim_periodo)\|[^|]{1,20}\|[^|]{1,80}\|\d{4}-\d{2}-\d{2}$/.test(id)) return erro(res, 400, "Aviso inválido.", "DADOS_INVALIDOS");
+  if (!(await eventosDe(db, [PD.ACAO_AVISO], `&chave=eq.${enc(id)}`)).length) await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_AVISO, id, null, { enviado: true })]);
+  return res.status(200).json({ ok: true });
 }
 // { chave, tipo: convocacao|nao_compareceu|conversa|ocorrencia, texto?, forma?, data? }
 async function pdRegistro({ res, db, ator, body }) {
   if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
-  const caso = PD.casos(await eventosDe(db, [PD.ACAO_ETAPA, PD.ACAO_REGISTRO]))[String(body.chave || "")];
+  const caso = PD.casos(await eventosDe(db, PD.ACOES))[String(body.chave || "")];
   const v = PD.validarRegistro(caso, body, hojeSP());
   if (v.erro) return erro(res, caso ? 400 : 404, v.erro, caso ? "DADOS_INVALIDOS" : "NAO_ENCONTRADO");
-  await db.inserir("fm_auditoria", [evento(ator, PD.ACAO_REGISTRO, caso.chave, null, { ...v.depois, re: caso.re, nome: caso.nome })]);
+  const evs = [evento(ator, PD.ACAO_REGISTRO, caso.chave, null, { ...v.depois, re: caso.re, nome: caso.nome })];
+  // marcar a conversa de um caso novo leva para Chamados para conversar
+  if (v.depois.tipo === "convocacao" && caso.etapa === "novos") evs.push(evento(ator, PD.ACAO_ETAPA, caso.chave, null, { para: "convocacao", de: "novos", motivo: "Conversa marcada: " + (PD.FORMAS[v.depois.forma] || "") + " em " + v.depois.data, re: caso.re, nome: caso.nome }));
+  await db.inserir("fm_auditoria", evs);
   return res.status(200).json({ ok: true });
 }
 
@@ -635,13 +751,16 @@ async function zapRegistrar({ res, db, ator, body }) {
 const ROTAS = {
   "GET ": listar, "POST ": criar, "PATCH ": editar, "DELETE ": excluir,
   "GET painel": painel, "GET indicadores": indicadores, "GET colaborador": colaborador, "GET motivos": motivos, "POST motivo": motivo, "POST baixa": baixa, "POST pasta": pasta, "POST acordo": acordo, "POST atividade": atividade, "GET sem_retorno": semRetorno, "GET blacklist": blacklist, "GET blacklist_busca": blacklistBusca, "POST blacklist": blacklistSalvar,
-  "GET pd": pdPainel, "POST pd_mover": pdMover, "POST pd_registro": pdRegistro,
+  "GET pd": pdPainel, "POST pd_mover": pdMover, "POST pd_confirmar": pdConfirmar, "POST pd_aviso_enviado": pdAvisoEnviado, "POST pd_registro": pdRegistro,
+  "GET pd_planilha": pdPlanilha, "POST pd_chave_excel": pdChaveExcel, "POST pd_revogar_excel": pdRevogarExcel,
   "POST zap_autorizar": zapAutorizar, "POST zap_registrar": zapRegistrar,
   "GET zap_modelo": zapModelo, "POST zap_modelo": zapModelo
 };
 
 module.exports = async function handler(req, res) {
-  const _ga = _auth.requireAuth(req);
+  // Excel conectado do Ponto de Decisão: só pd_planilha aceita a chave de escopo "xlpd" (no cabeçalho ou em ?k=);
+  // todas as outras ações recusam essa chave. Validade e cancelamento são conferidos em pdPlanilha.
+  const _ga = req.query && req.query.acao === "pd_planilha" ? _auth.requireAuth(req, "xlpd", true) : _auth.requireAuth(req);
   if (!_ga.ok) return res.status(401).json({ error: "Não autenticado." });
   if (await _auth.recusarSeBloqueado(req, res, _ga)) return; // bloqueado na Configuração (inclui chave do Excel)
   const ator = _ga.user && _ga.user.u ? String(_ga.user.u) : null;
@@ -651,7 +770,7 @@ module.exports = async function handler(req, res) {
   const acao = String((req.query && req.query.acao) || "");
   const rota = ROTAS[`${req.method} ${acao}`];
   if (!rota) {
-    if (acao === "" || ["baixa", "pasta", "acordo", "atividade", "sem_retorno", "painel", "indicadores", "colaborador", "motivos", "motivo", "blacklist", "blacklist_busca", "pd", "pd_mover", "pd_registro"].includes(acao) || acao.startsWith("zap_")) { res.setHeader("Allow", "GET, POST, PATCH, DELETE"); return erro(res, 405, "Método não permitido.", "METODO"); }
+    if (acao === "" || ["baixa", "pasta", "acordo", "atividade", "sem_retorno", "painel", "indicadores", "colaborador", "motivos", "motivo", "blacklist", "blacklist_busca", "pd", "pd_mover", "pd_confirmar", "pd_aviso_enviado", "pd_registro", "pd_planilha", "pd_chave_excel", "pd_revogar_excel"].includes(acao) || acao.startsWith("zap_")) { res.setHeader("Allow", "GET, POST, PATCH, DELETE"); return erro(res, 405, "Método não permitido.", "METODO"); }
     return erro(res, 404, "Ação desconhecida.", "ROTA_DESCONHECIDA");
   }
   try {

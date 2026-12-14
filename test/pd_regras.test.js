@@ -96,7 +96,8 @@ test("movimento: motivo obrigatório, entrada só pelo SAC e no máximo uma rene
   const caso = PD.casos([entrada("1|ANA", dia(-6))])["1|ANA"];
   assert.match(v(caso, { para: "acordo", motivo: "curto" }).erro, /motivo/);
   assert.match(v(caso, { para: "voar", motivo: "x".repeat(20) }).erro, /inválida/);
-  assert.match(v(null, { para: "convocacao", motivo: "Quero conversar com ele" }).erro, /Só entra/);
+  assert.match(v(null, { para: "convocacao", motivo: "Quero conversar com ele" }).erro, /entra em Novos casos/);
+  assert.ok(v(null, { para: "novos", motivo: "Enviado pelo card Não responderam" }).ok, "entrada manual em Novos casos");
   assert.ok(v(null, { para: "alerta", motivo: "Experiência com problema", revisao: dia(10) }).ok, "alerta pontual de qualquer ativo");
   assert.match(v(caso, { para: "acordo", motivo: "Conversou e firmou acordo", combinado: "Não faltar", prazo: hoje }).erro, /data futura/);
   const ok = v(caso, { para: "acordo", motivo: "Conversou e firmou acordo", combinado: "Não faltar", prazo: dia(60) });
@@ -126,4 +127,37 @@ test("números: acordos cumpridos, dias até a decisão, quem voltou e desligado
   const n = PD.numeros([{ ...c, admissao: dia(-200) }]);
   assert.deepEqual(n, { acordos_cumpridos: 1, acordos_quebrados: 0, pct_cumpridos: 100, dias_ate_decisao: 3, voltaram: 1, desligados_experiencia: 0, desligados_depois: 1 });
   assert.equal(PD.numeros([{ ...c, admissao: dia(-40) }]).desligados_experiencia, 1);
+});
+
+test("entra em Novos casos quem está no card Não responderam: mensagem vencida ou com a coordenação", () => {
+  const n = PD.entradasNovas([
+    { key: "1|A", re: "1", nome: "A", situacao: "aguardando", envio: "sem_retorno", ultima_marca: "2026-12-01" },
+    { key: "2|B", re: "2", nome: "B", situacao: "aguardando", envio: "prazo", ultima_marca: "2026-12-10" },
+    { key: "3|C", re: "3", nome: "C", situacao: "base", ultima_tentativa: "2026-12-02" },
+    { key: "4|D", re: "4", nome: "D", situacao: "mensagem", ultima_falta: "2026-12-03" }
+  ], {});
+  assert.deepEqual(n.map(x => [x.chave, x.porta]), [["1|A", "sem_retorno"], ["3|C", "sem_retorno"]]);
+});
+
+test("dias úteis: sem sábado, domingo e feriado; atraso só passa de 3", () => {
+  const fer = new Set(["2026-12-08"]);
+  assert.equal(PD.diasUteis("2026-12-04", "2026-12-07", fer), 1, "sexta → segunda");
+  assert.equal(PD.diasUteis("2026-12-07", "2026-12-11", fer), 3, "terça feriada não conta");
+  assert.equal(PD.diasUteis("2026-12-11", "2026-12-11", fer), 0);
+  const c = { desde: "2026-12-07", etapa: "novos" };
+  assert.equal(PD.gestao(c, { etapa: "novos" }, "2026-12-10", new Set()).atraso_dias, 0, "3 dias úteis ainda é no prazo");
+  assert.equal(PD.gestao(c, { etapa: "novos" }, "2026-12-11", new Set()).atraso_dias, 1);
+  assert.equal(PD.gestao({ desde: "2026-12-07" }, { etapa: "concluido" }, "2026-12-30", new Set()).atraso_dias, 0, "só etapas que pedem decisão");
+});
+
+test("avisos: um por caso e tipo, sem os já enviados, texto sem jargão", () => {
+  const p = { chave: "1|ANA", nome: "ANA PRADO", posto: "FABRICA BOSCH", etapa: "convocacao", desde: "2026-12-07", atraso_dias: 1, atraso_desde: "2026-12-07" };
+  const x = { chave: "2|RUI", nome: "RUI DA SILVA", posto: "", experiencia: { fim1: "2026-12-26", proximo: "2026-12-26", faltam: 15 } };
+  const a = PD.avisos([p], [x], new Set());
+  assert.deepEqual(a.map(v => v.id), ["atraso|1|ANA|2026-12-07", "fim_periodo|2|RUI|2026-12-26"]);
+  assert.match(a[0].texto, /Ana Prado \(Fabrica Bosch\).*"Chamados para conversar" desde 07\/12.*1 dia útil/);
+  assert.match(a[1].texto, /Rui da Silva completa 45 dias em 26\/12, daqui a 15 dias/);
+  assert.ok(!a.some(v => /porta|@|e-mail/i.test(v.texto)));
+  assert.deepEqual(PD.avisos([p], [x], new Set([a[0].id])).map(v => v.tipo), ["fim_periodo"]);
+  assert.deepEqual(PD.avisos([], [{ ...x, experiencia: { ...x.experiencia, faltam: 16 } }], new Set()), [], "só a partir de 15 dias");
 });

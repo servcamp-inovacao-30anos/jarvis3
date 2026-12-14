@@ -371,10 +371,10 @@ test("painel: 'Não consegui falar' (duas escolhas da tela) conta como tentativa
   const ok = await pedir(t, "raphaelvictor", { method: "POST", body: { colaborador: "PESSOA 1", re: 1, canal: "WHATSAPP", data_contato: dia(-2), justificativa: "caixa postal", resultado: "SEM_RESPOSTA", proxima: "NENHUMA" } });
   assert.equal(ok.statusCode, 200);
   assert.equal(t.fm_auditoria.filter(e => e.acao === L.ACAO_RESULTADO)[0].depois.proxima, null, "NENHUMA: sem atividade nem prazo");
-  const p = pessoaDe(await painel(t), "PESSOA 1");
-  assert.equal(p.situacao, "aguardando");
-  assert.equal(p.tentativas, 1);
-  assert.equal(p.ultima_marca_manual, true);
+  // regra do Ponto de Decisão: quem marcou e continua sem resposta entra em Novos casos e sai da fila de mensagens do SAC
+  const r = await painel(t);
+  assert.equal(pessoaDe(r, "PESSOA 1"), undefined, "foi para o Ponto de Decisão");
+  assert.ok(t.fm_auditoria.some(e => e.depois && e.depois.para === "novos"), "entrou em Novos casos");
   assert.equal(t.fm_faltas[0].codigo, "I", "a falta continua na cobrança");
 });
 
