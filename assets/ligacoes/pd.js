@@ -5,11 +5,11 @@ const PD_ORDEM=["convocacao","acordo","concluido","alerta","desligado"];
 const PD_ENT={sem_retorno:"Não respondeu as mensagens do SAC",feedback:"Faltou no monitoramento de 30 dias após o feedback"};
 function pdBr(d){d=String(d||"").slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(d)?d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4):(d||"");}
 function pdBotao(){return LIG_PODE_BAIXAR?'<button type="button" class="pd-btn" onclick="ligPD()" aria-label="Ponto de Decisão: casos que o SAC não resolveu"><b>PONTO DE</b> <em>DECISÃO</em></button>':"";}
-// a tela é a do Território (assets/ligacoes/pd/territorio.html), com os dados reais; abre por cima do Feedback de Faltas
+// a tela é a Mesa de campo (assets/ligacoes/pd/campo.html), com os dados reais; abre por cima do Feedback de Faltas
 function ligPD(){
   if(document.getElementById("lig-pd"))return;
   const ov=document.createElement("div");ov.id="lig-pd";ov.className="fb-ov pd-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Ponto de Decisão");
-  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/territorio.html?v=2" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
+  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/campo.html?v=1" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
   document.body.appendChild(ov);
 }
 /* atalho do card "Não responderam": abre um caso em Novos casos (POST pd_mover com re e nome) */
@@ -69,3 +69,25 @@ function pdMover(ev){
   ligApi("/api/ligacoes?acao=pd_mover","POST",b).then(()=>pdCarrega("Movido para "+PD_D.etapas[b.para]+".")).catch(e=>fbToast(e.message||"Não consegui mover.","err"));
   return false;
 }
+
+/* Avisos para a Jussilene pelo WhatsApp do SAC. O servidor só diz quais estão pendentes (GET pd → avisos_pendentes);
+   quem manda é o programa do WhatsApp deste computador (waLocal, o mesmo dos envios do SAC). Com o computador ou o WhatsApp
+   desligados o aviso espera; depois de enviar, pd_aviso_enviado registra e ele não volta. */
+const PD_AVISO_NUMERO="5519981661320";
+let PD_AVISANDO=false;
+async function pdAvisar(){
+  if(PD_AVISANDO||!LIG_PODE_BAIXAR)return;
+  PD_AVISANDO=true;
+  try{
+    const lista=((await ligApi("/api/ligacoes?acao=pd")).avisos_pendentes)||[];
+    if(!lista.length)return;
+    const z=await waStatus();
+    if(!(z&&z.ok&&z.state==="open"))return;
+    for(const a of lista){
+      const r=await waLocal("POST","/send",{numero:PD_AVISO_NUMERO,texto:a.texto},90000);
+      if(!(r.ok&&r.json&&r.json.ok))break;
+      await ligApi("/api/ligacoes?acao=pd_aviso_enviado","POST",{id:a.id});
+    }
+  }catch(e){}finally{PD_AVISANDO=false;}
+}
+setTimeout(pdAvisar,15000);setInterval(pdAvisar,300000);

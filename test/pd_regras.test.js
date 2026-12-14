@@ -138,3 +138,26 @@ test("entra em Novos casos quem está no card Não responderam: mensagem vencida
   ], {});
   assert.deepEqual(n.map(x => [x.chave, x.porta]), [["1|A", "sem_retorno"], ["3|C", "sem_retorno"]]);
 });
+
+test("dias úteis: sem sábado, domingo e feriado; atraso só passa de 3", () => {
+  const fer = new Set(["2026-12-08"]);
+  assert.equal(PD.diasUteis("2026-12-04", "2026-12-07", fer), 1, "sexta → segunda");
+  assert.equal(PD.diasUteis("2026-12-07", "2026-12-11", fer), 3, "terça feriada não conta");
+  assert.equal(PD.diasUteis("2026-12-11", "2026-12-11", fer), 0);
+  const c = { desde: "2026-12-07", etapa: "novos" };
+  assert.equal(PD.gestao(c, { etapa: "novos" }, "2026-12-10", new Set()).atraso_dias, 0, "3 dias úteis ainda é no prazo");
+  assert.equal(PD.gestao(c, { etapa: "novos" }, "2026-12-11", new Set()).atraso_dias, 1);
+  assert.equal(PD.gestao({ desde: "2026-12-07" }, { etapa: "concluido" }, "2026-12-30", new Set()).atraso_dias, 0, "só etapas que pedem decisão");
+});
+
+test("avisos: um por caso e tipo, sem os já enviados, texto sem jargão", () => {
+  const p = { chave: "1|ANA", nome: "ANA PRADO", posto: "FABRICA BOSCH", etapa: "convocacao", desde: "2026-12-07", atraso_dias: 1, atraso_desde: "2026-12-07" };
+  const x = { chave: "2|RUI", nome: "RUI DA SILVA", posto: "", experiencia: { fim1: "2026-12-26", proximo: "2026-12-26", faltam: 15 } };
+  const a = PD.avisos([p], [x], new Set());
+  assert.deepEqual(a.map(v => v.id), ["atraso|1|ANA|2026-12-07", "fim_periodo|2|RUI|2026-12-26"]);
+  assert.match(a[0].texto, /Ana Prado \(Fabrica Bosch\).*"Chamados para conversar" desde 07\/12.*1 dia útil/);
+  assert.match(a[1].texto, /Rui da Silva completa 45 dias em 26\/12, daqui a 15 dias/);
+  assert.ok(!a.some(v => /porta|@|e-mail/i.test(v.texto)));
+  assert.deepEqual(PD.avisos([p], [x], new Set([a[0].id])).map(v => v.tipo), ["fim_periodo"]);
+  assert.deepEqual(PD.avisos([], [{ ...x, experiencia: { ...x.experiencia, faltam: 16 } }], new Set()), [], "só a partir de 15 dias");
+});

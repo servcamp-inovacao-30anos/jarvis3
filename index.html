@@ -16046,7 +16046,8 @@ function frConectadoAbrir(){
 function frConectadoTecla(e){if(e.key==="Escape")frConectadoFechar();}
 function frConectadoFechar(){const o=document.getElementById("frCon");if(o)o.remove();document.removeEventListener("keydown",frConectadoTecla);}
 
-/* Injeta no .xlsx gerado as conexões "Da Web" (uma por tabela), as consultas e os nomes dos intervalos. */
+/* Injeta no .xlsx gerado as conexões "Da Web" (uma por tabela), as consultas e os nomes dos intervalos.
+   d.param {nome,celula}: o endereço leva ["nome"] e o Excel troca pelo valor da célula (e atualiza quando ela muda). */
 async function frInjetaConexoes(buf,defs,prefixo){
   const JSZip=await frCarregaJSZip();
   const zip=await JSZip.loadAsync(buf);
@@ -16060,7 +16061,7 @@ async function frInjetaConexoes(buf,defs,prefixo){
   for(let i=0;i<defs.length;i++){
     const d=defs[i],n=i+1,idx=sheets.findIndex(s=>s.nome===d.aba);
     if(idx<0)throw new Error("aba não encontrada: "+d.aba);
-    con+=`<connection id="${n}" name="${xe((prefixo||"Faltas x Medidas")+" - "+d.titulo)}" type="4" refreshedVersion="6" refreshOnLoad="1" saveData="1"><webPr xl2000="1" url="${xe(d.url)}"/></connection>`;
+    con+=`<connection id="${n}" name="${xe((prefixo||"Faltas x Medidas")+" - "+d.titulo)}" type="4" refreshedVersion="6" refreshOnLoad="1" saveData="1"><webPr xl2000="1" url="${xe(d.url)}"/>${d.param?`<parameters count="1"><parameter name="${xe(d.param.nome)}" parameterType="cell" refreshOnChange="1" cell="${xe(d.param.celula)}"/></parameters>`:""}</connection>`;
     zip.file(`xl/queryTables/queryTable${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<queryTable xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${d.nome}" growShrinkType="overwriteClear" backgroundRefresh="0" refreshOnLoad="1" adjustColumnWidth="0" connectionId="${n}" autoFormatId="16" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="0"/>`);
     ctX=ctX.replace("</Types>",`<Override PartName="/xl/queryTables/queryTable${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.queryTable+xml"/></Types>`);
     const arq=alvoDe(sheets[idx].rid),relArq=arq.replace(/worksheets\/([^/]+)$/,"worksheets/_rels/$1.rels"),rel=`<Relationship Id="rIdFMqt${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/queryTable" Target="../queryTables/queryTable${n}.xml"/>`;

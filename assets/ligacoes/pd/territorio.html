@@ -639,6 +639,7 @@ html.mv-arrastando .mv-alvo::before{opacity:.95}
 
 <script src="dados-reais.js?v=2"></script>
 <script src="interacoes.js?v=4"></script>
+<script src="excel.js?v=1"></script>
 <script>
 /* estado */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -898,16 +899,8 @@ function abrirTermo(p) {
   d.querySelector("[data-fechar]").onclick = () => d.close();
   d.showModal();
 }
-function exportarCSV() {
-  const cab = ["RE", "Nome", "Cargo", "Posto", "Supervisor", "Etapa", "Admissão", "Fim do 1º período", "Término", "Faltas injustificadas", "Faltas abonadas", "Medidas", "Entrou por"];
-  const lin = PESSOAS.map(p => { const oc = p.ocorrencias || [], n = t => oc.filter(o => o.tipo === t).length;
-    return [p.re, p.nome, p.cargo, p.posto, p.sup, ETAPA(p.etapa).nome, p.admissao || "", p.periodo1 || "", p.termino || "", n("Falta injustificada"), n("Falta abonada"), n("Medida disciplinar"), ENTRADAS[p.entrada] || ""]; });
-  const csv = "﻿" + [cab].concat(lin).map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "ponto-de-decisao.csv"; a.click();
-}
 document.addEventListener("click", e => {
-  if (e.target.closest("#exportar")) return exportarCSV();
+  if (e.target.closest("#exportar")) return pdExcelAbrir(); // Excel conectado (excel.js); o CSV saiu
   const b = e.target.closest("[data-acao]"), p = b && PESSOAS.find(x => x.re === st.sel);
   if (!p) return;
   if (b.dataset.acao === "termo") abrirTermo(p); else registrarAcao(p, "Conversa registrada com a coordenação");
