@@ -1440,12 +1440,15 @@ html.noite .res{filter:brightness(.88) saturate(1.05)}
 </dialog>
 <dialog class="foco" id="foco" aria-labelledby="fcT"></dialog>
 
+<script src="/assets/ligacoes/pd/excel.js?v=1"></script>
 <script>
 "use strict";
 /* ---------- dados: trocar o mock pela API real aqui ---------- */
-const PREVIA = true; // shortcut: a prévia só simula a gravação; na tela real, PREVIA=false grava na API e recarrega os dados
+const PREVIA = true; // prévia: lê mock-pd.json e só simula as gravações (a tela real é assets/ligacoes/pd/campo.html)
+// a tela abre num iframe do Jarvis: o fetch da janela de cima é o que leva o login (Bearer) em toda chamada a /api
+const API = (() => { try { if (parent !== window && typeof parent.fetch === "function") return parent.fetch.bind(parent); } catch (e) {} return fetch.bind(window); })();
 async function carregar() {
-  const r = await fetch(PREVIA ? "mock-pd.json" : "/api/ligacoes?acao=pd", { headers: { Accept: "application/json" } });
+  const r = await API(PREVIA ? "mock-pd.json" : "/api/ligacoes?acao=pd", { headers: { Accept: "application/json" } });
   if (!r.ok) throw new Error("O servidor respondeu " + r.status + ".");
   return r.json();
 }
@@ -1453,7 +1456,7 @@ async function carregar() {
           pd_registro {chave, tipo: convocacao|nao_compareceu|conversa|ocorrencia, texto?, forma?, data?} */
 async function salvar(rota, corpo, saindo) {
   if (!PREVIA) {
-    const r = await fetch("/api/ligacoes?acao=" + rota, { method: "POST", keepalive: !!saindo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const r = await API("/api/ligacoes?acao=" + rota, { method: "POST", keepalive: !!saindo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     if (saindo) return {};
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Erro " + r.status);
@@ -1546,6 +1549,7 @@ const TOM_NOME = { urgente: "Decidir agora", prazo: "Com prazo correndo", rotina
 const VERBO = { convocacao: "Marcar conversa", acordo: "Fazer acordo", concluido: "Concluir o caso", alerta: "Pôr em alerta", desligado: "Demitir", blacklist: "Mandar para a Black List" };
 
 function normalizar(j) {
+  if (!PREVIA && j.eu) EU.k = j.eu.responsavel ? "jussilene" : "raphael", desenharAjuda(); // quem está logado decide o que a tela mostra; o servidor decide o que vale
   HOJE = j.hoje || new Date().toISOString().slice(0, 10);
   j.pessoas = (j.pessoas || []).map(p => {
     p.linha = (p.linha || []).slice();
@@ -1562,7 +1566,7 @@ function normalizar(j) {
     p.linha.sort((a, b) => String(a.em).localeCompare(String(b.em)));
     return p;
   });
-  j.experiencia = (j.experiencia || []).map(p => Object.assign(p, { etapa: "experiencia", fora: true, responsavel: p.responsavel || CONFIRMA, atraso_dias: Number(p.atraso_dias) || 0, pendente_confirmacao: p.pendente_confirmacao || null, rh_sem_baixa_dias: null, linha: p.linha || [], pedidos: p.pedidos || [], injustificadas: p.injustificadas || [], abonadas: p.abonadas || [], medidas: p.medidas || [] }));
+  j.experiencia = (j.experiencia || []).map(p => Object.assign(p, { etapa: "experiencia", fora: true, responsavel: p.responsavel || CONFIRMA, atraso_dias: Number(p.atraso_dias) || 0, pendente_confirmacao: p.pendente_confirmacao || null, rh_sem_baixa_dias: null, linha: p.linha || [], pedidos: p.pedidos || [], injustificadas: (p.injustificadas || []).filter(d => d >= p.experiencia.admissao), abonadas: (p.abonadas || []).filter(a => a[0] >= p.experiencia.admissao), medidas: (p.medidas || []).filter(m => m.data >= p.experiencia.admissao) || [] }));
   j.numeros = j.numeros || {};
   j.resultados = Object.assign({ supervisores: [], postos: [] }, j.resultados); j.avisos_pendentes = j.avisos_pendentes || [];
   j.blacklist_total = Number(j.blacklist_total) || 0;
@@ -1587,8 +1591,8 @@ function tomBase(p) {
   if (p.etapa === "experiencia") {
     const x = p.experiencia, ocor = p.injustificadas.length + p.medidas.length > 0;
     const vence = x.faltam === 0 ? "Experiência vence hoje" : "Vence em " + plural(x.faltam, "dia", "dias");
-    if (x.faltam <= 10 && ocor) return { tom: "urgente", texto: vence + " e tem faltas" };
-    if (x.faltam <= 10) return { tom: "prazo", texto: vence };
+    if (x.faltam <= AG_DIAS && ocor) return { tom: "urgente", texto: vence + " e tem falta ou medida" };
+    if (x.faltam <= AG_DIAS) return { tom: "prazo", texto: vence };
     if (ocor) return { tom: "rotina", texto: plural(p.injustificadas.length, "falta", "faltas") + " desde a admissão" };
     return { tom: "sem", texto: "Sem ocorrências" };
   }
@@ -1689,17 +1693,17 @@ function desenharResumo() {
   const lista = todos().filter(precisaHoje), nc = lista.filter(p => p.etapa !== "experiencia").length, ne = lista.length - nc;
   $("#hojeCard").classList.toggle("zero", !lista.length);
   $("#hojeCard").innerHTML = lista.length
-    ? '<span class="n" aria-hidden="true" data-num="hoje">' + lista.length + '</span><div class="tx"><h2>' + (lista.length === 1 ? "Pessoa precisa" : "Pessoas precisam") + ' de decisão hoje</h2><p>' + [nc ? plural(nc, "caso", "casos") + " no mapa" : "", ne ? ne + " em experiência" : ""].filter(Boolean).join(" e ") + '.<span class="fb-sr"> Total: ' + lista.length + '.</span></p></div><div class="bts"><button type="button" class="bt" id="btSoAcao" data-acao="so-acao" aria-pressed="' + S.soAcao + '">' + (S.soAcao ? "Mostrar todos" : "Mostrar só eles") + '</button><button type="button" class="bt" id="btProximo" data-acao="proximo" aria-keyshortcuts="N" aria-label="Abrir o próximo que precisa de decisão">Próximo <kbd>N</kbd></button><button type="button" class="bt pri" id="btDia" data-acao="dia">' + ico("play") + "Começar o dia</button></div>"
-    : '<span class="n">0</span><div class="tx"><h2>Nada pede decisão hoje</h2><p>Os casos seguem no mapa. Acompanhe os prazos que estão correndo.</p></div>';
+    ? '<div class="tx"><h2>O que pede decisão</h2><p>Está marcado em vermelho no mapa e na gaveta Em experiência. "Começar o dia" abre um por um.</p></div><div class="bts"><button type="button" class="bt" id="btSoAcao" data-acao="so-acao" aria-pressed="' + S.soAcao + '">' + (S.soAcao ? "Mostrar todos" : "Mostrar só o que pede decisão") + '</button><button type="button" class="bt" id="btProximo" data-acao="proximo" aria-keyshortcuts="N" aria-label="Abrir o próximo que precisa de decisão">Próximo <kbd>N</kbd></button><button type="button" class="bt pri" id="btDia" data-acao="dia">' + ico("play") + "Começar o dia</button></div>"
+    : '<div class="tx"><h2>Nada pede decisão hoje</h2><p>Os casos seguem no mapa. Acompanhe os prazos que estão correndo.</p></div>';
   const n = D.numeros, m = n.media_dias_decisao == null ? "–" : String(n.media_dias_decisao).replace(".", ",");
-  const M = metricas(), it = (k, dt, dd) => '<button type="button" class="dir-it" data-acao="diretoria" data-m="' + k + '" aria-label="' + esc(dt + ": " + dd.replace(/<[^>]+>/g, "") + ". Ver a tendência de 8 semanas") + '"><span class="dt">' + dt + '</span><span class="dd">' + dd + "</span>" + spark(M[k].series[0].v) + "</button>";
+  const M = metricas(), it = (k, dt, dd) => '<button type="button" class="dir-it" data-acao="diretoria" data-m="' + k + '" aria-label="' + esc(dt + ": " + dd.replace(/<[^>]+>/g, "") + ". " + (PREVIA ? "Ver a tendência de 8 semanas" : "Ver o que significa")) + '"><span class="dt">' + dt + '</span><span class="dd">' + dd + "</span>" + (PREVIA ? spark(M[k].series[0].v) : "") + "</button>";
   $("#diretoria").innerHTML = '<h2 id="dirT">Para a diretoria</h2>' + it("tempo", "Tempo médio até decidir", m + " dias") + it("acordos", "Acordos", (n.acordos_cumpridos ?? 0) + " cumpridos <small>· " + (n.acordos_quebrados ?? 0) + " quebrados</small>") + it("demitidos", "Demitidos", (n.desligados_experiencia ?? 0) + " na experiência <small>· " + (n.desligados_depois ?? 0) + " depois</small>");
 }
 function miniExp(p) {
   // duas trilhas separadas (1º e 2º período de 45 dias); faltas e medidas ficam nas colunas próprias, não aqui
   const x = p.experiencia, d = Math.max(0, Math.min(90, x.dia)), s1 = Math.min(d, 45) / 45 * 100, s2 = Math.max(0, d - 45) / 45 * 100;
   const seg = (w, atual, rot) => '<span class="mex-s' + (atual ? " atual" : "") + (w >= 80 ? " cheio" : "") + '"><i style="width:' + w + '%"></i><b>' + rot + "</b></span>";
-  return '<span class="mex' + (x.faltam <= 10 ? " urg" : "") + '" aria-hidden="true">' + seg(s1, d <= 45, "1º") + seg(s2, d > 45, "2º") + "</span>";
+  return '<span class="mex' + (x.faltam <= AG_DIAS ? " urg" : "") + '" aria-hidden="true">' + seg(s1, d <= 45, "1º") + seg(s2, d > 45, "2º") + "</span>";
 }
 /* ---------- números da diretoria: tendência de 8 semanas ---------- */
 // shortcut: série simulada na prévia — 8 semanas derivadas dos números do mock (o último ponto é o número real); trocar pela série semanal da API quando ela existir
@@ -1739,6 +1743,7 @@ function graficoLinhas(m) {
 }
 function dlgDiretoria(k) {
   const M = metricas(), m = M[k], ws = semanas();
+  if (!PREVIA) { dialogo(esc(m.tit), "Números de hoje", "<p>" + m.explica.replace(/,? somad[oa]s semana a semana( nas últimas 8 semanas)?/, "") + "</p>", "Fechar", async () => {}); $$("[data-cancela]", dlg)[1].hidden = true; return; } // a série semanal só existe na prévia (simulada)
   dialogo(esc(m.tit), "Últimas 8 semanas · <span class=\"simulada\">" + ico("urgente") + "Série simulada na prévia</span>",
     '<p>' + m.explica + "</p>" + (m.series.length > 1 ? '<ul class="leg-l">' + m.series.map(s => '<li><i style="--k:' + s.cor + '"></i>' + s.nome + "</li>").join("") + "</ul>" : "") + graficoLinhas(m)
     + '<details class="tab-ver"><summary>Ver os números em tabela</summary><table><thead><tr><th scope="col">Semana de</th>' + m.series.map(s => '<th scope="col">' + s.nome + "</th>").join("") + "</tr></thead><tbody>" + ws.map((d, i) => "<tr><td>" + br(d) + "</td>" + m.series.map(s => "<td>" + numBR(s.v[i], m.dec) + "</td>").join("") + "</tr>").join("") + "</tbody></table></details>",
@@ -1848,12 +1853,12 @@ addEventListener("scroll", escondeDica, true);
 
 const COLS = [["nome", "Pessoa"], ["supervisor", "Supervisor"], ["dia", "Período de 90 dias"], ["faltam", "Fim do período"], ["faltas", "Faltas sem justificativa"], ["medidas", "Medidas"]];
 const VAL = { nome: p => nomeBonito(p.nome), supervisor: p => p.supervisor, dia: p => p.experiencia.dia, faltam: p => p.experiencia.faltam, faltas: p => p.injustificadas.length, medidas: p => p.medidas.length };
-const critico = p => p.experiencia.faltam <= 10 && (p.injustificadas.length + p.medidas.length > 0);
+const critico = p => p.experiencia.faltam <= AG_DIAS && (p.injustificadas.length + p.medidas.length > 0);
 function desenharGaveta() {
-  const exp = D.experiencia, vis = exp.filter(passa), crit = exp.filter(critico).length, perto = exp.filter(p => p.experiencia.faltam <= 10).length;
+  const exp = D.experiencia, vis = exp.filter(passa), crit = exp.filter(critico).length, perto = exp.filter(p => p.experiencia.faltam <= AG_DIAS).length;
   $("#gavetaBt").innerHTML = '<span class="porta-etq"><span class="gv-tit" id="gvTit">Em experiência</span><span class="gv-n"><b data-num="exp">' + exp.length + "</b> " + (exp.length === 1 ? "pessoa" : "pessoas") + (vis.length !== exp.length ? " · " + vis.length + " no filtro" : "") + "</span></span>"
-    + '<span class="gv-etqs">' + (crit ? etq("urgente", plural(crit, "vence", "vencem") + " em até 10 dias com faltas") : "")
-    + (perto - crit ? etq("prazo", plural(perto - crit, "vence", "vencem") + " em até 10 dias") : "") + "</span>"
+    + '<span class="gv-etqs">' + (crit ? etq("urgente", plural(crit, "vence", "vencem") + " em até " + AG_DIAS + " dias com falta ou medida") : "")
+    + (perto - crit ? etq("prazo", plural(perto - crit, "vence", "vencem") + " em até " + AG_DIAS + " dias") : "") + "</span>"
     + '<span class="puxador" aria-hidden="true"></span><span class="gv-abre">' + (S.gaveta ? "Fechar gaveta" : "Abrir gaveta") + ico("seta") + "</span>";
   $("#gaveta").classList.toggle("aberta", S.gaveta);
   $("#gavetaBt").setAttribute("aria-expanded", S.gaveta);
@@ -2671,6 +2676,7 @@ function dlgAtalhos() {
 
 /* ---------- planilha ---------- */
 function exportar() {
+  if (!PREVIA && typeof pdExcelAbrir === "function") return pdExcelAbrir(); // tela real: Excel conectado (excel.js); o CSV fica só na prévia
   const ls = todos().filter(passa), cab = ["Nome", "RE", "Cargo", "Posto", "Supervisor", "Etapa", "Desde", "Como entrou", "Prioridade", "O que precisa", "Faltas sem justificativa", "Medidas", "Próxima data", "O que vence"];
   const rows = ls.map(p => {
     const t = tomDe(p), x = p.experiencia;
@@ -2908,7 +2914,7 @@ function itensPaleta() {
   if (S.sel) { const p = acha(S.sel), nm = p ? nomeBonito(p.nome) : ""; A("Mover " + nm, "Atalho M", "mover", () => dlgMover(acha(S.sel)), "etapa"); A("Registrar conversa com " + nm, "Fica no histórico", "fala", () => dlgRegistro(acha(S.sel), "conversa")); A("Fechar a ficha", "Esc", "x", fecharFicha); }
   A("Ver os Resultados", "Por supervisor e por posto", "res", abrirResultados, "painel numeros acordos");
   if (todos().some(FX.conf)) A("Ver o que aguarda confirmação", "Decisões esperando a " + CONFIRMA, "conf", dlgFila, "segunda aprovacao demitir blacklist");
-  A("Exportar planilha", "Arquivo CSV" + (filtrando() ? " com os filtros de agora" : ""), "planilha", exportar, "csv excel baixar");
+  A("Exportar planilha", (PREVIA ? "Arquivo CSV" + (filtrando() ? " com os filtros de agora" : "") : "Excel conectado aos dados do Ponto de Decisão"), "planilha", exportar, "csv excel baixar");
   if (casos().filter(x => x.etapa === "novos").length > 1) A("Marcar conversa para vários", "Novos casos", "cal", () => acao("lote"), "lote convocar");
   A(S.gaveta ? "Fechar a gaveta Em experiência" : "Abrir a gaveta Em experiência", plural(D.experiencia.length, "pessoa", "pessoas"), "pessoa", () => { S.gaveta = !S.gaveta; desenharGaveta(); }, "experiencia");
   A(TEMA.noite ? "Desligar o modo noturno" : "Ligar o modo noturno", "Mesa com luz de abajur", TEMA.noite ? "sol" : "lua", () => trocaTema(), "escuro noite tema");
@@ -3151,7 +3157,7 @@ function acao(nome, el) {
   const p = S.sel && acha(S.sel);
   if (nome === "proximo") return proximo();
   if (nome === "dia") return iniciarDia();
-  if (nome === "so-acao") { S.soAcao = !S.soAcao; desenhar(); return $("#btSoAcao") && $("#btSoAcao").focus(); }
+  if (nome === "so-acao") { S.soAcao = !S.soAcao; if (S.soAcao && D.experiencia.some(precisaHoje)) Object.assign(S, { gaveta: true, gTab: "agenda" }); desenhar(); return $("#btSoAcao") && $("#btSoAcao").focus(); }
   if (nome === "lote") return dlgMarcar(casos().filter(x => x.etapa === "novos"));
   if (nome === "diretoria") return dlgDiretoria(el.dataset.m);
   if (nome === "fx") { S.fx = S.fx === el.dataset.fx ? "" : el.dataset.fx; desenhar(); return $('[data-fx="' + el.dataset.fx + '"]') && $('[data-fx="' + el.dataset.fx + '"]').focus(); }
@@ -3268,6 +3274,7 @@ function autoteste() {
 /* ---------- início ---------- */
 (async function () {
   aplicaTema(); desenharAjuda(); esqueleto();
+  if (!PREVIA) $$("#euT,[data-aj^=eu-]").forEach(x => { x.style.display = "none"; }); // na tela real quem usa vem do login
   // shortcut: a prévia segura ~600 ms para mostrar o carregamento; na API real o tempo é o da rede
   try { const [j] = await Promise.all([carregar(), PREVIA ? new Promise(r => setTimeout(r, 600)) : 0]); D = normalizar(j); $("#carta").removeAttribute("aria-busy"); document.body.classList.add("pronto"); }
   catch (x) { $("#fx1").innerHTML = '<p class="vazio-reg" style="grid-column:1/-1"><b>Não deu para carregar os casos.</b>' + esc(x.message) + " Recarregue a página; se continuar, avise o suporte.</p>"; return; }
