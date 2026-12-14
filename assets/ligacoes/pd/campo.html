@@ -1445,8 +1445,10 @@ html.noite .res{filter:brightness(.88) saturate(1.05)}
 "use strict";
 /* ---------- dados: trocar o mock pela API real aqui ---------- */
 const PREVIA = false; // dados e gravações vão para /api/ligacoes (pd, pd_mover, pd_registro...)
+// a tela abre num iframe do Jarvis: o fetch da janela de cima é o que leva o login (Bearer) em toda chamada a /api
+const API = (() => { try { if (parent !== window && typeof parent.fetch === "function") return parent.fetch.bind(parent); } catch (e) {} return fetch.bind(window); })();
 async function carregar() {
-  const r = await fetch(PREVIA ? "mock-pd.json" : "/api/ligacoes?acao=pd", { headers: { Accept: "application/json" } });
+  const r = await API(PREVIA ? "mock-pd.json" : "/api/ligacoes?acao=pd", { headers: { Accept: "application/json" } });
   if (!r.ok) throw new Error("O servidor respondeu " + r.status + ".");
   return r.json();
 }
@@ -1454,7 +1456,7 @@ async function carregar() {
           pd_registro {chave, tipo: convocacao|nao_compareceu|conversa|ocorrencia, texto?, forma?, data?} */
 async function salvar(rota, corpo, saindo) {
   if (!PREVIA) {
-    const r = await fetch("/api/ligacoes?acao=" + rota, { method: "POST", keepalive: !!saindo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const r = await API("/api/ligacoes?acao=" + rota, { method: "POST", keepalive: !!saindo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     if (saindo) return {};
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Erro " + r.status);

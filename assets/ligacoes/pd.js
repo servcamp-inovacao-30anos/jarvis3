@@ -9,7 +9,7 @@ function pdBotao(){return LIG_PODE_BAIXAR?'<button type="button" class="pd-btn" 
 function ligPD(){
   if(document.getElementById("lig-pd"))return;
   const ov=document.createElement("div");ov.id="lig-pd";ov.className="fb-ov pd-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Ponto de Decisão");
-  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/campo.html?v=1" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
+  ov.innerHTML='<iframe class="pd-frame" src="/assets/ligacoes/pd/campo.html?v=2" title="Ponto de Decisão"></iframe><button type="button" class="pd-x pd-xf" onclick="fbFechar(&quot;lig-pd&quot;)" aria-label="Fechar o Ponto de Decisão">×</button>';
   document.body.appendChild(ov);
 }
 /* atalho do card "Não responderam": abre um caso em Novos casos (POST pd_mover com re e nome) */
