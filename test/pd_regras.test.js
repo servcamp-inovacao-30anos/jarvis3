@@ -46,7 +46,7 @@ test("casos: o último movimento vale e cada entrada abre um caso novo, guardand
   assert.equal(c.eventos.length, 4, "a ficha anterior continua guardada");
 });
 
-test("experiência 45 + 45: duas datas e janela de decisão 10 dias antes", () => {
+test("experiência 45 + 45: duas datas e janela de decisão 15 dias antes", () => {
   const x = PD.experiencia("2026-11-01", "2026-12-07");
   assert.deepEqual([x.fim1, x.fim2, x.proximo, x.faltam, x.janela], ["2026-12-15", "2027-01-29", "2026-12-15", 8, true]);
   assert.equal(PD.experiencia("2026-11-01", "2026-11-20").janela, false);

@@ -12,7 +12,7 @@ const ETAPAS_TELA = ["novos", "convocacao", "acordo", "concluido", "alerta", "de
 const TOM_NOME = { urgente: "Decidir agora", prazo: "Com prazo correndo", rotina: "Acompanhar", sem: "Sem pendência" };
 const ORDEM_TOM = { urgente: 0, prazo: 1, rotina: 2, sem: 3 };
 const PORTAS = { ...PD.PORTAS, experiencia: "Veio do contrato de experiência" };
-const PORTA_EXCEL = 15; // "portas da experiência nos próximos 15 dias" (a agenda da tela)
+const PORTA_EXCEL = PD.AVISO_EXPERIENCIA_DIAS; // "portas da experiência nos próximos 15 dias" (a agenda da tela)
 
 const CASOS_CAB = ["Nome", "RE", "Posto", "Supervisor", "Etapa", "Desde", "Como entrou", "Prioridade", "O que decidir", "Prazo", "Prazo de", "Faltas", "Medidas", "Responsável", "Atrasado há (dias úteis)", "Pedido esperando confirmação da Jussilene", "Sem baixa no RH há (dias úteis)"];
 const EXP_CAB = ["Nome", "RE", "Posto", "Supervisor", "Admissão", "Fim do 1º período (dia 45)", "Fim da experiência (dia 90)", "Dia do contrato", "Faltas", "Medidas", "Sugestão"];
@@ -37,8 +37,8 @@ function tomDe(p) {
   if (p.etapa === "experiencia") {
     const x = p.experiencia, ocor = faltasExp(p) + (p.medidas || []).length > 0;
     const vence = x.faltam === 0 ? "Experiência vence hoje" : "Vence em " + x.faltam + (x.faltam === 1 ? " dia" : " dias");
-    if (x.faltam <= 10 && ocor) return { tom: "urgente", texto: vence + " e tem faltas" };
-    if (x.faltam <= 10) return { tom: "prazo", texto: vence };
+    if (x.faltam <= PD.AVISO_EXPERIENCIA_DIAS && ocor) return { tom: "urgente", texto: vence + " e tem falta ou medida" };
+    if (x.faltam <= PD.AVISO_EXPERIENCIA_DIAS) return { tom: "prazo", texto: vence };
     if (ocor) return { tom: "rotina", texto: faltasExp(p) + " falta(s) desde a admissão" };
     return { tom: "sem", texto: "Sem ocorrências" };
   }
