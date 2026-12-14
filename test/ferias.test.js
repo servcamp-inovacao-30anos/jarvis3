@@ -543,6 +543,18 @@ test("ferias.html: buscar um nome leva ao colaborador (quem tem o nome vem prime
   assert.ok(html.includes("if(doNome.length) achados = doNome;"), "o mês do nome buscado manda, não o da equipe que ele supervisiona");
 });
 
+test("RH: o cartão modelo fica no banco (config), não só no navegador de quem anexou", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  const rota = fs.readFileSync(path.join(__dirname, "..", "api", "_ferias.js"), "utf8");
+  assert.ok(/const TABELAS = new Set\([^)]*"config"/.test(rota), "a página pode ler e gravar a config");
+  assert.ok(html.includes("var MODELO_DB = 'rh_cartao_modelo'"), "chave do cartão no banco");
+  assert.ok(html.includes("sb.from('config').upsert({chave: MODELO_DB"), "anexar/ajustar grava no banco");
+  assert.ok(html.includes("sb.from('config').select('valor').eq('chave', MODELO_DB)"), "quem abre o RH lê o cartão do banco");
+  assert.ok(html.includes("rhModeloNuvem(false);"), "guardar sempre manda para o banco");
+  assert.ok(html.includes("if(modelo) rhModeloNuvem(true)"), "o cartão que já está num navegador sobe sozinho se o banco não tem");
+  assert.ok(html.includes("rhModeloCarregar();"), "carrega ao abrir");
+});
+
 test("RH: quem está em fora_da_programacao com aniversario=true aparece nos aniversariantes sem entrar na Programação", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
   const rota = fs.readFileSync(path.join(__dirname, "..", "api", "_ferias.js"), "utf8");
