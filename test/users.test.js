@@ -582,3 +582,15 @@ test("tela de Configurações: botão Excluir em cada usuário (menos você e o 
   assert.ok(H.includes("const keys=Object.keys(USERS).filter(k=>!(CFG_AUDIT[k]&&CFG_AUDIT[k].excluido));"));
   assert.ok(/function cfgBotaoExcluir\(k\)\{\s*if\(k===sessionStorage\.getItem\("userKey"\)\|\|CFG_ADMINS_FIXOS\.indexOf\(k\)>=0\)return "";/.test(H));
 });
+
+test("set_guias: as permissões de EDITAR a Programação de Férias (editferias, editafast, editaso) são guardadas e voltam no login", async () => {
+  sb.semear("jussilenealmeida", { custom_password: await _senha.hash("senha-dele-2"), must_change: false });
+  const g = guias => acao({ action: "set_guias", userKey: "jussilenealmeida", guias }, comoAdmin());
+  const r = await g({ editferias: true, editafast: true, editaso: false, rhvagas: true });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.dados.guias, { editferias: true, editafast: true, editaso: false, rhvagas: true });
+  const e = await entrar("jussilenealmeida", "senha-dele-2");
+  assert.equal(e.dados.guias.editferias, true);
+  assert.equal(e.dados.guias.editaso, false);
+  assert.equal((await g({ editferias: "sim" })).status, 400, "precisa ser booleano, como as outras");
+});
