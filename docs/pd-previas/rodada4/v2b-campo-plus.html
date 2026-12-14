@@ -1499,7 +1499,8 @@ function faltaTxt(iso) {
 }
 const corPrazo = iso => { const n = dias(HOJE, iso); return n <= 3 ? "c-urg" : n <= 10 ? "c-prz" : "c-ok"; };
 const contagem = iso => '<span class="cd ' + corPrazo(iso) + '">' + ico("prazo") + faltaTxt(iso) + "</span>";
-const diasNoCaso = p => { const n = dias(p.desde, HOJE); return n <= 0 ? "nesta etapa desde hoje" : n === 1 ? "há 1 dia nesta etapa" : "há " + n + " dias nesta etapa"; };
+const expVencendo = p => p.experiencia.faltam <= AG_DIAS; // experiência a 15 dias do fim do período: aparece também em Em alerta (continua na gaveta)
+const diasNoCaso = p => { if (p.etapa === "experiencia") return "Em experiência · dia " + p.experiencia.dia + " de 90"; const n = dias(p.desde, HOJE); return n <= 0 ? "nesta etapa desde hoje" : n === 1 ? "há 1 dia nesta etapa" : "há " + n + " dias nesta etapa"; };
 const quando = em => { const d = new Date(em); return isNaN(d) ? br(em) : pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " às " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const agora = () => { const t = new Date(); return HOJE + "T" + pad(t.getHours()) + ":" + pad(t.getMinutes()) + ":00"; };
 const admissao = p => (p.experiencia && p.experiencia.admissao) || p.admissao || "";
@@ -1536,7 +1537,7 @@ const ETAPAS = [
   { k: "convocacao", nome: "Chamados para conversar", faixa: 1, vazio: "Ninguém chamado.", vazio2: "Marque uma conversa num caso novo e ele vem para cá." },
   { k: "acordo", nome: "Em acordo", faixa: 1, vazio: "Nenhum acordo correndo.", vazio2: "Entra aqui quem combinou algo com a coordenação, com prazo." },
   { k: "concluido", nome: "Concluídos", faixa: 1, vazio: "Nenhum caso concluído.", vazio2: "Entra aqui quem cumpriu o acordo." },
-  { k: "alerta", nome: "Em alerta", faixa: 2, vazio: "Ninguém em alerta.", vazio2: "Use para observar alguém até uma data de revisão." },
+  { k: "alerta", nome: "Em alerta", faixa: 2, vazio: "Ninguém em alerta.", vazio2: "Use para observar alguém até uma data de revisão. Quem está com a experiência vencendo em até 15 dias aparece aqui sozinho." },
   { k: "desligado", nome: "Demitidos", faixa: 2, vazio: "Nenhuma demissão decidida.", vazio2: "Entra aqui quem a coordenação decidiu demitir." },
   { k: "blacklist", nome: "Black List", faixa: 2 }
 ];
@@ -1677,7 +1678,7 @@ function pinoHTML(p) {
 }
 function regiaoHTML(e, i) {
   if (e.k === "blacklist") return '<section class="regiao bl" data-regiao="blacklist" aria-labelledby="rg-blacklist">' + papel(i + 1) + '<i class="costura" aria-hidden="true"></i><header class="reg-cab"><h3 class="reg-nome" id="rg-blacklist">Black List</h3><p class="reg-n"><b data-num="r-blacklist">' + D.blacklist_total + "</b>" + (D.blacklist_total === 1 ? "pessoa" : "pessoas") + ' no arquivo</p><p class="reg-sub"></p></header><div class="bl-corpo">' + CADEADO + '<p class="bl-txt">Arquivo restrito. Quem vai para lá sai do mapa e não pode ser recontratado.</p></div></section>';
-  const lista = casos().filter(p => p.etapa === e.k), vis = lista.filter(passa).sort(ordemPinos);
+  const lista = casos().filter(p => p.etapa === e.k).concat(e.k === "alerta" ? D.experiencia.filter(expVencendo) : []), vis = lista.filter(passa).sort(ordemPinos);
   const u = lista.filter(precisaHoje).length, n = lista.length;
   return '<section class="regiao" data-regiao="' + e.k + '" aria-labelledby="rg-' + e.k + '">' + papel(i + 1, relevo(i + 1, 3 + Math.min(u, 3)))
     + '<header class="reg-cab"><h3 class="reg-nome" id="rg-' + e.k + '">' + e.nome + '</h3><p class="reg-n"><b data-num="r-' + e.k + '">' + n + "</b>" + (n === 1 ? "pessoa" : "pessoas") + "</p>"
