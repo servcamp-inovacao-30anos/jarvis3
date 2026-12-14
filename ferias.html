@@ -13607,6 +13607,8 @@ function asoTitulo(){
    escolhido decide qual dos dois caminhos é seguido. Em todo caso só grava depois do OK na tela. */
 var ASO_IMP = { arquivo:'', plano:null };
 var ASO_DOC = { resp:null, funcionarioId:null };
+var ASO_DOC_QUEUE = []; // arquivos de documento ainda por ler, quando mais de um é escolhido de uma vez
+var ASO_DOC_TOTAL = 0;
 function asoImpChamar(simular){
   return fetch('/api/rh?modulo=ferias&t=aso-importar', { method:'POST',
     headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
@@ -13625,29 +13627,37 @@ function asoImpCaixa(){
   var o = $('#aso-imp');
   if(o) return o;
   o = document.createElement('div'); o.id = 'aso-imp';
-  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar dados do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
+  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar dados para atualizar ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
   document.body.appendChild(o);
   o.querySelector('.imp-x').onclick = asoImpFechar;
   o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoImpFechar(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoImpFechar(); });
   return o;
 }
-function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; ASO_DOC = { resp:null, funcionarioId:null }; }
+function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; ASO_DOC = { resp:null, funcionarioId:null }; ASO_DOC_QUEUE = []; ASO_DOC_TOTAL = 0; }
 function asoImpEscolher(erro){
   ASO_IMP = { arquivo:'', plano:null };
   ASO_DOC = { resp:null, funcionarioId:null };
-  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório do ASO em <b>Excel</b> (modelo <b>Relação de exames a vencer</b>, com <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou <b>Convocação de Exames</b>, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b>), <b>ou</b> a foto/PDF do ASO de 1 colaborador (lê a matrícula, o nome e a data do exame sozinho; o documento em si não fica gravado em lugar nenhum). O sistema mostra o que vai mudar e só grava depois do seu OK.</p>' +
-    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls,.pdf,.jpg,.jpeg,image/jpeg,application/pdf"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
+  ASO_DOC_QUEUE = []; ASO_DOC_TOTAL = 0;
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Importe o documento para atualizar os exames periódicos realizados. O sistema mostra o que vai mudar e só grava depois do seu OK.</p>' +
+    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls,.pdf,.jpg,.jpeg,image/jpeg,application/pdf" multiple></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
   $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
   $('#imp-cancela').onclick = asoImpFechar;
   $('#imp-arq').onchange = asoImpLer;
 }
 function asoImpAbrir(){ asoImpCaixa().classList.add('on'); asoImpEscolher(); }
 function asoImpLer(){
-  var f = this.files && this.files[0];
-  if(!f) return;
-  var ehDocUnico = /\.(pdf|jpe?g)$/i.test(f.name) || /^(application\/pdf|image\/jpeg)$/i.test(f.type);
-  if(ehDocUnico) return asoDocLer.call(this);
+  var arquivos = Array.prototype.slice.call(this.files || []);
+  if(!arquivos.length) return;
+  var ehDoc = function(f){ return /\.(pdf|jpe?g)$/i.test(f.name) || /^(application\/pdf|image\/jpeg)$/i.test(f.type); };
+  if(arquivos.length > 1){
+    if(!arquivos.every(ehDoc)){ asoImpEscolher('Selecione vários arquivos só quando forem fotos/PDFs do ASO. O relatório em Excel é escolhido sozinho.'); return; }
+    ASO_DOC_TOTAL = arquivos.length;
+    ASO_DOC_QUEUE = arquivos.slice(1);
+    return asoDocLerArquivo(arquivos[0]);
+  }
+  var f = arquivos[0];
+  if(ehDoc(f)){ ASO_DOC_TOTAL = 1; ASO_DOC_QUEUE = []; return asoDocLerArquivo(f); }
   if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Envie o relatório em Excel, sem outras planilhas.'); return; }
   var fr = new FileReader();
   fr.onload = async function(){
@@ -13704,53 +13714,62 @@ $('#aso-importar').onclick = asoImpAbrir;
 /* Caminho da foto/PDF do ASO de 1 colaborador (OCR local): reaproveita o modal #aso-imp acima.
    O arquivo em si nunca fica gravado em lugar nenhum; quem grava de fato é a mesma rota t=aso-ultimo
    da edição manual, só depois da conferência na tela. */
-function asoDocLer(){
-  var f = this.files && this.files[0];
-  if(!f) return;
-  if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Tente uma foto com menos resolução.'); return; }
+function asoDocProgresso(){
+  return ASO_DOC_TOTAL > 1 ? ' (arquivo ' + (ASO_DOC_TOTAL - ASO_DOC_QUEUE.length) + ' de ' + ASO_DOC_TOTAL + ')' : '';
+}
+function asoDocBotoes(podeGravar){
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">' + (ASO_DOC_QUEUE.length ? 'Pular este' : 'Escolher outro arquivo') + '</button>' +
+    '<button type="button" class="btn" id="imp-cancela">Cancelar</button>' +
+    (podeGravar ? '<button type="button" class="btn primary" id="doc-ok">Confirmar e gravar</button>' : '');
+  $('#imp-outro').onclick = function(){ if(ASO_DOC_QUEUE.length) asoDocLerArquivo(ASO_DOC_QUEUE.shift()); else asoImpEscolher(); };
+  $('#imp-cancela').onclick = asoImpFechar;
+  if(podeGravar) $('#doc-ok').onclick = asoDocGravar;
+}
+function asoDocMensagem(erro){
+  ASO_DOC = { resp:null, funcionarioId:null };
+  $('#imp-corpo').innerHTML = '<p class="imp-erro">Não consegui ler esse documento' + asoDocProgresso() + '. ' + escapar(erro || '') + '</p>';
+  asoDocBotoes(false);
+}
+function asoDocLerArquivo(f){
+  if(f.size > 3 * 1024 * 1024){ asoDocMensagem('O arquivo é grande demais. Tente uma foto com menos resolução.'); return; }
   var fr = new FileReader();
   fr.onload = async function(){
     var arquivo = String(fr.result).split(',')[1] || '';
-    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o documento… pode levar alguns segundos.</p>'; $('#imp-pe').innerHTML = '';
+    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o documento' + asoDocProgresso() + '… pode levar alguns segundos.</p>'; $('#imp-pe').innerHTML = '';
     try{
       var r = await asoDocChamar(arquivo, f.type);
-      if(!r.ok){ asoImpEscolher(r.j.message || r.j.erro || ('Não foi possível ler o documento (' + r.status + ').')); return; }
+      if(!r.ok){ asoDocMensagem(r.j.message || r.j.erro || ('Não foi possível ler o documento (' + r.status + ').')); return; }
       ASO_DOC.resp = r.j; asoDocConferir();
-    }catch(e){ asoImpEscolher('Não foi possível ler o documento. Confira a internet e tente de novo.'); }
+    }catch(e){ asoDocMensagem('Não foi possível ler o documento. Confira a internet e tente de novo.'); }
   };
-  fr.onerror = function(){ asoImpEscolher('Não consegui abrir o arquivo.'); };
+  fr.onerror = function(){ asoDocMensagem('Não consegui abrir o arquivo.'); };
   fr.readAsDataURL(f);
-}
-function asoDocAcharPorNome(nome){
-  var alvo = String(nome || '').trim().toLowerCase();
-  if(!alvo) return null;
-  var r = LINHAS.concat(AFASTADOS).find(function(x){ return String(x.nome || '').trim().toLowerCase() === alvo; });
-  return r ? { id:r.funcionario_id, codigo:r.codigo, nome:r.nome } : null;
 }
 function asoDocConferir(){
   var j = ASO_DOC.resp, lido = j.lido || {};
-  var aviso1 = { sem_cadastro:'Não encontrei esse colaborador no cadastro.', varios_candidatos:'Mais de um colaborador com esse nome: escolha quem é.',
+  if(j.status === 'sem_cadastro'){
+    asoDocMensagem('Não encontrei no cadastro o colaborador lido' + (lido.nome ? (' (' + escapar(lido.nome) + ')') : '') + '. Edite manualmente na aba ASO, se precisar.');
+    return;
+  }
+  var aviso1 = { varios_candidatos:'Mais de um colaborador com esse nome: escolha quem é.',
     sem_data:'Não consegui ler a data do exame com certeza: confira e digite abaixo.', mais_antiga:'Essa data é mais antiga que a já registrada no sistema.',
     igual:'Essa já é a data registrada no sistema.' }[j.status] || '';
-  var h = '<p class="imp-nota">Lido do documento: <b>' + (lido.nome ? escapar(lido.nome) : '— (nome não lido)') + '</b>' +
+  var h = '<p class="imp-nota">Lido do documento' + asoDocProgresso() + ': <b>' + (lido.nome ? escapar(lido.nome) : '— (nome não lido)') + '</b>' +
     (lido.matricula ? ' · matrícula ' + escapar(lido.matricula) : '') + '</p>';
   if(aviso1) h += '<p class="imp-erro">' + aviso1 + '</p>';
 
   ASO_DOC.funcionarioId = (j.funcionario && j.funcionario.id) || null;
+  var podeGravar = false;
   if(j.status === 'varios_candidatos'){
     h += '<div class="imp-tab"><table><thead><tr><th>RE</th><th>Colaborador</th><th></th></tr></thead><tbody>' +
       j.candidatos.map(function(c){ return '<tr><td>' + c.codigo + '</td><td class="nm">' + escapar(c.nome) + '</td><td><button type="button" class="btn doc-esc" data-id="' + c.id + '">Escolher</button></td></tr>'; }).join('') + '</tbody></table></div>';
   } else if(j.funcionario){
-    h += '<p class="imp-nota">Colaborador: <b>' + escapar(j.funcionario.nome) + '</b> (RE ' + j.funcionario.codigo + ')' + (j.atual ? ' · hoje: ' + dbr(j.atual) : ' · sem data registrada ainda') + '</p>';
-  } else {
-    h += '<p class="imp-nota">Digite o nome do colaborador (como está na Programação):</p><input type="text" id="doc-nome" list="lista-nomes" placeholder="Nome do colaborador" autocomplete="off">';
+    h += '<p class="imp-nota">Colaborador: <b>' + escapar(j.funcionario.nome) + '</b> (RE ' + j.funcionario.codigo + ')' + (j.atual ? ' · hoje: ' + dbr(j.atual) : ' · sem data registrada ainda') + '</p>' +
+      '<p class="imp-nota">Data do exame:</p><input type="date" id="doc-data" value="' + (lido.data || '') + '">';
+    podeGravar = true;
   }
-  h += '<p class="imp-nota">Data do exame:</p><input type="date" id="doc-data" value="' + (lido.data || '') + '">';
   $('#imp-corpo').innerHTML = h;
-  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">Escolher outro arquivo</button><button type="button" class="btn" id="imp-cancela">Cancelar</button><button type="button" class="btn primary" id="doc-ok">Confirmar e gravar</button>';
-  $('#imp-outro').onclick = function(){ asoImpEscolher(); };
-  $('#imp-cancela').onclick = asoImpFechar;
-  $('#doc-ok').onclick = asoDocGravar;
+  asoDocBotoes(podeGravar);
   document.querySelectorAll('.doc-esc').forEach(function(b){
     b.onclick = function(){
       var c = j.candidatos.find(function(x){ return String(x.id) === b.dataset.id; });
@@ -13758,11 +13777,6 @@ function asoDocConferir(){
       asoDocConferir();
     };
   });
-  var campoNome = $('#doc-nome');
-  if(campoNome) campoNome.onchange = function(){
-    var achado = asoDocAcharPorNome(campoNome.value);
-    ASO_DOC.funcionarioId = achado ? achado.id : null;
-  };
 }
 async function asoDocGravar(){
   var data = $('#doc-data').value;
@@ -13777,9 +13791,9 @@ async function asoDocGravar(){
     var j = await r.json().catch(function(){ return {}; });
     delete o.dataset.ocupado;
     if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
-    asoImpFechar();
     aviso(j.mudou ? 'ASO atualizado.' : 'Já estava com essa data.');
     await asoCarregar();
+    if(ASO_DOC_QUEUE.length) asoDocLerArquivo(ASO_DOC_QUEUE.shift()); else asoImpFechar();
   }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
 }
 
