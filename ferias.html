@@ -14084,7 +14084,9 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     var emp = document.getElementById('rh-emp').value;
     var semBase = emp !== 'todas' && !rhTemEmpresa();
     var l = rhGente().filter(function(r){ return rhNasc(r.codigo).m === rhMes && (emp === 'todas' || rhEmpresa(r) === emp); })
-      .sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt-BR'); });   // sempre em ordem alfabética
+      .sort(function(a,b){   // por data (dia do mês, do 1 ao 31); no mesmo dia, ordem alfabética
+        return (rhNasc(a.codigo).d - rhNasc(b.codigo).d) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
+      });
     var box = document.getElementById('rh-aniv');
     if(semBase){ box.innerHTML = '<div class="rh-vazio">A empresa dos colaboradores ainda não está cadastrada na base.</div>'; return; }
     box.innerHTML = l.length ? l.map(function(r){

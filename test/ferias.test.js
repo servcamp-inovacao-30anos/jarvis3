@@ -543,6 +543,12 @@ test("ferias.html: buscar um nome leva ao colaborador (quem tem o nome vem prime
   assert.ok(html.includes("if(doNome.length) achados = doNome;"), "o mês do nome buscado manda, não o da equipe que ele supervisiona");
 });
 
+test("RH: aniversariantes do mês em ordem de data (dia 1 ao 31), e no mesmo dia por nome", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  assert.ok(html.includes("return (rhNasc(a.codigo).d - rhNasc(b.codigo).d) || String(a.nome).localeCompare(String(b.nome),'pt-BR');"), "ordena pelo dia");
+  assert.ok(!html.includes("// sempre em ordem alfabética"), "não é mais só alfabética");
+});
+
 test("RH: o cartão modelo fica no banco (config), não só no navegador de quem anexou", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
   const rota = fs.readFileSync(path.join(__dirname, "..", "api", "_ferias.js"), "utf8");
