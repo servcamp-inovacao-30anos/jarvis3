@@ -32,7 +32,7 @@ const FORMAS = { base: "Conversa na base", ligacao: "Ligação" };
 const PRAZO_ACORDO_DIAS = 60;       // padrão sugerido na tela; a coordenação muda em cada acordo
 const MAX_ACORDOS_POR_CASO = 2;     // um acordo e no máximo uma renegociação
 const EXPERIENCIA = [45, 90];       // contrato de experiência 45 + 45 (dia da admissão é o dia 1)
-const AVISO_EXPERIENCIA_DIAS = 10;  // a janela de decisão abre 10 dias antes de cada vencimento
+const AVISO_EXPERIENCIA_DIAS = AVISO_FIM_PERIODO_DIAS;  // a janela de decisão é a mesma do aviso: 15 dias antes de cada vencimento
 const COBRAR_DESLIGAMENTO_DIAS = 7; // desligamento decidido sem o D na planilha vira pendência depois disso
 const MIN_MOTIVO = 10;
 const INJUST = ["I", "T"], ABONO = ["A", "J", "L"];
