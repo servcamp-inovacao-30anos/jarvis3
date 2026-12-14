@@ -13975,9 +13975,16 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
   var rhMes = (new Date()).getMonth();
   var modelo = null;
 
+  /* quem nunca entra na Programação (tabela fora_da_programacao) mas tem o aniversário no RH:
+     as linhas marcadas com aniversario = true, com a data de nascimento guardada na própria linha */
+  var RH_FORA = [];
   function rhGente(){
     var vistos = {}, l = [];
     (typeof LINHAS !== 'undefined' ? LINHAS : []).forEach(function(r){
+      var k = String(r.codigo);
+      if(vistos[k]) return; vistos[k] = 1; l.push(r);
+    });
+    RH_FORA.forEach(function(r){
       var k = String(r.codigo);
       if(vistos[k]) return; vistos[k] = 1; l.push(r);
     });
@@ -13992,6 +13999,17 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
       sb.from('funcionarios').select('codigo,nascimento').then(function(r){
         if(r && !r.error && r.data){
           r.data.forEach(function(x){ if(x.nascimento) NASC_MAPA[String(x.codigo)] = x.nascimento; });
+          if(typeof rhAniversariantes === 'function') rhAniversariantes();
+        }
+      });
+    }catch(e){}
+    /* quem está fora da Programação mas faz aniversário no RH. Se a coluna ainda não existe no banco, a consulta
+       dá erro e a lista segue só com quem está na Programação */
+    try{
+      sb.from('fora_da_programacao').select('codigo,nome,empresa,nascimento').eq('aniversario', true).then(function(r){
+        if(r && !r.error && r.data){
+          RH_FORA = r.data.filter(function(x){ return x.codigo && x.nascimento; });
+          RH_FORA.forEach(function(x){ NASC_MAPA[String(x.codigo)] = x.nascimento; });
           if(typeof rhAniversariantes === 'function') rhAniversariantes();
         }
       });

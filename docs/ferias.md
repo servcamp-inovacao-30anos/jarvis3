@@ -98,3 +98,8 @@ Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sis
 - Casa por **empresa + nome** (sem acento/maiúscula). Empresa do relatório com "Facilities" → FACILITES; as demais "Serv Camp" → SERV CAMP. Nome que só existe em outra empresa não é alterado.
 - Último periódico = **Refazer em − 365 dias** (o ASO vence 365 dias depois do último). Ex.: refazer em 23/10/2027 → último 23/10/2026. "sem histórico" é ignorado.
 - Mesmas regras: só grava data mais nova que a do sistema, conferência antes, histórico depois.
+
+## Aniversariantes de quem está fora da Programação
+Quem está em `fora_da_programacao` nunca entra na Programação (nem no ASO, Financeiro ou Afastados). Se a linha tiver `aniversario = true`
+(com `nascimento` e `empresa` preenchidos), a pessoa aparece em RH › Aniversariantes mesmo assim. Colunas criadas por `docs/fora-da-programacao-aniversario.sql`.
+Enquanto as colunas não existirem no banco, a tela ignora a consulta e mostra só quem está na Programação.

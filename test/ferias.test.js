@@ -543,6 +543,15 @@ test("ferias.html: buscar um nome leva ao colaborador (quem tem o nome vem prime
   assert.ok(html.includes("if(doNome.length) achados = doNome;"), "o mês do nome buscado manda, não o da equipe que ele supervisiona");
 });
 
+test("RH: quem está em fora_da_programacao com aniversario=true aparece nos aniversariantes sem entrar na Programação", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  const rota = fs.readFileSync(path.join(__dirname, "..", "api", "_ferias.js"), "utf8");
+  assert.ok(/const TABELAS = new Set\([^)]*"fora_da_programacao"/.test(rota), "a página pode ler a tabela");
+  assert.ok(html.includes("sb.from('fora_da_programacao').select('codigo,nome,empresa,nascimento').eq('aniversario', true)"), "só as marcadas para aniversário");
+  assert.ok(html.includes("RH_FORA.forEach(function(r){"), "entram em rhGente depois de quem está na Programação");
+  assert.ok(html.includes("RH_FORA.forEach(function(x){ NASC_MAPA[String(x.codigo)] = x.nascimento; });"), "a data de nascimento vem da própria linha");
+});
+
 test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica guardado", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix(marcas("amauri", { editafast: true, editaso: true })));
