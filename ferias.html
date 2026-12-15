@@ -14303,6 +14303,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
   function rhGente(){
     var vistos = {}, l = [];
     (typeof LINHAS !== 'undefined' ? LINHAS : []).forEach(function(r){
+      if(r.situacao === 'desligado') return;   // desligado só fica na Programação (férias que já aconteceram), nunca em Aniversariantes/Colaboradores
       var k = String(r.codigo);
       if(vistos[k]) return; vistos[k] = 1; l.push(r);
     });

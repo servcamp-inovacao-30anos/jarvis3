@@ -750,3 +750,11 @@ test("Servix: leitura das marcas renovada a cada 15 s e o portão do servidor co
   assert.match(src, /const eu = await aplicarMarcasDaServix\(db, await euDe\(db, ator, q\.nome\), ator\);/);
   assert.match(src, /const editor = u => !!\(u && u\.ativo && \(u\.dono \|\| u\.papel === "master" \|\| u\.papel === "administrador"\)\);/);
 });
+
+test("RH: quem foi desligado não aparece em Aniversariantes nem em Colaboradores", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  const i = html.indexOf("function rhGente(){");
+  assert.ok(i > 0, "achou rhGente");
+  assert.ok(html.slice(i, i + 500).includes("if(r.situacao === 'desligado') return;"), "pula os desligados");
+});
+

@@ -202,35 +202,59 @@ begin
 end
 $function$;
 
--- vw_escala sem o filtro antigo que escondia um período de mês fechado quando já havia
--- uma foto 'Demitido' no Histórico (ver docs/ferias-banco.sql para o SELECT completo).
-create or replace view public.vw_escala as
-select
-    p.id as periodo_id,
-    p.funcionario_id,
+-- vw_escala: MESMAS colunas e MESMA ordem da view que esta em producao (43 colunas, incluindo
+-- data_limite, prazo_legal, dias_gozo, grupo, alerta, excecao_ok e dias_ate_prazo - a tela usa
+-- todas). A unica mudanca e a retirada do filtro final, que escondia um periodo de mes fechado
+-- quando ja havia uma foto 'Demitido' no Historico. Sem o filtro, o desligado continua
+-- aparecendo so nas ferias que ja aconteceram (a Programacao futura dele sai no demitir()).
+create or replace view public.vw_escala AS
+ SELECT p.id AS periodo_id,
+    f.id AS funcionario_id,
     f.codigo,
     f.nome,
-    f.cliente,
-    f.supervisor,
+    f.admissao,
     f.funcao,
+    f.cliente,
     f.turno,
     f.escala,
     f.situacao,
-    f.admissao,
+    f.supervisor,
     p.inicio_aquisitivo,
     p.fim_aquisitivo,
+    p.fim_aquisitivo + 180 AS data_limite,
+    (p.fim_aquisitivo + '1 year'::interval)::date AS prazo_legal,
     p.dias_direito,
     p.abono_dias,
+    p.dias_direito - COALESCE(p.abono_dias, 0) AS dias_gozo,
     p.data_saida,
-    p.cobertura,
-    p.observacao,
-    p.criado_em,
-    p.alterado_em,
-    p.excecao_data,
-    p.excecao_por,
-    p.excecao_em,
     EXTRACT(year FROM p.data_saida)::integer AS ano_saida,
     EXTRACT(month FROM p.data_saida)::integer AS mes_saida,
+    p.cobertura,
+    p.observacao,
+        CASE
+            WHEN f.turno = 'PD'::text THEN 'Portaria dia'::text
+            WHEN f.turno = 'PN'::text THEN 'Portaria noite'::text
+            WHEN f.turno = ANY (ARRAY['LF'::text, 'LM'::text]) THEN 'Limpeza'::text
+            WHEN f.turno = ANY (ARRAY['SD'::text, 'SN'::text]) THEN 'Supervisão'::text
+            WHEN f.turno = 'Z'::text THEN 'Zeladoria'::text
+            WHEN f.turno = 'JA'::text THEN 'Jardinagem'::text
+            WHEN f.turno IS NULL THEN 'Sem turno'::text
+            ELSE 'Demais'::text
+        END AS grupo,
+        CASE
+            WHEN f.situacao <> 'ativo'::text THEN NULL::text
+            WHEN p.data_saida IS NOT NULL AND p.data_saida > (p.fim_aquisitivo + '1 year'::interval)::date OR p.data_saida_2 IS NOT NULL AND p.data_saida_2 > (p.fim_aquisitivo + '1 year'::interval)::date OR p.data_saida >= '2027-01-01'::date AND p.data_saida > ((p.fim_aquisitivo + '1 year'::interval)::date - 60) OR p.data_saida_2 >= '2027-01-01'::date AND p.data_saida_2 > ((p.fim_aquisitivo + '1 year'::interval)::date - 60) THEN 'prazo'::text
+            WHEN p.data_saida IS NULL AND (p.fim_aquisitivo + '1 year'::interval)::date <= (CURRENT_DATE + 60) THEN 'prazo'::text
+            WHEN f.escala = '12x36'::text THEN NULL::text
+            WHEN (EXTRACT(dow FROM p.data_saida) = ANY (ARRAY[0::numeric, 5::numeric, 6::numeric])) OR (EXTRACT(dow FROM p.data_saida_2) = ANY (ARRAY[0::numeric, 5::numeric, 6::numeric])) THEN 'fimdesemana'::text
+            WHEN (EXISTS ( SELECT 1
+               FROM feriados h
+              WHERE h.conta_para_ferias AND (h.data >= p.data_saida AND h.data <= (p.data_saida + 2) OR h.data >= p.data_saida_2 AND h.data <= (p.data_saida_2 + 2)))) THEN 'feriado'::text
+            ELSE NULL::text
+        END AS alerta,
+    p.excecao_data IS NOT NULL AND p.excecao_data = p.data_saida AS excecao_ok,
+    p.excecao_data,
+    (p.fim_aquisitivo + '1 year'::interval)::date - CURRENT_DATE AS dias_ate_prazo,
     ( SELECT h.nome
            FROM feriados h
           WHERE h.conta_para_ferias AND (h.data >= p.data_saida AND h.data <= (p.data_saida + 2) OR h.data >= p.data_saida_2 AND h.data <= (p.data_saida_2 + 2))
