@@ -95,6 +95,8 @@ test("filtro por período, turno, área e cliente", () => {
   assert.equal(R.filtrar(L, { de: "2026-12-02", ate: "2026-12-02" }).length, 2);
   assert.equal(R.filtrar(L, { turno: "DIURNO" }).length, 2);
   assert.equal(R.filtrar(L, { area: "oseas - diurno" }).length, 2);
+  assert.equal(R.filtrar(L, { area: "OSEAS" }).length, 2, "a área do painel vem sem o turno");
+  assert.equal(R.filtrar(L, { area: "PAULO SERGIO" }).length, 4, "e sem acento");
   assert.equal(R.filtrar(L, { cliente: "COND A" }).length, 3);
 });
 
@@ -199,12 +201,13 @@ test("index.html: guia Ronda no menu Operação, página, título, carga e módu
   assert.ok(HTML.includes('<div class="page" id="pg-ronda">'));
   assert.ok(HTML.includes('<div id="ronda-content">'));
   assert.ok(HTML.includes('ronda:"Ronda"'));
-  assert.ok(HTML.includes('else if(p==="ronda"){const fb=document.querySelector(".fb");if(fb)fb.style.display="none";if(typeof rondaLoad==="function")rondaLoad();}'), "carrega ao abrir e o filtro geral some (a Ronda tem o seu)");
+  assert.ok(HTML.includes('else if(p==="ronda"){if(typeof rondaLoad==="function")rondaLoad();}'), "carrega ao abrir");
+  assert.ok(HTML.includes('ronda:()=>{if(typeof rondaRender==="function")rondaRender();}'), "o filtro do painel redesenha a guia");
   assert.ok(HTML.includes('<link rel="stylesheet" href="/assets/ronda/ronda.css"><script src="/assets/ronda/ronda-regras.js"></script><script src="/assets/ronda/ronda.js"></script>'));
   assert.ok(HTML.includes('{k:"editronda",nome:"Ronda"'), "Configurações › Pode editar › Ronda");
 });
 
-function navegador(resposta) {
+function navegador(resposta, st) {
   const els = {};
   const el = id => (els[id] = els[id] || { id, innerHTML: "", dataset: {}, addEventListener() {}, value: "" });
   const pedidos = [];
@@ -215,33 +218,74 @@ function navegador(resposta) {
     fetch: async (url) => { pedidos.push(url); return { ok: true, status: 200, json: async () => resposta }; }
   };
   ctx.window = ctx; ctx.globalThis = ctx;
+  // o filtro do painel (no index.html é o const ST global)
+  ctx.ST = st || { turno: "TODOS", area: "", sd: new Date(2026, 11, 1), ed: new Date(2026, 11, 3) };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", "ronda", "ronda-regras.js"), "utf8").replace(/typeof module !== "undefined" && module\.exports/, "false"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets", "ronda", "ronda.js"), "utf8"), ctx);
   return { ctx, els, pedidos };
 }
 const espera = () => new Promise(r => setTimeout(r, 0));
+const RESP = () => ({ ok: true, podeImportar: true,
+  analiticas: { tipo: "analiticas", dados: RONDAS(), de: "2026-12-01", ate: "2026-12-03", importado_em: "2026-12-15T12:00:00Z", importado_por: "joaoygor" },
+  cadastradas: { tipo: "cadastradas", dados: R.lerCadastradas(CADASTRADAS).pontos, importado_em: "2026-12-15T12:00:00Z", importado_por: "joaoygor" } });
+const clique = (ctx, ro, extra) => ctx._rondaAcao({ dataset: Object.assign({ ro }, extra || {}), tagName: "DIV", getAttribute: () => "button" });
 
 test("tela: carrega, mostra os cards pedidos e as tabelas; sem permissão não mostra o botão de importar", async () => {
-  const resp = { ok: true, podeImportar: true,
-    analiticas: { tipo: "analiticas", dados: RONDAS(), de: "2026-12-01", ate: "2026-12-03", importado_em: "2026-12-15T12:00:00Z", importado_por: "joaoygor" },
-    cadastradas: { tipo: "cadastradas", dados: R.lerCadastradas(CADASTRADAS).pontos, importado_em: "2026-12-15T12:00:00Z", importado_por: "joaoygor" } };
-  const { ctx, els, pedidos } = navegador(resp);
+  const { ctx, els, pedidos } = navegador(RESP());
   ctx.rondaLoad();
   await espera(); await espera();
   assert.equal(pedidos.length, 1);
   const h = els["ronda-content"].innerHTML;
   for (const t of ["Clientes com ronda por turno", "Rondas feitas × não feitas", "Estouro de tempo", "Tempo médio da ronda", "Justificativas",
-    "Motivo (MOTIVOOCORLOCAL)", "Submotivo (DESCRICAOOCORRENCIA)", "Por cliente", "Rondas não feitas e com estouro",
+    "Motivo (MOTIVOOCORLOCAL)", "Submotivo (DESCRICAOOCORRENCIA)", "Por cliente",
     "Clientes com ronda", "Pontos de ronda cadastrados", "Pontos cadastrados por cliente", "📥 Importar relatório"]) assert.ok(h.includes(t), t);
   assert.match(h, /☀️ Diurno <b>1<\/b>/);
   assert.match(h, /🌙 Noturno <b>2<\/b>/);
   assert.match(h, /45 min/);
+  assert.ok(!/<select|type="date"/.test(h), "sem filtros próprios: vale o do painel");
+  assert.match(h, /Filtro do painel: <b>01\/12\/2026 a 03\/12\/2026<\/b>/);
   ctx.rondaLoad(); await espera();
   assert.equal(pedidos.length, 1, "abrir de novo logo depois não busca outra vez");
-  const sem = navegador(Object.assign({}, resp, { podeImportar: false }));
+  const sem = navegador(Object.assign(RESP(), { podeImportar: false }));
   sem.ctx.rondaLoad(); await espera(); await espera();
   assert.ok(!sem.els["ronda-content"].innerHTML.includes("Importar relatório"));
+});
+
+test("tela: o filtro do painel (período, turno e área) muda os números", async () => {
+  const b = navegador(RESP(), { turno: "DIURNO", area: "OSEAS", sd: new Date(2026, 11, 2), ed: new Date(2026, 11, 3) });
+  b.ctx.rondaLoad(); await espera(); await espera();
+  const h = b.els["ronda-content"].innerHTML;
+  assert.match(h, /☀️ Diurno · Área OSEAS/);
+  assert.match(h, /· 2 rondas programadas/);
+  const fora = navegador(RESP(), { turno: "TODOS", area: "", sd: new Date(2026, 11, 10), ed: new Date(2026, 11, 10) });
+  fora.ctx.rondaLoad(); await espera(); await espera();
+  assert.match(fora.els["ronda-content"].innerHTML, /Nenhuma ronda no filtro do painel. O relatório importado vai de <b>01\/12\/2026<\/b> a <b>03\/12\/2026<\/b>/);
+});
+
+test("tela: cada card abre a lista das rondas e clicar de novo fecha", async () => {
+  const { ctx, els } = navegador(RESP());
+  ctx.rondaLoad(); await espera(); await espera();
+  clique(ctx, "det", { t: "naofeitas" });
+  let h = els["ronda-content"].innerHTML;
+  assert.match(h, /id="ro-det"/);
+  assert.match(h, /Rondas não feitas <span class="ro-dica">3 rondas/);
+  clique(ctx, "det", { t: "estouro" });
+  h = els["ronda-content"].innerHTML;
+  assert.match(h, /Rondas com estouro de tempo <span class="ro-dica">1 ronda</, "abre já em Sem justificativa");
+  clique(ctx, "det", { t: "just" });
+  clique(ctx, "detop", { v: "Pendente" });
+  assert.match(els["ronda-content"].innerHTML, /Justificativas — rondas não feitas e com estouro <span class="ro-dica">1 ronda</);
+  clique(ctx, "det", { t: "clientes" });
+  assert.match(els["ronda-content"].innerHTML, /Rondas diurnas/);
+  clique(ctx, "det", { t: "cliente", v: "COND B" });
+  assert.match(els["ronda-content"].innerHTML, /Cliente: COND B <span class="ro-dica">3 rondas/);
+  clique(ctx, "det", { t: "motivo", v: "RONDA NÃO EFETUADA" });
+  assert.match(els["ronda-content"].innerHTML, /Motivo: RONDA NÃO EFETUADA <span class="ro-dica">2 rondas/);
+  clique(ctx, "det", { t: "motivo", v: "RONDA NÃO EFETUADA" });
+  assert.doesNotMatch(els["ronda-content"].innerHTML, /id="ro-det"/, "clicar de novo fecha");
+  clique(ctx, "cadtodos");
+  assert.match(els["ronda-content"].innerHTML, /<ol><li>PONTO 01 - PORTARIA<\/li>/, "os cards das Cadastradas abrem os pontos de todos");
 });
 
 test("tela: nada importado ainda explica em vez de mostrar zeros", async () => {

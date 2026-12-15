@@ -5166,7 +5166,7 @@ function navTo(p,btn){
   else if(p==="ativos"){renderAtivos();}
   else if(p==="clientes"){renderClientes();}
   else if(p==="celulares"){if(typeof celLoad==="function")celLoad();}
-  else if(p==="ronda"){const fb=document.querySelector(".fb");if(fb)fb.style.display="none";if(typeof rondaLoad==="function")rondaLoad();} // assets/ronda: filtros próprios, sem o filtro geral
+  else if(p==="ronda"){if(typeof rondaLoad==="function")rondaLoad();} // assets/ronda: usa o filtro do painel (Período, Turno e Área)
   else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");} // só carrega na primeira vez que abre
   else if(p==="feriasafast"){const f=document.getElementById("fe-afast-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=afast");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Afastados, só ele; carrega na primeira vez que abre
   else if(p==="feriashist"){const f=document.getElementById("fe-hist-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=hist");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Histórico, só ele; carrega na primeira vez que abre
@@ -5217,7 +5217,8 @@ function refresh(){
     rhtrein:()=>{rhTreRender();rhTreRenderTbl();},
     rhdash:()=>{if(RDASH.loaded)rhDashRender();},
     compro:()=>{comRenderAll();cpxRender();}, comdash:()=>comDashRender(),
-    celulares:()=>{if(typeof celRender==="function")celRender();}
+    celulares:()=>{if(typeof celRender==="function")celRender();},
+    ronda:()=>{if(typeof rondaRender==="function")rondaRender();}
   };
   if(_rer[ST.pg]){try{_rer[ST.pg]();}catch(e){console.error("refiltrar "+ST.pg+":",e);}return;}
   if(ST.pg==="visao")updVGCharts();

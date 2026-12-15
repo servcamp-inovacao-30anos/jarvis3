@@ -190,6 +190,16 @@ function contar(lista, f) {
   return [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
+// A área do filtro do painel vem da planilha do sistema ("OSEAS", "PAULO SERGIO"); a do relatório de rondas pode
+// trazer acento ou o turno junto ("PAULO SÉRGIO", "OSEAS - DIURNO"). Sem acento e sem o " - TURNO", vale igual ou
+// um começar pelo outro ("OSEAS" e "OSEAS SILVA").
+function areaIgual(a, b) {
+  const limpa = s => norm(s).replace(/\s*-\s*(DIURNO|NOTURNO)$/, "").trim();
+  const x = limpa(a), y = limpa(b);
+  if (!x || !y) return false;
+  return x === y || x.startsWith(y + " ") || y.startsWith(x + " ");
+}
+
 // filtro: { de, ate (AAAA-MM-DD, pela data programada), turno ("DIURNO"/"NOTURNO"), area, cliente }
 function filtrar(rondas, f) {
   f = f || {};
@@ -198,7 +208,7 @@ function filtrar(rondas, f) {
     if (f.de && d < f.de) return false;
     if (f.ate && d > f.ate) return false;
     if (f.turno && r.turno !== f.turno) return false;
-    if (f.area && norm(r.area) !== norm(f.area)) return false;
+    if (f.area && !areaIgual(r.area, f.area)) return false;
     if (f.cliente && norm(r.cliente) !== norm(f.cliente)) return false;
     return true;
   });
@@ -240,7 +250,7 @@ function resumoAnaliticas(rondas) {
   };
 }
 
-const API = { dataHora, minutosEntre, lerCadastradas, resumoCadastradas, lerAnaliticas, resumoAnaliticas, validar, filtrar,
+const API = { dataHora, minutosEntre, lerCadastradas, resumoCadastradas, lerAnaliticas, resumoAnaliticas, validar, filtrar, areaIgual,
   situacao, feita, naoFeita, justificativa, pedeJustificativa, submotivo, norm, SIT_NOME, COLS_ANALITICAS };
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 else raiz.RondaRegras = API;

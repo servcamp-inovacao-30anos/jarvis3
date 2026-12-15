@@ -54,3 +54,19 @@
 [data-theme="dark"] .ro-j-ok{background:#14432a;color:#86efac}
 [data-theme="dark"] .ro-j-pend{background:#43380d;color:#fde68a}
 [data-theme="dark"] .ro-j-sem{background:#1f2937;color:#cbd5e1}
+
+/* filtro do painel e cards que abrem o detalhe (15/12/2026) */
+.ro-filtro-info{font-size:.72rem;color:var(--g600);margin-bottom:10px}
+.ro-filtro-info b{color:var(--g800)}
+.ro-card.clickable{cursor:pointer}
+.ro-card.ro-on{outline:2px solid #2e8fef;outline-offset:-2px}
+.ro-par-b{cursor:pointer;border-radius:8px;padding:2px 6px;margin:-2px -6px;transition:background .12s}
+.ro-par-b:hover,.ro-par-b.on{background:var(--g100)}
+.ro-det .det-body{display:block;max-height:520px;background:var(--wh)}
+.ro-det .det-title .ro-dica{color:#dbeafe;text-transform:none;letter-spacing:0;margin-left:6px}
+.ro-det-op{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ro-chip{border:1px solid var(--g200);background:var(--wh);color:var(--g700);border-radius:14px;padding:4px 10px;font-size:.66rem;font-weight:700;cursor:pointer}
+.ro-chip.on{background:#0d1f35;border-color:#0d1f35;color:#fff}
+.ro-lin-on td{background:#eff6ff}
+[data-theme="dark"] .ro-lin-on td{background:#1e3a5f}
+[data-theme="dark"] .ro-card.ro-on{outline-color:#8cc6ff}

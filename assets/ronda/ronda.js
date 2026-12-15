@@ -4,11 +4,13 @@
    • 📥 Importar relatório: escolhe um ou os dois arquivos; o tipo é reconhecido pelas colunas. Cada importação
      substitui o relatório do mesmo tipo para todo mundo. Só administrador ou quem foi liberado em
      Configurações › 👁️ Guias › ✏️ Pode editar › Ronda (quem barra é o servidor).
-   • Enquanto a tabela não existir no banco (docs/ronda-banco.sql), o que foi importado fica só nesta tela. */
+   • Enquanto a tabela não existir no banco (docs/ronda-banco.sql), o que foi importado fica só nesta tela.
+   • Filtro: o do painel (Período, Turno e Área do topo); o index.html redesenha a guia quando ele muda (refresh › _rer).
+   • Cada card abre, logo abaixo dele, a lista das rondas por trás do número; Motivo, Submotivo e Por cliente também. */
 (function(raiz){
 "use strict";
 const R=raiz.RondaRegras;
-const RO={dados:null,carregando:false,erro:null,local:{},f:{de:"",ate:"",turno:"",area:"",cliente:""},abertos:new Set(),just:"Sem justificativa",verSub:false,verLista:100,ger:0};
+const RO={dados:null,carregando:false,erro:null,local:{},abertos:new Set(),verSub:false,det:null,ger:0};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtN=n=>Number(n||0).toLocaleString("pt-BR");
@@ -93,9 +95,101 @@ raiz.rondaImportarArquivos=async function(input){
   finally{const b=$("ro-btn-imp");if(b){b.disabled=false;b.textContent="📥 Importar relatório";}if(input)input.value="";}
 };
 
+
+/* ── filtro: o do painel (Período, Turno e Área do topo) ── */
+const iso=d=>{if(!(d instanceof Date)||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());};
+function filtroPainel(){
+  const S=(typeof ST!=="undefined"&&ST)||raiz.ST||{}; // o ST do index.html é const global (não fica em window)
+  return{de:iso(S.sd),ate:iso(S.ed),turno:S.turno&&S.turno!=="TODOS"?S.turno:"",area:S.area||""};
+}
+function filtroTexto(f){
+  const p=[];
+  p.push(f.de&&f.ate?(f.de===f.ate?dBr(f.de):dBr(f.de)+" a "+dBr(f.ate)):"todo o relatório");
+  if(f.turno)p.push(f.turno==="NOTURNO"?"🌙 Noturno":"☀️ Diurno");
+  if(f.area)p.push("Área "+esc(f.area));
+  return p.join(" · ");
+}
+
+/* ── detalhe dos cards: a lista por trás de cada número ── */
+const COLS={prog:"Programada",cliente:"Cliente",ronda:"Ronda",turno:"Turno",area:"Área",sit:"Situação",ini:"Início",fim:"Fim",dur:"Duração",just:"Justificativa",motivo:"Motivo",desc:"Submotivo",func:"Vigilante"};
+function celula(c,x){
+  const j=R.justificativa(x.sitocor),m=R.feita(x)?R.minutosEntre(x.ini,x.fim):null;
+  switch(c){
+    case"prog":return'<td class="ro-nw">'+dhBr(x.prog)+'</td>';
+    case"cliente":return'<td>'+esc(x.cliente)+'</td>';
+    case"ronda":return'<td class="ro-pq">'+esc(x.nome)+'</td>';
+    case"turno":return'<td>'+(x.turno==="NOTURNO"?"🌙":"☀️")+'</td>';
+    case"area":return'<td class="ro-pq">'+esc(x.area||"—")+'</td>';
+    case"sit":return'<td><span class="ro-tag ro-t-'+x.sit+'">'+R.SIT_NOME[x.sit]+'</span></td>';
+    case"ini":return'<td class="ro-nw">'+(x.ini?x.ini.slice(11,16):"—")+'</td>';
+    case"fim":return'<td class="ro-nw">'+(x.fim?x.fim.slice(11,16):"—")+'</td>';
+    case"dur":return'<td class="ro-num">'+(m!=null&&m>=0?dur(m):"—")+'</td>';
+    case"just":return'<td>'+(R.pedeJustificativa(x)?'<span class="ro-tag ro-j-'+(j==="Justificada"?"ok":j==="Pendente"?"pend":"sem")+'">'+j+'</span>':'—')+'</td>';
+    case"motivo":return'<td class="ro-pq">'+esc(x.motivo||"—")+'</td>';
+    case"desc":return'<td class="ro-pq">'+esc(x.desc||"—")+'</td>';
+    case"func":return'<td class="ro-pq">'+esc(x.func||"—")+'</td>';
+  }
+  return"<td></td>";
+}
+// cada card: título, as rondas e as colunas; "op" são as opções de recorte dentro do detalhe
+const DET={
+  clientes:{t:"Clientes com ronda por turno"},
+  feitas:{t:"Rondas feitas",lista:L=>L.filter(R.feita),cols:["prog","cliente","ronda","turno","sit","ini","fim","dur","func"]},
+  naofeitas:{t:"Rondas não feitas",lista:L=>L.filter(R.naoFeita),cols:["prog","cliente","ronda","turno","area","just","motivo","desc"]},
+  estouro:{t:"Rondas com estouro de tempo",lista:L=>L.filter(x=>x.sit==="estouro"),cols:["prog","cliente","ronda","turno","ini","fim","dur","just","func"],
+    op:[["","Todas"],["Sem justificativa","Sem justificativa"],["Pendente","Pendentes"],["Justificada","Justificadas"]]},
+  tempo:{t:"Duração das rondas feitas (da mais longa para a mais curta)",lista:L=>L.filter(x=>R.feita(x)&&R.minutosEntre(x.ini,x.fim)!=null&&R.minutosEntre(x.ini,x.fim)>=0)
+    .sort((a,b)=>R.minutosEntre(b.ini,b.fim)-R.minutosEntre(a.ini,a.fim)),ordemPropria:true,cols:["prog","cliente","ronda","turno","sit","ini","fim","dur","func"]},
+  just:{t:"Justificativas — rondas não feitas e com estouro",lista:L=>L.filter(R.pedeJustificativa),cols:["prog","cliente","ronda","turno","sit","just","motivo","desc","func"],
+    op:[["","Todas"],["Sem justificativa","Sem justificativa"],["Pendente","Pendentes"],["Justificada","Justificadas"]]},
+  motivo:{t:"Motivo",lista:(L,v)=>L.filter(x=>(x.motivo||x.desc)&&R.norm(x.motivo||"Sem motivo")===R.norm(v)),cols:["prog","cliente","ronda","turno","sit","just","desc","func"]},
+  submotivo:{t:"Submotivo",lista:(L,v)=>L.filter(x=>(x.motivo||x.desc)&&R.norm(R.submotivo(x.desc))===R.norm(v)),cols:["prog","cliente","ronda","turno","sit","just","motivo","func"]},
+  cliente:{t:"Cliente",lista:(L,v)=>L.filter(x=>R.norm(x.cliente)===R.norm(v)),cols:["prog","ronda","turno","sit","ini","fim","dur","just","motivo","desc","func"],
+    op:[["","Todas"],["feitas","Feitas"],["naofeitas","Não feitas"],["estouro","Com estouro"]]}
+};
+function abrir(tipo,valor){
+  if(RO.det&&RO.det.tipo===tipo&&RO.det.valor===(valor||""))RO.det=null; // clicar de novo fecha
+  else RO.det={tipo,valor:valor||"",op:tipo==="just"||tipo==="estouro"?"Sem justificativa":"",ver:100};
+  raiz.rondaRender();
+  const el=$("ro-det");if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function detalheClientes(L){
+  const s=R.resumoAnaliticas(L);
+  const lin=s.porCliente.slice().sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR")).map(c=>{
+    const d=L.filter(x=>R.norm(x.cliente)===R.norm(c.cliente)&&x.turno==="DIURNO").length,n=L.filter(x=>R.norm(x.cliente)===R.norm(c.cliente)&&x.turno==="NOTURNO").length;
+    return'<tr class="ro-cli" data-ro="det" data-t="cliente" data-v="'+esc(c.cliente)+'"><td><b>'+esc(c.cliente)+'</b></td><td class="ro-pq">'+esc(c.areas.join(", "))+'</td><td class="ro-num">'+(d?fmtN(d):"—")+'</td><td class="ro-num">'+(n?fmtN(n):"—")+'</td><td class="ro-num"><b>'+fmtN(c.total)+'</b></td></tr>';}).join("");
+  return'<table class="ro-tbl"><thead><tr><th>Cliente</th><th>Área</th><th class="ro-num">☀️ Rondas diurnas</th><th class="ro-num">🌙 Rondas noturnas</th><th class="ro-num">Total</th></tr></thead><tbody>'+lin+
+    '<tr class="ro-tot"><td><b>'+s.clientes+' clientes</b></td><td></td><td class="ro-num"><b>'+s.clientesDiurno+' clientes</b></td><td class="ro-num"><b>'+s.clientesNoturno+' clientes</b></td><td class="ro-num"><b>'+fmtN(s.total)+'</b></td></tr></tbody></table>'+
+    '<div class="ro-dica" style="margin-top:6px">Clique num cliente para ver as rondas dele.</div>';
+}
+function detalhe(L){
+  const d=RO.det;if(!d)return"";
+  const cfg=DET[d.tipo];if(!cfg)return"";
+  let titulo=cfg.t+(d.valor?": "+esc(d.valor):"");
+  let corpo;
+  if(d.tipo==="clientes")corpo=detalheClientes(L);
+  else{
+    let lista=cfg.lista(L,d.valor);
+    if(d.op){
+      if(d.tipo==="cliente")lista=lista.filter(d.op==="feitas"?R.feita:d.op==="naofeitas"?R.naoFeita:x=>x.sit==="estouro");
+      else lista=lista.filter(x=>R.justificativa(x.sitocor)===d.op);
+    }
+    if(!cfg.ordemPropria)lista=lista.slice().reverse(); // mais recente primeiro
+    const mostra=lista.slice(0,d.ver);
+    titulo+=' <span class="ro-dica">'+fmtN(lista.length)+' ronda'+(lista.length===1?"":"s")+'</span>';
+    corpo=(cfg.op?'<div class="ro-det-op">'+cfg.op.map(o=>'<button type="button" class="ro-chip'+(d.op===o[0]?" on":"")+'" data-ro="detop" data-v="'+esc(o[0])+'">'+o[1]+'</button>').join("")+'</div>':'')+
+      (!lista.length?'<div class="nd">Nenhuma ronda aqui com o filtro do painel.</div>':
+      '<div class="ro-rola"><table class="ro-tbl"><thead><tr>'+cfg.cols.map(c=>'<th'+(c==="dur"?' class="ro-num"':'')+'>'+COLS[c]+'</th>').join("")+'</tr></thead><tbody>'+
+        mostra.map(x=>'<tr>'+cfg.cols.map(c=>celula(c,x)).join("")+'</tr>').join("")+'</tbody></table></div>'+
+      (lista.length>mostra.length?'<button type="button" class="ro-link" data-ro="detmais">mostrar mais ('+fmtN(lista.length-mostra.length)+' restantes)</button>':''));
+  }
+  return'<div class="det-panel open ro-det" id="ro-det"><div class="det-hdr"><span class="det-title">'+titulo+'</span><button type="button" class="det-close" data-ro="detfecha" title="Fechar">✕</button></div><div class="det-body">'+corpo+'</div></div>';
+}
+
 /* ── desenho ── */
-function card(cls,ic,rot,valor,sub,extra){
-  return'<div class="sk '+cls+' ro-card"'+(extra||"")+'><div class="sk-top"><span class="sk-ic">'+ic+'</span></div><div class="sk-lbl">'+rot+'</div><div class="sk-v">'+valor+'</div><div class="sk-sub">'+sub+'</div></div>';
+function card(cls,ic,rot,valor,sub,abre){
+  const on=abre&&RO.det&&RO.det.tipo===abre&&!RO.det.valor;
+  return'<div class="sk '+cls+' ro-card'+(abre?' clickable':'')+(on?' ro-on':'')+'"'+(abre?' data-ro="det" data-t="'+abre+'" role="button" tabindex="0" title="Clique para ver as rondas"':'')+'><div class="sk-top"><span class="sk-ic">'+ic+'</span></div><div class="sk-lbl">'+rot+'</div><div class="sk-v">'+valor+'</div><div class="sk-sub">'+sub+'</div></div>';
 }
 function statusLinha(tipo,nome){
   const r=rel(tipo);
@@ -103,12 +197,13 @@ function statusLinha(tipo,nome){
   return'<span class="ro-st'+(r.soLocal?' ro-st-local':'')+'"><b>'+nome+'</b>: '+(tipo==="analiticas"&&r.dados&&r.dados.length?"de "+dBr(r.de||r.dados[0].prog.slice(0,10))+" a "+dBr(r.ate||r.dados[r.dados.length-1].prog.slice(0,10))+" · ":"")+
     (r.soLocal?"só nesta tela":"importado "+quandoBr(r.importado_em)+(r.importado_por?" por "+esc(r.importado_por):""))+'</span>';
 }
-function tabelaContagem(titulo,lista,total,limite,chaveVer){
+function tabelaContagem(titulo,tipo,lista,total,limite,chaveVer){
   const mostra=limite&&lista.length>limite&&!RO[chaveVer]?lista.slice(0,limite):lista;
-  let h='<div class="ts ro-meia"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">'+titulo+'</span></div></div>';
-  if(!lista.length)return h+'<div class="nd">Nenhuma ocorrência com esses filtros.</div></div>';
-  h+='<table class="ro-tbl"><thead><tr><th>'+(titulo.indexOf("Sub")===0?"Submotivo":"Motivo")+'</th><th class="ro-num">Qtd.</th><th class="ro-num">%</th></tr></thead><tbody>'+
-    mostra.map(x=>'<tr><td>'+esc(x.nome)+'</td><td class="ro-num"><b>'+fmtN(x.n)+'</b></td><td class="ro-num">'+pctTxt(x.n,total)+'</td></tr>').join("")+'</tbody></table>';
+  let h='<div class="ts ro-meia"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">'+titulo+'</span></div><span class="ro-dica">clique para ver as rondas</span></div>';
+  if(!lista.length)return h+'<div class="nd">Nenhuma ocorrência com o filtro do painel.</div></div>';
+  h+='<table class="ro-tbl"><thead><tr><th>'+(tipo==="submotivo"?"Submotivo":"Motivo")+'</th><th class="ro-num">Qtd.</th><th class="ro-num">%</th></tr></thead><tbody>'+
+    mostra.map(x=>{const on=RO.det&&RO.det.tipo===tipo&&R.norm(RO.det.valor)===R.norm(x.nome);
+      return'<tr class="ro-cli'+(on?' ro-lin-on':'')+'" data-ro="det" data-t="'+tipo+'" data-v="'+esc(x.nome)+'"><td>'+esc(x.nome)+'</td><td class="ro-num"><b>'+fmtN(x.n)+'</b></td><td class="ro-num">'+pctTxt(x.n,total)+'</td></tr>';}).join("")+'</tbody></table>';
   if(limite&&lista.length>limite)h+='<button type="button" class="ro-link" data-ro="ver" data-k="'+chaveVer+'">'+(RO[chaveVer]?"mostrar menos":"ver todos ("+lista.length+")")+'</button>';
   return h+'</div>';
 }
@@ -117,11 +212,13 @@ function secaoCadastradas(){
   let h='<div class="vg-sec-lbl ro-sec-lbl"><span class="i">📍</span>Rondas Cadastradas</div>';
   if(!r||!r.dados||!r.dados.length)return h+'<div class="ts"><div class="nd">O relatório <b>Rondas Cadastradas</b> ainda não foi importado.</div></div>';
   const s=R.resumoCadastradas(r.dados);
+  const cardCad=(cls,ic,rot,valor,sub)=>'<div class="sk '+cls+' ro-card clickable" data-ro="cadtodos" role="button" tabindex="0" title="Clique para abrir os pontos de todos os clientes"><div class="sk-top"><span class="sk-ic">'+ic+'</span></div><div class="sk-lbl">'+rot+'</div><div class="sk-v">'+valor+'</div><div class="sk-sub">'+sub+'</div></div>';
   h+='<div class="sec-kpis ro-kpis3">'+
-    card("sk-bl","🏢","Clientes com ronda",fmtN(s.totalClientes),"coluna NOMELOCAL")+
-    card("sk-gr","📍","Pontos de ronda cadastrados",fmtN(s.totalPontos),"coluna NOMEPONTO")+
-    card("sk-or","📊","Média de pontos por cliente",s.media.toLocaleString("pt-BR",{maximumFractionDigits:1}),"pontos cadastrados ÷ clientes")+'</div>';
-  h+='<div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Pontos cadastrados por cliente</span></div><span class="ro-dica">clique no cliente para ver os pontos</span></div>'+
+    cardCad("sk-bl","🏢","Clientes com ronda",fmtN(s.totalClientes),"coluna NOMELOCAL")+
+    cardCad("sk-gr","📍","Pontos de ronda cadastrados",fmtN(s.totalPontos),"coluna NOMEPONTO")+
+    cardCad("sk-or","📊","Média de pontos por cliente",s.media.toLocaleString("pt-BR",{maximumFractionDigits:1}),"pontos cadastrados ÷ clientes")+'</div>';
+  const todos=s.clientes.every(c=>RO.abertos.has(c.local));
+  h+='<div class="ts" id="ro-cad-tbl"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Pontos cadastrados por cliente</span></div><button type="button" class="ro-link" data-ro="cadtodos">'+(todos?"fechar todos":"abrir todos")+'</button></div>'+
     '<table class="ro-tbl"><thead><tr><th>Cliente (NOMELOCAL)</th><th class="ro-num">Pontos cadastrados</th><th>Pontos de ronda (NOMEPONTO)</th></tr></thead><tbody>'+
     s.clientes.map(c=>{const ab=RO.abertos.has(c.local);
       return'<tr class="ro-cli" data-ro="abre" data-c="'+esc(c.local)+'"><td><span class="ro-seta">'+(ab?"▾":"▸")+'</span> <b>'+esc(c.local)+'</b></td><td class="ro-num"><b>'+c.n+'</b></td><td class="ro-pts">'+
@@ -133,55 +230,38 @@ function secaoAnaliticas(){
   const r=rel("analiticas");
   let h='<div class="vg-sec-lbl ro-sec-lbl"><span class="i">🚓</span>Rondas Analíticas</div>';
   if(!r||!r.dados||!r.dados.length)return h+'<div class="ts"><div class="nd">O relatório <b>Rondas Analíticas</b> ainda não foi importado.</div></div>';
-  const todas=r.dados,f=RO.f;
-  const areas=[...new Set(todas.map(x=>x.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
-  const clientes=[...new Set(todas.map(x=>x.cliente))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
-  const min=todas[0].prog.slice(0,10),max=todas[todas.length-1].prog.slice(0,10);
+  const todas=r.dados,f=filtroPainel();
   const L=R.filtrar(todas,f),s=R.resumoAnaliticas(L);
-  const sel=(id,ops,v)=>'<select class="ro-sel" id="'+id+'" data-ro="filtro" data-k="'+id.slice(3)+'"><option value="">'+ops[0]+'</option>'+ops[1].map(o=>'<option value="'+esc(o[0])+'"'+(v===o[0]?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';
-  const algum=f.de||f.ate||f.turno||f.area||f.cliente;
-  h+='<div class="ro-filtros">'+
-    '<label>De <input type="date" class="ro-sel" id="ro-de" data-ro="filtro" data-k="de" min="'+min+'" max="'+max+'" value="'+esc(f.de)+'"></label>'+
-    '<label>Até <input type="date" class="ro-sel" id="ro-ate" data-ro="filtro" data-k="ate" min="'+min+'" max="'+max+'" value="'+esc(f.ate)+'"></label>'+
-    sel("ro-turno",["Todos os turnos",[["DIURNO","☀️ Diurno"],["NOTURNO","🌙 Noturno"]]],f.turno)+
-    sel("ro-area",["Todas as áreas",areas.map(a=>[a,a])],f.area)+
-    sel("ro-cliente",["Todos os clientes",clientes.map(c=>[c,c])],f.cliente)+
-    (algum?'<button type="button" class="ro-link" data-ro="limpar">limpar filtros</button>':'')+
-    '<span class="ro-dica">'+fmtN(L.length)+' rondas programadas'+(algum?' no filtro':'')+'</span></div>';
-  if(!L.length)return h+'<div class="ts"><div class="nd">Nenhuma ronda com esses filtros.</div></div>';
+  const min=todas[0].prog.slice(0,10),max=todas[todas.length-1].prog.slice(0,10);
+  h+='<div class="ro-filtro-info">🔎 Filtro do painel: <b>'+filtroTexto(f)+'</b> · '+fmtN(L.length)+' rondas programadas'+
+    (f.de&&(f.ate<min||f.de>max)?' <span class="ro-st-falta">· o relatório vai de '+dBr(min)+' a '+dBr(max)+'</span>':'')+'</div>';
+  if(!L.length)return h+'<div class="ts"><div class="nd">Nenhuma ronda no filtro do painel. O relatório importado vai de <b>'+dBr(min)+'</b> a <b>'+dBr(max)+'</b>: escolha esse período no topo (Semana, Mês ou Período).</div></div>';
   const pf=s.total?s.feitas/s.total:0;
+  const onF=RO.det&&(RO.det.tipo==="feitas"||RO.det.tipo==="naofeitas");
   h+='<div class="sec-kpis ro-kpis">'+
-    card("sk-bl","🏢","Clientes com ronda por turno",fmtN(s.clientes),'<span class="ro-turnos"><span>☀️ Diurno <b>'+s.clientesDiurno+'</b></span><span>🌙 Noturno <b>'+s.clientesNoturno+'</b></span></span>')+
-    '<div class="sk sk-gr ro-card ro-feitas"><div class="sk-top"><span class="sk-ic">✅</span></div><div class="sk-lbl">Rondas feitas × não feitas</div>'+
-      '<div class="ro-par"><div><div class="sk-v ro-ok">'+fmtN(s.feitas)+'</div><div class="ro-par-l">feitas · '+pctTxt(s.feitas,s.total)+'</div></div><div><div class="sk-v ro-ruim">'+fmtN(s.naoFeitas)+'</div><div class="ro-par-l">não feitas · '+pctTxt(s.naoFeitas,s.total)+'</div></div></div>'+
+    card("sk-bl","🏢","Clientes com ronda por turno",fmtN(s.clientes),'<span class="ro-turnos"><span>☀️ Diurno <b>'+s.clientesDiurno+'</b></span><span>🌙 Noturno <b>'+s.clientesNoturno+'</b></span></span>',"clientes")+
+    '<div class="sk sk-gr ro-card ro-feitas'+(onF?' ro-on':'')+'"><div class="sk-top"><span class="sk-ic">✅</span></div><div class="sk-lbl">Rondas feitas × não feitas</div>'+
+      '<div class="ro-par"><div class="ro-par-b'+(RO.det&&RO.det.tipo==="feitas"?' on':'')+'" data-ro="det" data-t="feitas" role="button" tabindex="0" title="Ver as rondas feitas"><div class="sk-v ro-ok">'+fmtN(s.feitas)+'</div><div class="ro-par-l">feitas · '+pctTxt(s.feitas,s.total)+'</div></div>'+
+      '<div class="ro-par-b'+(RO.det&&RO.det.tipo==="naofeitas"?' on':'')+'" data-ro="det" data-t="naofeitas" role="button" tabindex="0" title="Ver as rondas não feitas"><div class="sk-v ro-ruim">'+fmtN(s.naoFeitas)+'</div><div class="ro-par-l">não feitas · '+pctTxt(s.naoFeitas,s.total)+'</div></div></div>'+
       '<div class="ro-barra"><i style="width:'+(pf*100).toFixed(1)+'%"></i></div>'+
       '<div class="sk-sub">Feitas: '+fmtN(s.realizadas)+' realizadas · '+fmtN(s.concluidas)+' concluídas (execução) · '+fmtN(s.estouro)+' com estouro</div></div>'+
-    card("sk-or","⏱️","Estouro de tempo",fmtN(s.estouro),'Justificadas <b>'+s.estouroJust.Justificada+'</b> · Pendentes <b>'+s.estouroJust.Pendente+'</b> · Sem justificativa <b>'+s.estouroJust["Sem justificativa"]+'</b>')+
-    card("sk-dkbl","⌛","Tempo médio da ronda",dur(s.tempoMedio),"do início ao fim, em "+fmtN(s.tempoAmostra)+" rondas feitas")+
-    card("sk-re","📝","Justificativas",fmtN(s.totalPedem),'rondas não feitas e com estouro:<br>Justificada <b>'+s.pedemJust.Justificada+'</b> · Pendente <b>'+s.pedemJust.Pendente+'</b> · Sem justificativa <b>'+s.pedemJust["Sem justificativa"]+'</b>')+
+    card("sk-or","⏱️","Estouro de tempo",fmtN(s.estouro),'Justificadas <b>'+s.estouroJust.Justificada+'</b> · Pendentes <b>'+s.estouroJust.Pendente+'</b> · Sem justificativa <b>'+s.estouroJust["Sem justificativa"]+'</b>',"estouro")+
+    card("sk-dkbl","⌛","Tempo médio da ronda",dur(s.tempoMedio),"do início ao fim, em "+fmtN(s.tempoAmostra)+" rondas feitas","tempo")+
+    card("sk-re","📝","Justificativas",fmtN(s.totalPedem),'rondas não feitas e com estouro:<br>Justificada <b>'+s.pedemJust.Justificada+'</b> · Pendente <b>'+s.pedemJust.Pendente+'</b> · Sem justificativa <b>'+s.pedemJust["Sem justificativa"]+'</b>',"just")+
     '</div>';
+  // o detalhe dos cards abre logo abaixo deles
+  if(RO.det&&["clientes","feitas","naofeitas","estouro","tempo","just"].indexOf(RO.det.tipo)>=0)h+=detalhe(L);
   const comOc=s.motivos.reduce((a,x)=>a+x.n,0);
-  h+='<div class="ro-duas">'+tabelaContagem("Motivo (MOTIVOOCORLOCAL)",s.motivos,comOc,0,"")+tabelaContagem("Submotivo (DESCRICAOOCORRENCIA)",s.submotivos,comOc,12,"verSub")+'</div>';
+  h+='<div class="ro-duas">'+tabelaContagem("Motivo (MOTIVOOCORLOCAL)","motivo",s.motivos,comOc,0,"")+tabelaContagem("Submotivo (DESCRICAOOCORRENCIA)","submotivo",s.submotivos,comOc,12,"verSub")+'</div>';
+  if(RO.det&&(RO.det.tipo==="motivo"||RO.det.tipo==="submotivo"))h+=detalhe(L);
   // por cliente
-  h+='<div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Por cliente</span></div><span class="ro-dica">ordenado do que menos faz ronda para o que mais faz</span></div><div class="ro-rola">'+
+  h+='<div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Por cliente</span></div><span class="ro-dica">do que menos faz ronda para o que mais faz · clique para ver as rondas</span></div><div class="ro-rola">'+
     '<table class="ro-tbl"><thead><tr><th>Cliente</th><th>Turno</th><th>Área</th><th class="ro-num">Programadas</th><th class="ro-num">Feitas</th><th class="ro-num">Não feitas</th><th class="ro-num">% feitas</th><th class="ro-num">Estouro</th><th class="ro-num">Sem justif.</th><th class="ro-num">Tempo médio</th></tr></thead><tbody>'+
-    s.porCliente.map(c=>{const cls=c.pct==null?"":c.pct<.5?"ro-ruim":c.pct<.85?"ro-medio":"ro-ok";
-      return'<tr><td><b>'+esc(c.cliente)+'</b></td><td>'+c.turnos.map(t=>t==="NOTURNO"?"🌙":"☀️").join(" ")+'</td><td class="ro-pq">'+esc(c.areas.join(", "))+'</td><td class="ro-num">'+fmtN(c.total)+'</td><td class="ro-num">'+fmtN(c.feitas)+'</td><td class="ro-num">'+fmtN(c.naoFeitas)+'</td><td class="ro-num '+cls+'"><b>'+pctTxt(c.feitas,c.total)+'</b></td><td class="ro-num">'+fmtN(c.estouro)+'</td><td class="ro-num">'+(c.semJust?'<b class="ro-ruim">'+c.semJust+'</b>':"0")+'</td><td class="ro-num">'+dur(c.tempoMedio)+'</td></tr>';}).join("")+
+    s.porCliente.map(c=>{const cls=c.pct==null?"":c.pct<.5?"ro-ruim":c.pct<.85?"ro-medio":"ro-ok";const on=RO.det&&RO.det.tipo==="cliente"&&R.norm(RO.det.valor)===R.norm(c.cliente);
+      return'<tr class="ro-cli'+(on?' ro-lin-on':'')+'" data-ro="det" data-t="cliente" data-v="'+esc(c.cliente)+'"><td><b>'+esc(c.cliente)+'</b></td><td>'+c.turnos.map(t=>t==="NOTURNO"?"🌙":"☀️").join(" ")+'</td><td class="ro-pq">'+esc(c.areas.join(", "))+'</td><td class="ro-num">'+fmtN(c.total)+'</td><td class="ro-num">'+fmtN(c.feitas)+'</td><td class="ro-num">'+fmtN(c.naoFeitas)+'</td><td class="ro-num '+cls+'"><b>'+pctTxt(c.feitas,c.total)+'</b></td><td class="ro-num">'+fmtN(c.estouro)+'</td><td class="ro-num">'+(c.semJust?'<b class="ro-ruim">'+c.semJust+'</b>':"0")+'</td><td class="ro-num">'+dur(c.tempoMedio)+'</td></tr>';}).join("")+
     '</tbody></table></div></div>';
-  // rondas que pedem justificativa
-  const pedem=L.filter(R.pedeJustificativa).filter(x=>!RO.just||R.justificativa(x.sitocor)===RO.just).slice().reverse();
-  const mostra=pedem.slice(0,RO.verLista);
-  h+='<div class="ts"><div class="th2"><div style="display:flex;align-items:center;gap:7px"><div class="chb"></div><span class="ct">Rondas não feitas e com estouro</span><span class="ro-dica">'+fmtN(pedem.length)+'</span></div>'+
-    '<select class="ro-sel" data-ro="just">'+[["","Todas"],["Sem justificativa","Sem justificativa"],["Pendente","Pendentes"],["Justificada","Justificadas"]].map(o=>'<option value="'+o[0]+'"'+(RO.just===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
-  if(!pedem.length)h+='<div class="nd">Nenhuma ronda nessa situação.</div>';
-  else{
-    h+='<div class="ro-rola"><table class="ro-tbl"><thead><tr><th>Programada</th><th>Cliente</th><th>Ronda</th><th>Turno</th><th>Situação</th><th>Justificativa</th><th>Motivo</th><th>Submotivo</th><th>Vigilante</th></tr></thead><tbody>'+
-      mostra.map(x=>{const j=R.justificativa(x.sitocor);
-        return'<tr><td class="ro-nw">'+dhBr(x.prog)+'</td><td>'+esc(x.cliente)+'</td><td class="ro-pq">'+esc(x.nome)+'</td><td>'+(x.turno==="NOTURNO"?"🌙":"☀️")+'</td><td><span class="ro-tag ro-t-'+x.sit+'">'+R.SIT_NOME[x.sit]+'</span></td><td><span class="ro-tag ro-j-'+(j==="Justificada"?"ok":j==="Pendente"?"pend":"sem")+'">'+j+'</span></td><td class="ro-pq">'+esc(x.motivo||"—")+'</td><td class="ro-pq">'+esc(x.desc||"—")+'</td><td class="ro-pq">'+esc(x.func||"—")+'</td></tr>';}).join("")+
-      '</tbody></table></div>';
-    if(pedem.length>mostra.length)h+='<button type="button" class="ro-link" data-ro="mais">mostrar mais ('+fmtN(pedem.length-mostra.length)+' restantes)</button>';
-  }
-  return h+'</div>';
+  if(RO.det&&RO.det.tipo==="cliente")h+=detalhe(L);
+  return h;
 }
 
 raiz.rondaRender=function(){
@@ -197,28 +277,27 @@ raiz.rondaRender=function(){
   el.innerHTML=h;
 };
 
-// cliques e filtros (um ouvinte só, no container)
+// cliques (um ouvinte só, no container); Enter e espaço nos cards também abrem
+function acao(a){
+  const o=a.dataset.ro;
+  if(o==="abre"){const c=a.dataset.c;RO.abertos.has(c)?RO.abertos.delete(c):RO.abertos.add(c);}
+  else if(o==="cadtodos"){const r=rel("cadastradas");const s=r&&r.dados?R.resumoCadastradas(r.dados):{clientes:[]};const todos=s.clientes.every(c=>RO.abertos.has(c.local));
+    RO.abertos=todos&&a.tagName==="BUTTON"?new Set():new Set(s.clientes.map(c=>c.local));raiz.rondaRender();const t=$("ro-cad-tbl");if(t&&t.scrollIntoView&&a.tagName!=="BUTTON")t.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  else if(o==="ver"){RO[a.dataset.k]=!RO[a.dataset.k];}
+  else if(o==="det"){abrir(a.dataset.t,a.dataset.v);return;}
+  else if(o==="detop"){if(RO.det){RO.det.op=a.dataset.v;RO.det.ver=100;}}
+  else if(o==="detmais"){if(RO.det)RO.det.ver+=200;}
+  else if(o==="detfecha"){RO.det=null;}
+  else if(o==="recarregar"){RO.erro=null;raiz.rondaLoad(true);return;}
+  else return;
+  raiz.rondaRender();
+}
 function ligar(){
   const el=$("ronda-content");if(!el||el.dataset.roLigado)return;el.dataset.roLigado="1";
-  el.addEventListener("click",ev=>{
-    const a=ev.target.closest("[data-ro]");if(!a||a.tagName==="SELECT"||a.tagName==="INPUT")return;
-    const o=a.dataset.ro;
-    if(o==="abre"){const c=a.dataset.c;RO.abertos.has(c)?RO.abertos.delete(c):RO.abertos.add(c);}
-    else if(o==="ver"){RO[a.dataset.k]=!RO[a.dataset.k];}
-    else if(o==="mais"){RO.verLista+=200;}
-    else if(o==="limpar"){RO.f={de:"",ate:"",turno:"",area:"",cliente:""};RO.verLista=100;}
-    else if(o==="recarregar"){RO.erro=null;raiz.rondaLoad(true);return;}
-    else return;
-    raiz.rondaRender();
-  });
-  el.addEventListener("change",ev=>{
-    const a=ev.target;if(!a.dataset||!a.dataset.ro)return;
-    if(a.dataset.ro==="filtro"){RO.f[a.dataset.k]=a.value||"";RO.verLista=100;}
-    else if(a.dataset.ro==="just"){RO.just=a.value;RO.verLista=100;}
-    else return;
-    raiz.rondaRender();
-  });
+  el.addEventListener("click",ev=>{const a=ev.target.closest("[data-ro]");if(a&&a.tagName!=="SELECT"&&a.tagName!=="INPUT"){ev.stopPropagation();acao(a);}});
+  el.addEventListener("keydown",ev=>{if(ev.key!=="Enter"&&ev.key!==" ")return;const a=ev.target.closest("[data-ro]");if(a&&a.getAttribute("role")==="button"){ev.preventDefault();acao(a);}});
 }
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ligar);else ligar();}
 raiz._rondaEstado=RO; // testes
+raiz._rondaAcao=acao; // testes
 })(typeof window!=="undefined"?window:globalThis);
