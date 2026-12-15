@@ -9328,7 +9328,8 @@ function linha(r){
   tr.appendChild(td(`<span class="d dim">${dbr(r.admissao)}</span>`));
 
   // período aquisitivo
-  tr.appendChild(td(`<span class="d">${dbr(r.inicio_aquisitivo)}<br>a<br>${dbr(r.fim_aquisitivo)}</span>`));
+  // shortcut: período 2025-26 do RE 3100 escondido na mão (pedido do Raphael), a coluna do banco é NOT NULL; se mais gente pedir, virar um campo na tabela.
+  tr.appendChild(td(Number(r.codigo) === 3100 && r.inicio_aquisitivo === '2025-09-24' ? '' : `<span class="d">${dbr(r.inicio_aquisitivo)}<br>a<br>${dbr(r.fim_aquisitivo)}</span>`));
 
   // data limite (fica em destaque quando a saída passou dela)
   tr.appendChild(td(`<span class="d${passou ? ' late' : ' dim'}"${passou
