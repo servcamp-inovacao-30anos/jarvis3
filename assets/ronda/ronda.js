@@ -239,7 +239,9 @@ function secaoAnaliticas(){
   const pf=s.total?s.feitas/s.total:0;
   const onF=RO.det&&(RO.det.tipo==="feitas"||RO.det.tipo==="naofeitas");
   h+='<div class="sec-kpis ro-kpis">'+
-    card("sk-bl","🏢","Clientes com ronda por turno",fmtN(s.clientes),'<span class="ro-turnos"><span>☀️ Diurno <b>'+s.clientesDiurno+'</b></span><span>🌙 Noturno <b>'+s.clientesNoturno+'</b></span></span>',"clientes")+
+    card("sk-bl","🏢","Clientes com ronda por turno",fmtN(s.clientes)+' <span class="ro-v-sub">cliente'+(s.clientes===1?"":"s")+'</span>',
+      '<span class="ro-turnos"><span>☀️ Diurno <b>'+s.clientesDiurno+'</b></span><span>🌙 Noturno <b>'+s.clientesNoturno+'</b></span>'+(s.clientesAmbos?'<span>🔁 Nos dois turnos <b>'+s.clientesAmbos+'</b></span>':'')+'</span>'+
+      (s.clientesAmbos?'<span class="ro-v-nota">O mesmo cliente conta nos dois turnos, por isso Diurno + Noturno passa do total.</span>':''),"clientes")+
     '<div class="sk sk-gr ro-card ro-feitas'+(onF?' ro-on':'')+'"><div class="sk-top"><span class="sk-ic">✅</span></div><div class="sk-lbl">Rondas feitas × não feitas</div>'+
       '<div class="ro-par"><div class="ro-par-b'+(RO.det&&RO.det.tipo==="feitas"?' on':'')+'" data-ro="det" data-t="feitas" role="button" tabindex="0" title="Ver as rondas feitas"><div class="sk-v ro-ok">'+fmtN(s.feitas)+'</div><div class="ro-par-l">feitas · '+pctTxt(s.feitas,s.total)+'</div></div>'+
       '<div class="ro-par-b'+(RO.det&&RO.det.tipo==="naofeitas"?' on':'')+'" data-ro="det" data-t="naofeitas" role="button" tabindex="0" title="Ver as rondas não feitas"><div class="sk-v ro-ruim">'+fmtN(s.naoFeitas)+'</div><div class="ro-par-l">não feitas · '+pctTxt(s.naoFeitas,s.total)+'</div></div></div>'+

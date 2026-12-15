@@ -70,3 +70,5 @@
 .ro-lin-on td{background:#eff6ff}
 [data-theme="dark"] .ro-lin-on td{background:#1e3a5f}
 [data-theme="dark"] .ro-card.ro-on{outline-color:#8cc6ff}
+.ro-v-sub{font-size:.8rem;font-weight:700;color:var(--g500)}
+.ro-v-nota{display:block;margin-top:4px;font-size:.62rem;color:var(--g400);line-height:1.35}

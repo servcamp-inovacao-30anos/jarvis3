@@ -242,6 +242,8 @@ function resumoAnaliticas(rondas) {
     realizadas: n("realizada"), concluidas: n("concluida"), estouro: est.length, outras: n("outra"),
     clientes: new Set(L.map(r => norm(r.cliente))).size,
     clientesDiurno: clientesTurno("DIURNO"), clientesNoturno: clientesTurno("NOTURNO"),
+    // o mesmo cliente pode ter ronda nos dois turnos: Diurno + Noturno − ambos = clientes
+    clientesAmbos: (() => { const d = new Set(L.filter(r => r.turno === "DIURNO").map(r => norm(r.cliente))); return new Set(L.filter(r => r.turno === "NOTURNO" && d.has(norm(r.cliente))).map(r => norm(r.cliente))).size; })(),
     estouroJust: just(est), naoFeitasJust: just(perd), pedemJust: just(pedem), totalPedem: pedem.length,
     tempoMedio: dur.length ? dur.reduce((a, b) => a + b, 0) / dur.length : null, tempoAmostra: dur.length,
     motivos: contar(comOcorrencia, r => r.motivo || "Sem motivo"),

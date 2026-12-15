@@ -83,6 +83,7 @@ test("resumo: feitas × não feitas, estouro e justificativas, tempo médio, cli
   assert.equal(s.clientes, 2);
   assert.equal(s.clientesNoturno, 2); // COND A e COND B têm ronda noturna
   assert.equal(s.clientesDiurno, 1);
+  assert.equal(s.clientesAmbos, 1, "COND B tem ronda diurna e noturna");
   assert.deepEqual(s.motivos.map(m => [m.nome, m.n]), [["RONDA NÃO EFETUADA", 2], ["APOIO NA PORTARIA", 1]]);
   assert.deepEqual(s.submotivos.map(m => [m.nome, m.n]), [["Chuva", 2], ["Sem descrição", 1]], "maiúsculas e espaços não separam; 'R' não diz nada");
   const b = s.porCliente.find(c => c.cliente === "COND B");
@@ -242,6 +243,8 @@ test("tela: carrega, mostra os cards pedidos e as tabelas; sem permissão não m
     "Clientes com ronda", "Pontos de ronda cadastrados", "Pontos cadastrados por cliente", "📥 Importar relatório"]) assert.ok(h.includes(t), t);
   assert.match(h, /☀️ Diurno <b>1<\/b>/);
   assert.match(h, /🌙 Noturno <b>2<\/b>/);
+  assert.match(h, /🔁 Nos dois turnos <b>1<\/b>/);
+  assert.match(h, /Diurno \+ Noturno passa do total/);
   assert.match(h, /45 min/);
   assert.ok(!/<select|type="date"/.test(h), "sem filtros próprios: vale o do painel");
   assert.match(h, /Filtro do painel: <b>01\/12\/2026 a 03\/12\/2026<\/b>/);
