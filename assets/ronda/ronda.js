@@ -122,7 +122,7 @@ function celula(c,x){
     case"area":return'<td class="ro-pq">'+esc(x.area||"—")+'</td>';
     case"sit":return'<td><span class="ro-tag ro-t-'+x.sit+'">'+R.SIT_NOME[x.sit]+'</span></td>';
     case"ini":return'<td class="ro-nw">'+(x.ini?x.ini.slice(11,16):"—")+'</td>';
-    case"fim":return'<td class="ro-nw">'+(x.fim?x.fim.slice(11,16):"—")+'</td>';
+    case"fim":return'<td class="ro-nw">'+(x.fim?x.fim.slice(11,16):x.sit==="concluida"&&x.ini?'<span class="ro-tag ro-t-aberta" title="O vigilante iniciou a ronda e não encerrou no sistema: sem horário de fim nem duração">não encerrada</span>':"—")+'</td>';
     case"dur":return'<td class="ro-num">'+(m!=null&&m>=0?dur(m):"—")+'</td>';
     case"just":return'<td>'+(R.pedeJustificativa(x)?'<span class="ro-tag ro-j-'+(j==="Justificada"?"ok":j==="Pendente"?"pend":"sem")+'">'+j+'</span>':'—')+'</td>';
     case"motivo":return'<td class="ro-pq">'+esc(x.motivo||"—")+'</td>';

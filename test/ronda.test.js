@@ -283,6 +283,7 @@ test("tela: cada card abre a lista das rondas e clicar de novo fecha", async () 
   assert.match(els["ronda-content"].innerHTML, /Rondas diurnas/);
   clique(ctx, "det", { t: "cliente", v: "COND B" });
   assert.match(els["ronda-content"].innerHTML, /Cliente: COND B <span class="ro-dica">3 rondas/);
+  assert.match(els["ronda-content"].innerHTML, /não encerrada/, "concluída (EXECUÇÃO) sem horário de fim");
   clique(ctx, "det", { t: "motivo", v: "RONDA NÃO EFETUADA" });
   assert.match(els["ronda-content"].innerHTML, /Motivo: RONDA NÃO EFETUADA <span class="ro-dica">2 rondas/);
   clique(ctx, "det", { t: "motivo", v: "RONDA NÃO EFETUADA" });
