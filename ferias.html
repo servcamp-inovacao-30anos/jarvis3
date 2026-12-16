@@ -7419,6 +7419,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <textarea id="solicm-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
         <div class="solic-acoes">
           <button type="button" id="solicm-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
+          <button type="button" id="solicm-apagar" class="solic-btn solic-btn-sec" title="Apaga o texto para escrever ou gravar de novo" disabled>Apagar</button>
           <span id="solicm-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
           <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
         </div>
@@ -11670,8 +11671,11 @@ async function ativarDemitido(h, btn){
    vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
 /* liga o formulário de solicitação (textarea + gravar + enviar) do modal aos seus elementos */
 function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
-function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
+function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar, apagarBtn){
   let reconhece = null;
+  let pararUI = null;
+  // "Apagar" só vale quando há o que apagar (texto escrito/falado ou gravação em andamento)
+  const atualizaApagar = () => { if(apagarBtn) apagarBtn.disabled = !(txt.value.trim() || reconhece); };
   function alternarGravacao(){
     if(reconhece){ reconhece.stop(); return; }
     if(!solicSuportaFala()){
@@ -11683,11 +11687,13 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
     const r = new Rec();
     r.lang = 'pt-BR'; r.interimResults = false; r.continuous = true;
     const base = txt.value.trim();
-    const parar = () => { gravandoEl.hidden = true; gravarBtn.textContent = 'Gravar áudio'; gravarBtn.classList.remove('gravando'); reconhece = null; };
+    const parar = () => { gravandoEl.hidden = true; gravarBtn.textContent = 'Gravar áudio'; gravarBtn.classList.remove('gravando'); reconhece = null; atualizaApagar(); };
+    pararUI = parar;
     r.onresult = e => {
       let texto = '';
       for(let i = e.resultIndex; i < e.results.length; i++) texto += e.results[i][0].transcript;
       txt.value = (base ? base + ' ' : '') + texto.trim();
+      atualizaApagar();
     };
     r.onerror = e => {
       parar();
@@ -11707,8 +11713,27 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
     reconhece = r;
     gravandoEl.hidden = false;
     gravarBtn.textContent = 'Parar a gravação'; gravarBtn.classList.add('gravando');
+    atualizaApagar();
   }
   gravarBtn.onclick = alternarGravacao;
+
+  // Apagar: para a gravação sem aproveitar o que ainda estava sendo entendido, limpa o texto
+  // e o aviso — a pessoa fala de novo do zero.
+  function apagar(){
+    if(reconhece){
+      const r = reconhece;
+      r.onresult = null; r.onerror = null; r.onend = null;
+      try{ r.abort(); }catch(e){}
+      if(pararUI) pararUI();
+    }
+    txt.value = '';
+    msgEl.textContent = ''; msgEl.className = 'solic-msg';
+    atualizaApagar();
+    txt.focus();
+  }
+  if(apagarBtn) apagarBtn.onclick = apagar;
+  txt.addEventListener('input', atualizaApagar);
+  atualizaApagar();
 
   async function enviar(){
     const descricao = txt.value.trim();
@@ -11722,7 +11747,7 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
       });
       const j = await r.json().catch(() => ({}));
       if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
-      txt.value = '';
+      txt.value = ''; atualizaApagar();
       msgEl.textContent = 'Solicitação enviada!'; msgEl.className = 'solic-msg ok';
       if(aoEnviar) await aoEnviar();
     }catch(e){
@@ -11731,7 +11756,7 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
   }
   enviarBtn.onclick = enviar;
 }
-solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
+solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes, $('#solicm-apagar'));
 
 /* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
    revisar (quem já pode editar a Programação), ou os dois, se a pessoa for as duas coisas.

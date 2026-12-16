@@ -802,3 +802,11 @@ test("áudio da solicitação: se o navegador negar o microfone, a tela explica 
   assert.ok(f.includes("'not-allowed': 'O navegador bloqueou o microfone."), "avisa quando o microfone é negado");
   assert.ok(f.includes("'audio-capture'"), "avisa quando não há microfone");
 });
+
+test("áudio da solicitação: botão Apagar limpa o texto e cancela a gravação sem aproveitar o que foi falado", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes('id="solicm-apagar"'), "o botão existe no modal");
+  assert.ok(f.includes("$('#solicm-apagar')"), "o botão é ligado ao formulário");
+  assert.ok(/r\.onresult = null;[^\n]*r\.abort\(\)|r\.onresult = null;[\s\S]{0,120}r\.abort\(\)/.test(f), "cancela (abort) e ignora o que ainda chegar");
+  assert.ok(/txt\.value = '';\s*\n\s*msgEl\.textContent = ''/.test(f), "limpa o texto e o aviso");
+});
