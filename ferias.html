@@ -9384,7 +9384,8 @@ function linha(r){
   tr.appendChild(td(`<span class="d dim">${dbr(r.admissao)}</span>`));
 
   // período aquisitivo
-  tr.appendChild(td(`<span class="d">${dbr(r.inicio_aquisitivo)}<br>a<br>${dbr(r.fim_aquisitivo)}</span>`));
+  // shortcut: período 2025-26 do RE 3100 escondido na mão (pedido do Raphael), a coluna do banco é NOT NULL; se mais gente pedir, virar um campo na tabela.
+  tr.appendChild(td(Number(r.codigo) === 3100 && r.inicio_aquisitivo === '2025-09-24' ? '' : `<span class="d">${dbr(r.inicio_aquisitivo)}<br>a<br>${dbr(r.fim_aquisitivo)}</span>`));
 
   // data limite (fica em destaque quando a saída passou dela)
   tr.appendChild(td(`<span class="d${passou ? ' late' : ' dim'}"${passou
@@ -14296,14 +14297,22 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
    até a Joyce mandar o arquivo com as datas reais — aí troca-se rhNasc(). */
 (function(){
   var MODELO_CHAVE = 'rh-modelo-cartao';
+  var MODELO_DB = 'rh_cartao_modelo';   // chave na tabela config: o cartão fica guardado no banco, igual para todos os usuários
   var RH_EXEMPLO = false;   // sai quando as datas reais entrarem
   var rhMes = (new Date()).getMonth();
   var modelo = null;
 
+  /* quem nunca entra na Programação (tabela fora_da_programacao) mas tem o aniversário no RH:
+     as linhas marcadas com aniversario = true, com a data de nascimento guardada na própria linha */
+  var RH_FORA = [];
   function rhGente(){
     var vistos = {}, l = [];
     (typeof LINHAS !== 'undefined' ? LINHAS : []).forEach(function(r){
       if(r.situacao === 'desligado') return;   // desligado só fica na Programação (férias que já aconteceram), nunca em Aniversariantes/Colaboradores
+      var k = String(r.codigo);
+      if(vistos[k]) return; vistos[k] = 1; l.push(r);
+    });
+    RH_FORA.forEach(function(r){
       var k = String(r.codigo);
       if(vistos[k]) return; vistos[k] = 1; l.push(r);
     });
@@ -14318,6 +14327,17 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
       sb.from('funcionarios').select('codigo,nascimento').then(function(r){
         if(r && !r.error && r.data){
           r.data.forEach(function(x){ if(x.nascimento) NASC_MAPA[String(x.codigo)] = x.nascimento; });
+          if(typeof rhAniversariantes === 'function') rhAniversariantes();
+        }
+      });
+    }catch(e){}
+    /* quem está fora da Programação mas faz aniversário no RH. Se a coluna ainda não existe no banco, a consulta
+       dá erro e a lista segue só com quem está na Programação */
+    try{
+      sb.from('fora_da_programacao').select('codigo,nome,empresa,nascimento').eq('aniversario', true).then(function(r){
+        if(r && !r.error && r.data){
+          RH_FORA = r.data.filter(function(x){ return x.codigo && x.nascimento; });
+          RH_FORA.forEach(function(x){ NASC_MAPA[String(x.codigo)] = x.nascimento; });
           if(typeof rhAniversariantes === 'function') rhAniversariantes();
         }
       });
@@ -14391,7 +14411,9 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     var emp = document.getElementById('rh-emp').value;
     var semBase = emp !== 'todas' && !rhTemEmpresa();
     var l = rhGente().filter(function(r){ return rhNasc(r.codigo).m === rhMes && (emp === 'todas' || rhEmpresa(r) === emp); })
-      .sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt-BR'); });   // sempre em ordem alfabética
+      .sort(function(a,b){   // por data (dia do mês, do 1 ao 31); no mesmo dia, ordem alfabética
+        return (rhNasc(a.codigo).d - rhNasc(b.codigo).d) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
+      });
     var box = document.getElementById('rh-aniv');
     if(semBase){ box.innerHTML = '<div class="rh-vazio">A empresa dos colaboradores ainda não está cadastrada na base.</div>'; return; }
     box.innerHTML = l.length ? l.map(function(r){
@@ -14535,7 +14557,35 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     q.forEach(function(x){ s[0] += x[1]; s[1] += x[2]; s[2] += x[3]; });
     return '#' + s.map(function(v){ var n = Math.round(v / q.length); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
   }
-  function rhGuardar(){ try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){ aviso('O cartão não coube na memória do navegador: ele vale só até fechar esta página.', true); } }
+  function rhGuardar(){
+    try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){ aviso('O cartão não coube na memória do navegador: ele vale só até fechar esta página.', true); }
+    rhModeloNuvem(false);
+  }
+  /* O cartão modelo fica no banco (tabela config), não só neste navegador: assim quem tem a aba do aniversário
+     (a Sandra, por exemplo) vê o mesmo cartão que a Joyce anexou. Só quem pode escrever na config (dona/Master) consegue guardar. */
+  function rhModeloNuvem(quieto){
+    if(!modelo) return;
+    try{
+      sb.from('config').upsert({chave: MODELO_DB, valor: JSON.stringify(modelo), descricao: 'Cartão modelo dos aniversariantes (RH)'}, {onConflict: 'chave'}).then(function(r){
+        if(r && r.error && !quieto) aviso('O cartão ficou só neste navegador: você não tem permissão para guardá-lo para os outros usuários.', true);
+      });
+    }catch(e){}
+  }
+  function rhModeloCarregar(){
+    try{
+      sb.from('config').select('valor').eq('chave', MODELO_DB).then(function(r){
+        if(!r || r.error) return;
+        var v = r.data && r.data[0] && r.data[0].valor;
+        if(!v){ if(modelo) rhModeloNuvem(true); return; }   // o banco ainda não tem cartão e este navegador tem: sobe a cópia (só vale para quem pode escrever)
+        var m = null; try{ m = JSON.parse(v); }catch(e){ return; }
+        if(!m || m.tipo !== 'img' || !m.cfg || !m.url) return;
+        if(modelo && modelo.url === m.url && JSON.stringify(modelo.cfg) === JSON.stringify(m.cfg)) return;
+        modelo = m;
+        try{ localStorage.setItem(MODELO_CHAVE, JSON.stringify(modelo)); }catch(e){}
+        rhModeloDesenhar();
+      });
+    }catch(e){}
+  }
 
   /* ---- anexar (um cartão novo apaga o anterior) ---- */
   function rhAbrir(e){ if(e && e.stopPropagation) e.stopPropagation(); document.getElementById('rh-arq').click(); }
@@ -14569,6 +14619,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
     var g = localStorage.getItem(MODELO_CHAVE); modelo = g ? JSON.parse(g) : null;
     if(modelo && (modelo.tipo !== 'img' || !modelo.cfg)) modelo = null;
   }catch(e){ modelo = null; }
+  rhModeloCarregar();
 
   /* ---- editor: onde o nome fica ---- */
   var ed = null, edCv, edIm, edCfg, edAntes, edPega = false, edArrasta = false, edBase = null;

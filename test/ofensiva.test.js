@@ -299,10 +299,15 @@ test("tela: contador no cartão e ranking com o nome escapado; outra pessoa na a
   assert.equal(els["of-ranking"].hidden, true);
 });
 
-test("index.html: a ofensiva foi retirada da tela (07/12/2026): sem contador, sem boas-vindas, sem ranking", () => {
+test("index.html: ganchos da ofensiva (clique de verdade, cartão do usuário e ranking só na primeira tela)", () => {
   const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  for (const g of ['id="sbOfensiva"', 'id="welOfensiva"', 'id="of-ranking"', "ofRegistrar(p)", "ofIniciar()", "ofBoasVindas()", "ofRankingCarregar()", "/assets/ofensiva/ofensiva.js"])
-    assert.ok(!HTML.includes(g), "sobrou: " + g);
+  assert.ok(HTML.includes('if(typeof ofRegistrar==="function")ofRegistrar(p);'));
+  assert.ok(HTML.includes('id="sbOfensiva"'));
+  assert.ok(HTML.includes('if(typeof ofIniciar==="function")ofIniciar();'));
+  assert.equal((HTML.match(/id="of-ranking"/g) || []).length, 1, "o ranking existe em um lugar só");
+  assert.ok(HTML.indexOf('id="of-ranking"') > HTML.indexOf('id="pg-sede"') && HTML.indexOf('id="of-ranking"') < HTML.indexOf('id="hq-content"'), "dentro da Base Virtual");
+  assert.ok(HTML.includes('if(p==="sede"&&typeof ofRankingCarregar==="function")ofRankingCarregar();'));
+  assert.ok(HTML.includes('/assets/ofensiva/ofensiva.js'));
 });
 
 test("tela: a ofensiva aparece na tela de boas-vindas, mesmo quando o estado chega depois dela abrir", async () => {
@@ -312,6 +317,12 @@ test("tela: a ofensiva aparece na tela de boas-vindas, mesmo quando o estado che
   ctx.ofIniciar(); await espera(); // o estado chega e a tela aberta se atualiza
   assert.ok(els.welOfensiva.innerHTML.includes("4 dias seguidos"));
   assert.ok(els.welOfensiva.innerHTML.includes("Hoje já está feito"));
+});
+
+test("index.html: a tela de boas-vindas tem o lugar da ofensiva e fica tempo para ler", () => {
+  const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(HTML.includes('<div id="welOfensiva"></div>'));
+  assert.ok(HTML.includes('if(typeof ofBoasVindas==="function")ofBoasVindas();'));
 });
 
 test("tela: com a Base Virtual aberta o ranking se atualiza sozinho; em outra guia não busca nada", async () => {

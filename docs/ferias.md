@@ -119,7 +119,7 @@ continuam valendo). Ou rodar **separado, nesta ordem**, cada uma no SQL Editor d
 3. `docs/ferias-banco-7-demitir-preserva-mes-fechado.sql` — redesenha o `demitir()` por cima da correção
    acima: a férias que já aconteceu (mês fechado, com ou sem Sar2G) deixa de ser apagada e continua
    aparecendo normal no mês dela; só a parte futura sai da programação. O cadastro vira `situacao =
-   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Depende da
+   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Recria a `vw_escala` com as mesmas 43 colunas da produção (só sem o filtro dos demitidos). Depende da
    migração 6 já ter rodado (reaproveita a mesma trava `jarvis.ignora_trava_mes`).
 4. `docs/ferias-banco-8-limpar-historico-servix.sql` — apaga do Histórico as linhas da sincronização
    automática de permissões (Servix) ("ALTEROU registro 0 · permissões (Servix)") já gravadas antes da
@@ -130,3 +130,8 @@ continuam valendo). Ou rodar **separado, nesta ordem**, cada uma no SQL Editor d
 Depois de rodar as quatro, conferir uma demissão de teste (RE com férias em mês fechado) e reativar pelo
 Histórico, para ver se a situação volta para "Ativo" sem precisar restaurar nada; e conferir que a
 sincronização de permissões da Servix não volta a aparecer no Histórico.
+
+## Aniversariantes de quem está fora da Programação
+Quem está em `fora_da_programacao` nunca entra na Programação (nem no ASO, Financeiro ou Afastados). Se a linha tiver `aniversario = true`
+(com `nascimento` e `empresa` preenchidos), a pessoa aparece em RH › Aniversariantes mesmo assim. Colunas criadas por `docs/fora-da-programacao-aniversario.sql`.
+Enquanto as colunas não existirem no banco, a tela ignora a consulta e mostra só quem está na Programação.

@@ -25,7 +25,7 @@ const importarAsoLib = require("./_aso_importar");
 const { ADMINS } = require("./users");   // administradores fixos da Servix (editam por padrão)
 
 // O que a página usa. Nada fora daqui passa (backups, importações, lixeira, snapshots).
-const TABELAS = new Set(["afastamentos", "demissoes_pendentes", "fechamento_prazos", "feriados", "funcionarios",
+const TABELAS = new Set(["afastamentos", "demissoes_pendentes", "config", "fechamento_prazos", "feriados", "fora_da_programacao", "funcionarios",
   "historico", "meses_abertos", "periodos", "turnos", "usuarios", "vw_aso", "vw_escala", "vw_ficha_saidas",
   "vw_financeiro_13", "vw_financeiro_ferias", "vw_historica"]);
 const RPCS = new Set(["confirmar_demissao", "demitir", "gerar_proximo_periodo", "reativar_demitido",
