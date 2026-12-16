@@ -71,9 +71,8 @@ function pdMover(ev){
 }
 
 /* Avisos para a Jussilene pelo WhatsApp do SAC. O servidor só diz quais estão pendentes (GET pd → avisos_pendentes);
-   quem manda é o programa do WhatsApp deste computador (waLocal, o mesmo dos envios do SAC). Com o computador ou o WhatsApp
+   quem manda é o programa do WhatsApp do SAC, pela fila do sistema (zap_aviso, o mesmo dos envios do SAC). Com o programa ou o WhatsApp
    desligados o aviso espera; depois de enviar, pd_aviso_enviado registra e ele não volta. */
-const PD_AVISO_NUMERO="5519981661320";
 let PD_AVISANDO=false;
 async function pdAvisar(){
   if(PD_AVISANDO||!LIG_PODE_BAIXAR)return;
@@ -84,8 +83,8 @@ async function pdAvisar(){
     const z=await waStatus();
     if(!(z&&z.ok&&z.state==="open"))return;
     for(const a of lista){
-      const r=await waLocal("POST","/send",{numero:PD_AVISO_NUMERO,texto:a.texto},90000);
-      if(!(r.ok&&r.json&&r.json.ok))break;
+      const q=await ligApi("/api/ligacoes?acao=zap_aviso","POST",{id:a.id,texto:a.texto});
+      if(!(await ligEsperaPedido(q.pedido)).ok)break;
       await ligApi("/api/ligacoes?acao=pd_aviso_enviado","POST",{id:a.id});
     }
   }catch(e){}finally{PD_AVISANDO=false;}

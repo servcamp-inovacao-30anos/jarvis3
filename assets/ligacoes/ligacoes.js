@@ -186,7 +186,7 @@ function fbBtn(label,onclick,cls,icone){return '<button type="button" class="fb-
 /* ── estado do WhatsApp do SAC ── */
 function fbZapEstado(){
   const z=LIG_ZAP;
-  if(z&&z.configurado===false)return{cls:"off",txt:"programa não está ligado neste computador"};
+  if(z&&z.configurado===false)return{cls:"off",txt:"programa não está ligado no computador da empresa"};
   if(z&&!z.ok)return{cls:"err",txt:z.motivo||"indisponível"};
   if(z&&z.state==="open")return{cls:"on",txt:"conectado"+(z.numero?" · +"+z.numero:"")};
   if(z&&(z.state==="qr"||z.state==="connecting"))return{cls:"warn",txt:"aguardando a leitura do QR code"};
@@ -199,7 +199,7 @@ function fbZapLinha(){
   const z=LIG_ZAP||{},e=fbZapEstado(),pode=z.configurado!==false&&z.ok&&z.pode_conectar;
   return'<div class="fb-zl" id="lz-estado"><span class="fb-wa '+e.cls+'"><i class="fb-dot"></i><span><b>WhatsApp do SAC</b> '+_esc(e.txt)+'</span></span><span class="fb-zl-a">'
     +(pode?(z.state==="open"?'<button type="button" class="fb-btn ghost sm" onclick="ligZapDesconectar()">'+fbI("power")+'Desconectar</button>':'<button type="button" class="fb-btn sm" onclick="ligZapConectar()">'+fbI("qr")+'Conectar</button>'):"")
-    +(LIG_PODE_BAIXAR&&z.configurado!==false?'<button type="button" class="fb-btn ghost sm" onclick="ligZapModeloForm()">'+fbI("edit")+'Mensagem padrão</button>':"")+'</span></div>';
+    +(LIG_PODE_BAIXAR?'<button type="button" class="fb-btn ghost sm" onclick="ligZapModeloForm()">'+fbI("edit")+'Mensagem padrão</button>':"")+'</span></div>';
 }
 
 /* ── movimento: parallax do cabeçalho e contagem dos números ── */
@@ -310,35 +310,24 @@ function ligAcordo(id,status){
   fbConfirm({titulo:"Registrar que não cumpriu?",perigo:true,ok:"Registrar descumprimento",texto:'<b>'+_esc(c?c.colaborador:id)+'</b> não cumpriu o combinado. A baixa é desfeita e as faltas dessa pessoa voltam para o painel de cobrança.'}).then(ok=>{if(ok)feito();});
 }
 
-/* ═════ WhatsApp do SAC (serviço Baileys em wa-sac/) ═════ */
+/* ═════ WhatsApp do SAC (programa wa-sac, ligado no computador da empresa) ═════ */
 let LIG_ZAP_FOTO=null,LIG_ZAP_TIMER=null;
-/* O Baileys roda neste computador (programa "Iniciar WhatsApp SAC", como o VocalTask): sem chave e sem domínio.
-   A tela fala direto com ele; a API do sistema só confere se pode enviar e registra o resultado. */
-const LIG_WA_LOCAL="http://127.0.0.1:3939";
-async function waLocal(metodo,caminho,corpo,ms){
-  const ctl=typeof AbortController!=="undefined"?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),ms||15000):null;
-  try{
-    const r=await fetch(LIG_WA_LOCAL+caminho,{method:metodo,headers:corpo?{"Content-Type":"application/json"}:undefined,body:corpo?JSON.stringify(corpo):undefined,signal:ctl?ctl.signal:undefined,cache:"no-store"});
-    const j=await r.json().catch(()=>null);
-    return{ok:r.ok,status:r.status,json:j,motivo:(j&&(j.motivo||j.error))||(r.ok?"":"o serviço respondeu "+r.status)};
-  }catch(e){return{ok:false,status:0,json:null,motivo:"O programa do WhatsApp do SAC não está ligado neste computador."};}
-  finally{if(t)clearTimeout(t);}
-}
-function waComoZap(r){
-  if(!r.ok||!r.json){
-    return{configurado:false,ok:false,motivo:r.status===403?"Este endereço do sistema não está liberado no programa do WhatsApp. Feche-o e abra \"Iniciar WhatsApp SAC\" de novo informando o endereço certo.":r.motivo,pode_conectar:!!LIG_PODE_BAIXAR};
-  }
-  const c=r.json;return{configurado:true,ok:true,state:c.state,numero:c.numero||null,qr:c.qr||null,desde:c.desde||null,pode_conectar:!!LIG_PODE_BAIXAR};
-}
-function waStatus(){return waLocal("GET","/status",null,6000).then(waComoZap);}
+/* A tela só fala com a API do sistema; o programa do SAC lê os pedidos pelo banco (wa-sac/ponte.js). */
+function waStatus(){return ligApi("/api/ligacoes?acao=zap_estado").catch(e=>({configurado:false,ok:false,motivo:e.message,pode_conectar:!!LIG_PODE_BAIXAR}));}
 function ligZapAtualizar(){
   return waStatus().then(j=>{LIG_ZAP=j;ligZapChip();return j;}).catch(()=>null);
 }
-/* envio: a API confere telefone e limites, o serviço local manda, a API registra o resultado */
+/* envio: a API confere e põe na fila, o programa do SAC manda, a tela espera o resultado e a API registra */
+/* espera o programa do SAC mandar o pedido da fila (até 150 s; a API dá o pedido por expirado em 180 s) */
+async function ligEsperaPedido(pedido){
+  let r={pendente:true};
+  for(let i=0;i<75&&r.pendente;i++){await new Promise(x=>setTimeout(x,2000));r=await ligApi("/api/ligacoes?acao=zap_resultado&id="+pedido).catch(()=>({pendente:true}));}
+  const ok=!r.pendente&&r.enviado===true;
+  return{ok,motivo:ok?"":(r.pendente?"O programa do WhatsApp do SAC não respondeu. Tente de novo.":(r.motivo||"Não consegui enviar."))};
+}
 async function ligEnviarWa(corpo){
-  const a=await ligApi("/api/ligacoes?acao=zap_autorizar","POST",corpo);
-  const r=await waLocal("POST","/send",{numero:a.numero,texto:corpo.texto||"",imagem:corpo.imagem?{base64:corpo.imagem.base64,mimetype:corpo.imagem.mimetype,nome:corpo.imagem.nome}:undefined},90000);
-  const ok=!!(r.ok&&r.json&&r.json.ok),motivo=ok?"":(r.motivo||"Não consegui enviar.");
+  const a=await ligApi("/api/ligacoes?acao=zap_enviar","POST",corpo);
+  const {ok,motivo}=await ligEsperaPedido(a.pedido);
   await ligApi("/api/ligacoes?acao=zap_registrar","POST",{chave:a.chave,ok,motivo,comFoto:a.comFoto,tamanho:a.tamanho,final:a.final,contato_id:corpo.contato_id}).catch(()=>{});
   if(!ok)throw new Error(motivo);
   return a;
@@ -348,7 +337,7 @@ function ligZapAbrir(nome,tel,re,datas,contatoId){
   const z=LIG_ZAP||{};
   const ok=z.configurado!==false&&z.ok&&z.state==="open";
   const aviso=ok?"":'<div class="fb-note tn-am" style="margin-bottom:20px">'+fbI("alert")+'<div>'
-    +(z.configurado===false?'<b>O programa do WhatsApp do SAC não está ligado neste computador.</b> Abra <b>Iniciar WhatsApp SAC</b> e depois conecte pelo QR code na Visão geral.':!z.ok?'<b>Não consegui falar com o WhatsApp do SAC.</b> '+_esc(z.motivo||"Serviço indisponível."):'<b>O WhatsApp do SAC está desconectado.</b> '+(z.pode_conectar?'Use <b>Conectar</b> acima para ler o QR code.':'Peça à coordenação para conectar.'))+'</div></div>';
+    +(z.configurado===false?'<b>O programa do WhatsApp do SAC não está ligado no computador da empresa.</b> Avise a coordenação para ligá-lo.':!z.ok?'<b>Não consegui falar com o WhatsApp do SAC.</b> '+_esc(z.motivo||"Serviço indisponível."):'<b>O WhatsApp do SAC está desconectado.</b> '+(z.pode_conectar?'Use <b>Conectar</b> acima para ler o QR code.':'Peça à coordenação para conectar.'))+'</div></div>';
   const escolhe=!nome; /* aberto pelo botão do topo: escolhe a pessoa aqui */
   fbDialog("lig-zap-modal",{titulo:"Enviar WhatsApp",sub:escolhe?"":'Para <b>'+_esc(nome||"")+'</b>',tam:"md",
     corpo:fbZapLinha()+aviso
@@ -446,13 +435,13 @@ function ligZapConectar(){
   fbDialog("lig-qr-modal",{titulo:"Conectar o WhatsApp do SAC",tam:"qr",semFoco:true,
     corpo:'<div class="qr-w"><div class="qr-st"><h3>Como conectar</h3><ol class="fb-steps"><li><span>No celular do SAC, abra o <b>WhatsApp</b>.</span></li><li><span>Toque em <b>Aparelhos conectados</b> e depois em <b>Conectar um aparelho</b>.</span></li><li><span>Aponte a câmera para o QR code.</span></li></ol></div><div class="fb-qr" id="lq-corpo"><div class="fb-spin"></div><span class="fb-hint">Gerando o QR code…</span></div></div>',
     rodape:'<button type="button" class="fb-btn" onclick="fbFechar(\'lig-qr-modal\');ligLoad()">Fechar</button>'});
-  waLocal("POST","/connect",null,20000).then(r=>pinta(waComoZap(r))).catch(e=>pinta({ok:false,motivo:e.message}));
+  ligApi("/api/ligacoes?acao=zap_comando","POST",{acao:"connect"}).then(()=>waStatus()).then(pinta).catch(e=>pinta({ok:false,motivo:e.message}));
   clearInterval(LIG_ZAP_TIMER);
   LIG_ZAP_TIMER=setInterval(()=>{waStatus().then(pinta).catch(()=>{});},3000);
 }
 function ligZapDesconectar(){
   fbConfirm({titulo:"Desconectar o WhatsApp do SAC?",ok:"Desconectar",perigo:true,texto:"Para voltar a enviar mensagens será preciso ler o QR code de novo."})
-    .then(ok=>{if(ok)waLocal("POST","/logout",null,20000).then(r=>{if(!r.ok)throw new Error(r.motivo);fbToast("WhatsApp desconectado.");return ligZapAtualizar();}).catch(e=>fbToast(e.message||"Erro.","err"));});
+    .then(ok=>{if(ok)ligApi("/api/ligacoes?acao=zap_comando","POST",{acao:"logout"}).then(()=>{fbToast("Desconectando o WhatsApp…");setTimeout(ligZapAtualizar,4000);}).catch(e=>fbToast(e.message||"Erro.","err"));});
 }
 function ligZapModeloForm(){
   fbDialog("lig-modelo-modal",{titulo:"Mensagem padrão do SAC",tam:"md",

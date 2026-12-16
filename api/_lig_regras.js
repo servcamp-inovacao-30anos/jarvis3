@@ -24,6 +24,9 @@ const ACAO_ACORDO = "LIG_ACORDO";                  // prazo do acordo firmado (a
 const ACAO_ZAP_ENVIO = "LIG_ZAP_ENVIO";            // cada mensagem de WhatsApp enviada (ou que falhou)
 const ACAO_ZAP_CONFIG = "LIG_ZAP_CONFIG";          // endereço e chave do serviço Baileys, registrados pela coordenação na própria tela
 const ACAO_ZAP_MODELO = "LIG_ZAP_MODELO";          // mensagem padrão editável
+const ACAO_ZAP_ESTADO = "LIG_ZAP_ESTADO";          // linha única: estado do WhatsApp, publicada pelo programa wa-sac (ver wa-sac/ponte.js)
+const ACAO_ZAP_PEDIDO = "LIG_ZAP_PEDIDO";          // mensagem na fila para o wa-sac enviar
+const ACAO_ZAP_COMANDO = "LIG_ZAP_COMANDO";        // conectar ou desconectar, pedido pela coordenação
 const ACAO_ZAP_CONEXAO = "LIG_ZAP_CONEXAO";        // número do SAC desconectado
 const ACAO_RESULTADO = "LIG_RESULTADO";            // resultado do contato e próxima ação (o último de cada contato vale)
 const ACAO_ATIVIDADE = "LIG_ATIVIDADE";
@@ -324,7 +327,7 @@ const limpaTexto = (v, max) => String(v == null ? "" : v).replace(/\r/g, "").rep
 
 module.exports = {
   ACAO_BLACKLIST, ACAO_BL_OCORRENCIA, blacklistAtual, limpaTexto,
-  ENTIDADE, ACAO_BAIXA, ACAO_BAIXA_FIM, ACAO_EDITADO, ACAO_EXCLUIDO, ACAO_ACORDO, ACAO_ZAP_ENVIO, ACAO_ZAP_CONFIG, ACAO_ZAP_MODELO, ACAO_ZAP_CONEXAO, ACAO_RESULTADO, ACAO_ATIVIDADE, ACAO_PASTA, PASTAS, RESULTADOS, PROXIMAS,
+  ENTIDADE, ACAO_BAIXA, ACAO_BAIXA_FIM, ACAO_EDITADO, ACAO_EXCLUIDO, ACAO_ACORDO, ACAO_ZAP_ENVIO, ACAO_ZAP_CONFIG, ACAO_ZAP_MODELO, ACAO_ZAP_ESTADO, ACAO_ZAP_PEDIDO, ACAO_ZAP_COMANDO, ACAO_ZAP_CONEXAO, ACAO_RESULTADO, ACAO_ATIVIDADE, ACAO_PASTA, PASTAS, RESULTADOS, PROXIMAS,
   JANELA_DIAS, MIN_FALTAS_SEM_RETORNO, NOMES, USUARIOS, MOTIVOS, CANAIS, ABONOS, MODELO_PADRAO,
   celular, podeBaixar, podeUsar, norm, primeiroNome, ehData, somaDias, reDe, limpa, janela,
   sanitizarContato, baixasAtivas, tratadasParaApuracao, acordosAtuais, pastasAtuais, pastasAutomaticas, pastasEmVigor, semPosicionamento, efetivo, sanitizarResultado, atividadesAtuais
