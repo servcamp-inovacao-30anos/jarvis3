@@ -7432,6 +7432,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
       </section>
       <section id="solicm-revisar" hidden>
         <h3>Solicitações dos supervisores</h3>
+        <div id="solicm-revisar-msg" class="solic-msg" role="status"></div>
         <div id="solicm-todas-box" class="solic-lista"></div>
       </section>
       <div class="pergunta-pe"><button type="button" class="btn" id="solicm-fechar">Fechar</button></div>
@@ -11814,6 +11815,8 @@ function solicCartaoRevisar(s){
   return div;
 }
 async function solicResponder(id, status, div){
+  const msg = $('#solicm-revisar-msg');   // o aviso geral da tela fica atrás do modal: o erro aparece aqui dentro
+  if(msg){ msg.textContent = ''; msg.className = 'solic-msg'; }
   div.style.opacity = '.5';
   try{
     const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-responder', {
@@ -11825,7 +11828,9 @@ async function solicResponder(id, status, div){
     await carregarSolicitacoes();
   }catch(e){
     div.style.opacity = '';
-    aviso('Não consegui marcar: ' + ((e && e.message) || e), true);
+    const txt = 'Não consegui marcar: ' + ((e && e.message) || e);
+    if(msg){ msg.textContent = txt; msg.className = 'solic-msg erro'; }
+    else aviso(txt, true);
   }
 }
 /* o botão "Solicitações" pisca com o número de pedidos pendentes, igual ao botão Alertas */

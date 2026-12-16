@@ -849,3 +849,11 @@ test("solicitações: 'Em pauta' deixa o pedido pendente para a reunião e depoi
   const sql = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-10-solicitacao-em-pauta.sql"), "utf8");
   assert.ok(sql.includes("'em_pauta'::text"), "o banco aceita o novo status");
 });
+
+test("solicitações: erro ao marcar aparece dentro do modal e, sem o SQL 10, o servidor diz o que falta", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes('id="solicm-revisar-msg"'), "linha de aviso dentro do modal de quem revisa");
+  assert.ok(f.includes("msg.textContent = txt; msg.className = 'solic-msg erro'"), "o erro vai para essa linha (o aviso geral fica atrás do modal)");
+  const api = fs.readFileSync(path.join(RAIZ, "api", "_ferias.js"), "utf8");
+  assert.ok(api.includes("ferias-banco-10-solicitacao-em-pauta.sql"), "mensagem diz qual SQL rodar");
+});

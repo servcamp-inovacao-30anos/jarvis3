@@ -371,9 +371,17 @@ async function responderSolicitacao(db, req, res, eu, ator) {
   if (!SOLICITACAO_STATUS.has(status)) return recusa(res, 400, "Status inválido.");
   // Em pauta só sai de pendente; Aceitar/Recusar valem para pendente e para o que já está em pauta
   const de = status === "em_pauta" ? "eq.pendente" : "in.(pendente,em_pauta)";
-  await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=${de}`, {
-    status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
-  });
+  try {
+    await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=${de}`, {
+      status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
+    });
+  } catch (e) {
+    // banco ainda sem o status novo (falta rodar docs/ferias-banco-10): diz o que falta em vez de "falha ao falar com o banco"
+    if (status === "em_pauta" && /23514|status_check/.test(String((e && e.message) || e))) {
+      return recusa(res, 409, "O banco ainda não aceita \"Em pauta\". Rode o SQL docs/ferias-banco-10-solicitacao-em-pauta.sql no Supabase.");
+    }
+    throw e;
+  }
   return res.status(200).json({ ok: true });
 }
 
