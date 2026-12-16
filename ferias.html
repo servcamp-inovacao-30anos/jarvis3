@@ -11689,9 +11689,21 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
       for(let i = e.resultIndex; i < e.results.length; i++) texto += e.results[i][0].transcript;
       txt.value = (base ? base + ' ' : '') + texto.trim();
     };
-    r.onerror = parar;
+    r.onerror = e => {
+      parar();
+      const motivo = e && e.error;
+      const aviso = {
+        'not-allowed': 'O navegador bloqueou o microfone. Clique no cadeado ao lado do endereço, libere o microfone para este site e tente de novo.',
+        'service-not-allowed': 'O navegador bloqueou o microfone. Clique no cadeado ao lado do endereço, libere o microfone para este site e tente de novo.',
+        'audio-capture': 'Não encontrei um microfone neste aparelho. Escreva o pedido no campo de texto.',
+        'network': 'Sem conexão para transcrever o áudio agora. Escreva o pedido no campo de texto.',
+        'no-speech': 'Não ouvi nada. Fale mais perto do microfone e tente de novo.'
+      }[motivo];
+      if(aviso){ msgEl.textContent = aviso; msgEl.className = 'solic-msg erro'; }
+    };
     r.onend = parar;
-    r.start();
+    msgEl.textContent = ''; msgEl.className = 'solic-msg';
+    try{ r.start(); }catch(e){ parar(); msgEl.textContent = 'Não consegui ligar o microfone. Escreva o pedido no campo de texto.'; msgEl.className = 'solic-msg erro'; return; }
     reconhece = r;
     gravandoEl.hidden = false;
     gravarBtn.textContent = 'Parar a gravação'; gravarBtn.classList.add('gravando');

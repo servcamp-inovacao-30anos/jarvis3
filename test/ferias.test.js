@@ -785,3 +785,20 @@ test("RH: quem foi desligado não aparece em Aniversariantes nem em Colaboradore
   assert.ok(html.slice(i, i + 500).includes("if(r.situacao === 'desligado') return;"), "pula os desligados");
 });
 
+
+// ── áudio da solicitação: o servidor tem que deixar o microfone ligar ────────
+test("áudio da solicitação: o cabeçalho do servidor libera o microfone só para o próprio sistema", () => {
+  const vc = JSON.parse(fs.readFileSync(path.join(RAIZ, "vercel.json"), "utf8"));
+  const todos = [].concat(...(vc.headers || []).map(h => h.headers || []));
+  const pol = todos.find(h => h.key === "Permissions-Policy");
+  assert.ok(pol, "tem Permissions-Policy");
+  assert.match(pol.value, /microphone=\(self\)/, "microfone liberado para o próprio sistema (o iframe da Programação herda)");
+  assert.match(pol.value, /camera=\(\)/, "câmera continua bloqueada");
+  assert.match(pol.value, /geolocation=\(\)/, "localização continua bloqueada");
+});
+
+test("áudio da solicitação: se o navegador negar o microfone, a tela explica em vez de ficar muda", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("'not-allowed': 'O navegador bloqueou o microfone."), "avisa quando o microfone é negado");
+  assert.ok(f.includes("'audio-capture'"), "avisa quando não há microfone");
+});
