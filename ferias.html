@@ -9193,6 +9193,17 @@ function flegueSar2g(r){
   b.onkeydown = e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); acao(); } };
   return b;
 }
+/* linha congelada ("Demitido"): o quadradinho só mostra que foi lançado no Sar2G na época — não é clicável */
+function flegueSar2gFoto(r){
+  const real = r.__orig || r, campo = r.__orig ? 'sar2g_2' : 'sar2g_1';
+  if(!real[campo]) return null;
+  const b = el('span','bx on sem travado');
+  b.setAttribute('role','checkbox'); b.setAttribute('aria-checked','true'); b.setAttribute('aria-disabled','true');
+  b.title = 'Férias lançadas no Sar2G na época';
+  b.style.cursor = 'default';
+  b.innerHTML = IC_CHECK_PEQ;
+  return b;
+}
 async function alternarSar2g(reg, campo){
   if(reg[campo]){
     /* tirar a baixa pede confirmação: evita desmarcar sem querer com o mouse ou o teclado */
@@ -9515,6 +9526,10 @@ function linha(r){
   if(!tags.children.length && !temAlerta) tags.appendChild(tag('Ok','ok'));
   tdT.appendChild(tags);
   if(!r.congelado && r.data_saida && podeSar2g()){ tdT.classList.add('c-sit'); tdT.appendChild(flegueSar2g(r)); }
+  else if(r.congelado && r.data_saida && podeSar2g()){
+    const f = flegueSar2gFoto(r);
+    if(f){ tdT.classList.add('c-sit'); tdT.appendChild(f); }
+  }
 
   if(pode('campos','situacao') && aberta && !TRAVADO){
     const sm = el('select','sel-modo');

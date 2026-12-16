@@ -857,3 +857,15 @@ test("solicitações: erro ao marcar aparece dentro do modal e, sem o SQL 10, o 
   const api = fs.readFileSync(path.join(RAIZ, "api", "_ferias.js"), "utf8");
   assert.ok(api.includes("ferias-banco-10-solicitacao-em-pauta.sql"), "mensagem diz qual SQL rodar");
 });
+
+test("Demitido: a linha congelada mostra o Sar2G marcado (só leitura) e o banco guarda o quadradinho na foto", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("function flegueSar2gFoto(r)"), "quadradinho só de leitura para a foto");
+  assert.ok(/else if\(r\.congelado && r\.data_saida && podeSar2g\(\)\)/.test(f), "aparece na linha congelada");
+  assert.ok(f.includes("bx on sem travado"), "sem clique (classe sem = pointer-events none)");
+  const sql = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-11-demitido-mostra-sar2g.sql"), "utf8");
+  assert.ok(sql.includes("add column if not exists sar2g_1 boolean"), "colunas novas na foto");
+  assert.ok(sql.includes("coalesce(p.sar2g_1,false), coalesce(p.sar2g_2,false)"), "demitir() grava o Sar2G na foto");
+  assert.ok(sql.includes("COALESCE(sar2g_1, false) AS sar2g_1"), "vw_historica expõe o Sar2G");
+  assert.ok(sql.indexOf("motivo AS motivo_congelado,") < sql.indexOf("AS sar2g_1"), "colunas novas no fim da view (CREATE OR REPLACE)");
+});
