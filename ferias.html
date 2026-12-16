@@ -565,6 +565,7 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 .op.inclusao{background:var(--ok-bg);color:var(--ok)}
 .op.exclusao{background:var(--crit-bg);color:var(--crit)}
 .op.alteracao{background:var(--surface-3);color:var(--ink-2)}
+.op.pauta{background:var(--aten-bg);color:var(--aten)}
 #print-area{display:none}
 
 /* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) — tudo no modal
@@ -11773,8 +11774,8 @@ $('#nav-solic-rapido').onclick = () => {
 $('#solicm-fechar').onclick = () => $('#solic-modal').close();
 
 /* lista de quem manda, acompanhando o próprio pedido: mostra o status (igual ao Histórico) */
-const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Aceita', recusada: 'Recusada' };
-const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
+const SOLIC_ROTULO = { pendente: 'Pendente', em_pauta: 'Em pauta na reunião', atendida: 'Aceita', recusada: 'Recusada' };
+const SOLIC_OP = { pendente: 'alteracao', em_pauta: 'pauta', atendida: 'inclusao', recusada: 'exclusao' };
 function solicCartao(s){
   const d = new Date(s.criado_em);
   const div = el('div', 'solic-item');
@@ -11783,17 +11784,32 @@ function solicCartao(s){
     `<div class="solic-desc">${escapar(s.descricao)}</div>`;
   return div;
 }
-/* lista de quem revisa: só o pedido pendente, de quem, e os botões — igual um alerta a resolver */
+/* lista de quem revisa: o pedido ainda sem resposta, de quem, e os botões — igual um alerta a resolver.
+   "Em pauta" é o meio-termo: o pedido fica pendente para a reunião do operacional definir as férias
+   (o supervisor vê "Em pauta na reunião") e continua aqui até alguém Aceitar ou Recusar. */
 function solicCartaoRevisar(s){
   const div = el('div', 'solic-item');
-  div.innerHTML = `<div class="solic-cab"><b>${escapar(s.supervisor_nome)}</b></div>` +
+  const emPauta = s.status === 'em_pauta';
+  let cab = `<b>${escapar(s.supervisor_nome)}</b>`;
+  if(emPauta){
+    const q = s.respondido_em ? new Date(s.respondido_em).toLocaleDateString('pt-BR') : '';
+    cab += `<span class="op pauta">Em pauta</span>` + (s.respondido_nome ? `<span class="solic-quando">por ${escapar(s.respondido_nome)}${q ? ' em ' + q : ''}</span>` : '');
+  }
+  div.innerHTML = `<div class="solic-cab">${cab}</div>` +
     `<div class="solic-desc">${escapar(s.descricao)}</div>`;
   const acoes = el('div', 'solic-decisao');
   const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Aceitar';
   ok.onclick = () => solicResponder(s.id, 'atendida', div);
+  acoes.appendChild(ok);
+  if(!emPauta){
+    const pauta = el('button', 'solic-btn solic-btn-sec'); pauta.type = 'button'; pauta.textContent = 'Em pauta';
+    pauta.title = 'Fica pendente para ser decidida na reunião; o supervisor vê "Em pauta na reunião"';
+    pauta.onclick = () => solicResponder(s.id, 'em_pauta', div);
+    acoes.appendChild(pauta);
+  }
   const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
   nao.onclick = () => solicResponder(s.id, 'recusada', div);
-  acoes.appendChild(ok); acoes.appendChild(nao);
+  acoes.appendChild(nao);
   div.appendChild(acoes);
   return div;
 }
@@ -11828,10 +11844,18 @@ async function carregarSolicitacoes(){
     if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
     if(EU.revisor){
       const pendentes = j.linhas.filter(s => s.status === 'pendente');
-      atualizarContadorSolicitacoes(pendentes.length);
+      const emPauta = j.linhas.filter(s => s.status === 'em_pauta');
+      atualizarContadorSolicitacoes(pendentes.length);   // o selo piscando conta só os novos; os em pauta já foram vistos
       const box = $('#solicm-todas-box'); box.innerHTML = '';
-      if(!pendentes.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
-      else pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+      if(!pendentes.length && !emPauta.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
+      else{
+        pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+        if(emPauta.length){
+          const t = el('div', 'solic-item'); t.innerHTML = `<div class="solic-cab"><b>Em pauta para a reunião (${emPauta.length})</b></div>`;
+          box.appendChild(t);
+          emPauta.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+        }
+      }
     }
     if(EU.solicitante && !EU.revisor){
       const box = $('#solicm-minhas-box'); box.innerHTML = '';

@@ -810,3 +810,42 @@ test("áudio da solicitação: botão Apagar limpa o texto e cancela a gravaçã
   assert.ok(/r\.onresult = null;[^\n]*r\.abort\(\)|r\.onresult = null;[\s\S]{0,120}r\.abort\(\)/.test(f), "cancela (abort) e ignora o que ainda chegar");
   assert.ok(/txt\.value = '';\s*\n\s*msgEl\.textContent = ''/.test(f), "limpa o texto e o aviso");
 });
+
+test("solicitações: 'Em pauta' deixa o pedido pendente para a reunião e depois ainda pode ser aceito ou recusado", async () => {
+  ferias.limparMarcas();
+  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true }] });
+  t.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "jussilenealmeida" });
+  const a = ambiente(t);
+
+  await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Férias para o Alan da RE 30 em 06/2027" } });
+  const lista = await pede("jussilenealmeida", { query: { t: "solicitacoes-listar" } });
+  const id = lista.body.linhas[0].id;
+
+  const negado = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(negado.statusCode, 403, "quem manda não coloca o próprio pedido em pauta");
+
+  const pauta = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(pauta.statusCode, 200);
+  let linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "em_pauta");
+  assert.strictEqual(linha.respondido_nome, "Jussilene Almeida", "guarda quem colocou em pauta");
+
+  const visto = await pede("adrianomacedo", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(visto.body.linhas[0].status, "em_pauta", "o supervisor enxerga o pedido em pauta");
+
+  // em pauta de novo não muda nada (só sai de pendente), mas Aceitar/Recusar valem para o que está em pauta
+  await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(a.tabelas.solicitacoes_ferias.find(l => l.id === id).status, "em_pauta");
+  const aceita = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(aceita.statusCode, 200);
+  linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "atendida", "a reunião decidiu: aceita");
+
+  // e a tela tem o botão, o rótulo para o supervisor e não pisca o selo por pedido já em pauta
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("pauta.textContent = 'Em pauta'"), "botão Em pauta para quem recebe");
+  assert.ok(f.includes("em_pauta: 'Em pauta na reunião'"), "o supervisor vê Em pauta na reunião");
+  assert.ok(f.includes("atualizarContadorSolicitacoes(pendentes.length)"), "o selo conta só os pendentes novos");
+  const sql = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-10-solicitacao-em-pauta.sql"), "utf8");
+  assert.ok(sql.includes("'em_pauta'::text"), "o banco aceita o novo status");
+});
