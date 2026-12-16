@@ -341,13 +341,13 @@ async function podeSolicitar(db, eu, ator) {
   if (eu.dono || eu.papel === "master" || (await marcasDaServix(db, ator)).admin) return true;
   return souSupervisorAtivo(db, eu.nome);
 }
-// Quem recebe as solicitações e decide (Atendida/Recusada): quem edita a Programação — dona e master sempre
+// Quem recebe as solicitações e decide (Atendida/Recusada, ou Em pauta: fica para a reunião do operacional): quem edita a Programação — dona e master sempre
 async function podeReceberSolicitacoes(db, eu, ator) {
   if (!eu || !eu.ativo) return false;
   if (eu.dono || eu.papel === "master") return true;
   return !!(await marcasDaServix(db, ator)).ferias;
 }
-const SOLICITACAO_STATUS = new Set(["atendida", "recusada"]);
+const SOLICITACAO_STATUS = new Set(["em_pauta", "atendida", "recusada"]);
 async function criarSolicitacao(db, req, res, eu, ator) {
   if (!(await podeSolicitar(db, eu, ator))) return recusa(res, 403, "Só quem é supervisor de alguém na Programação (ou administrador da Servix) pode mandar uma solicitação.");
   const b = (req.body && typeof req.body === "object") ? req.body : {};
@@ -369,9 +369,19 @@ async function responderSolicitacao(db, req, res, eu, ator) {
   const status = String(b.status || "");
   if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, "Solicitação inválida.");
   if (!SOLICITACAO_STATUS.has(status)) return recusa(res, 400, "Status inválido.");
-  await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=eq.pendente`, {
-    status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
-  });
+  // Em pauta só sai de pendente; Aceitar/Recusar valem para pendente e para o que já está em pauta
+  const de = status === "em_pauta" ? "eq.pendente" : "in.(pendente,em_pauta)";
+  try {
+    await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=${de}`, {
+      status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
+    });
+  } catch (e) {
+    // banco ainda sem o status novo (falta rodar docs/ferias-banco-10): diz o que falta em vez de "falha ao falar com o banco"
+    if (status === "em_pauta" && /23514|status_check/.test(String((e && e.message) || e))) {
+      return recusa(res, 409, "O banco ainda não aceita \"Em pauta\". Rode o SQL docs/ferias-banco-10-solicitacao-em-pauta.sql no Supabase.");
+    }
+    throw e;
+  }
   return res.status(200).json({ ok: true });
 }
 

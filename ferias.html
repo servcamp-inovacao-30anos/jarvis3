@@ -565,6 +565,7 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 .op.inclusao{background:var(--ok-bg);color:var(--ok)}
 .op.exclusao{background:var(--crit-bg);color:var(--crit)}
 .op.alteracao{background:var(--surface-3);color:var(--ink-2)}
+.op.pauta{background:var(--aten-bg);color:var(--aten)}
 #print-area{display:none}
 
 /* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) — tudo no modal
@@ -7419,6 +7420,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <textarea id="solicm-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
         <div class="solic-acoes">
           <button type="button" id="solicm-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
+          <button type="button" id="solicm-apagar" class="solic-btn solic-btn-sec" title="Apaga o texto para escrever ou gravar de novo" disabled>Apagar</button>
           <span id="solicm-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
           <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
         </div>
@@ -7430,6 +7432,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
       </section>
       <section id="solicm-revisar" hidden>
         <h3>Solicitações dos supervisores</h3>
+        <div id="solicm-revisar-msg" class="solic-msg" role="status"></div>
         <div id="solicm-todas-box" class="solic-lista"></div>
       </section>
       <div class="pergunta-pe"><button type="button" class="btn" id="solicm-fechar">Fechar</button></div>
@@ -9190,6 +9193,17 @@ function flegueSar2g(r){
   b.onkeydown = e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); acao(); } };
   return b;
 }
+/* linha congelada ("Demitido"): o quadradinho só mostra que foi lançado no Sar2G na época — não é clicável */
+function flegueSar2gFoto(r){
+  const real = r.__orig || r, campo = r.__orig ? 'sar2g_2' : 'sar2g_1';
+  if(!real[campo]) return null;
+  const b = el('span','bx on sem travado');
+  b.setAttribute('role','checkbox'); b.setAttribute('aria-checked','true'); b.setAttribute('aria-disabled','true');
+  b.title = 'Férias lançadas no Sar2G na época';
+  b.style.cursor = 'default';
+  b.innerHTML = IC_CHECK_PEQ;
+  return b;
+}
 async function alternarSar2g(reg, campo){
   if(reg[campo]){
     /* tirar a baixa pede confirmação: evita desmarcar sem querer com o mouse ou o teclado */
@@ -9512,6 +9526,10 @@ function linha(r){
   if(!tags.children.length && !temAlerta) tags.appendChild(tag('Ok','ok'));
   tdT.appendChild(tags);
   if(!r.congelado && r.data_saida && podeSar2g()){ tdT.classList.add('c-sit'); tdT.appendChild(flegueSar2g(r)); }
+  else if(r.congelado && r.data_saida && podeSar2g()){
+    const f = flegueSar2gFoto(r);
+    if(f){ tdT.classList.add('c-sit'); tdT.appendChild(f); }
+  }
 
   if(pode('campos','situacao') && aberta && !TRAVADO){
     const sm = el('select','sel-modo');
@@ -11670,8 +11688,11 @@ async function ativarDemitido(h, btn){
    vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
 /* liga o formulário de solicitação (textarea + gravar + enviar) do modal aos seus elementos */
 function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
-function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
+function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar, apagarBtn){
   let reconhece = null;
+  let pararUI = null;
+  // "Apagar" só vale quando há o que apagar (texto escrito/falado ou gravação em andamento)
+  const atualizaApagar = () => { if(apagarBtn) apagarBtn.disabled = !(txt.value.trim() || reconhece); };
   function alternarGravacao(){
     if(reconhece){ reconhece.stop(); return; }
     if(!solicSuportaFala()){
@@ -11683,20 +11704,53 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
     const r = new Rec();
     r.lang = 'pt-BR'; r.interimResults = false; r.continuous = true;
     const base = txt.value.trim();
-    const parar = () => { gravandoEl.hidden = true; gravarBtn.textContent = 'Gravar áudio'; gravarBtn.classList.remove('gravando'); reconhece = null; };
+    const parar = () => { gravandoEl.hidden = true; gravarBtn.textContent = 'Gravar áudio'; gravarBtn.classList.remove('gravando'); reconhece = null; atualizaApagar(); };
+    pararUI = parar;
     r.onresult = e => {
       let texto = '';
       for(let i = e.resultIndex; i < e.results.length; i++) texto += e.results[i][0].transcript;
       txt.value = (base ? base + ' ' : '') + texto.trim();
+      atualizaApagar();
     };
-    r.onerror = parar;
+    r.onerror = e => {
+      parar();
+      const motivo = e && e.error;
+      const aviso = {
+        'not-allowed': 'O navegador bloqueou o microfone. Clique no cadeado ao lado do endereço, libere o microfone para este site e tente de novo.',
+        'service-not-allowed': 'O navegador bloqueou o microfone. Clique no cadeado ao lado do endereço, libere o microfone para este site e tente de novo.',
+        'audio-capture': 'Não encontrei um microfone neste aparelho. Escreva o pedido no campo de texto.',
+        'network': 'Sem conexão para transcrever o áudio agora. Escreva o pedido no campo de texto.',
+        'no-speech': 'Não ouvi nada. Fale mais perto do microfone e tente de novo.'
+      }[motivo];
+      if(aviso){ msgEl.textContent = aviso; msgEl.className = 'solic-msg erro'; }
+    };
     r.onend = parar;
-    r.start();
+    msgEl.textContent = ''; msgEl.className = 'solic-msg';
+    try{ r.start(); }catch(e){ parar(); msgEl.textContent = 'Não consegui ligar o microfone. Escreva o pedido no campo de texto.'; msgEl.className = 'solic-msg erro'; return; }
     reconhece = r;
     gravandoEl.hidden = false;
     gravarBtn.textContent = 'Parar a gravação'; gravarBtn.classList.add('gravando');
+    atualizaApagar();
   }
   gravarBtn.onclick = alternarGravacao;
+
+  // Apagar: para a gravação sem aproveitar o que ainda estava sendo entendido, limpa o texto
+  // e o aviso — a pessoa fala de novo do zero.
+  function apagar(){
+    if(reconhece){
+      const r = reconhece;
+      r.onresult = null; r.onerror = null; r.onend = null;
+      try{ r.abort(); }catch(e){}
+      if(pararUI) pararUI();
+    }
+    txt.value = '';
+    msgEl.textContent = ''; msgEl.className = 'solic-msg';
+    atualizaApagar();
+    txt.focus();
+  }
+  if(apagarBtn) apagarBtn.onclick = apagar;
+  txt.addEventListener('input', atualizaApagar);
+  atualizaApagar();
 
   async function enviar(){
     const descricao = txt.value.trim();
@@ -11710,7 +11764,7 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
       });
       const j = await r.json().catch(() => ({}));
       if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
-      txt.value = '';
+      txt.value = ''; atualizaApagar();
       msgEl.textContent = 'Solicitação enviada!'; msgEl.className = 'solic-msg ok';
       if(aoEnviar) await aoEnviar();
     }catch(e){
@@ -11719,7 +11773,7 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
   }
   enviarBtn.onclick = enviar;
 }
-solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
+solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes, $('#solicm-apagar'));
 
 /* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
    revisar (quem já pode editar a Programação), ou os dois, se a pessoa for as duas coisas.
@@ -11736,8 +11790,8 @@ $('#nav-solic-rapido').onclick = () => {
 $('#solicm-fechar').onclick = () => $('#solic-modal').close();
 
 /* lista de quem manda, acompanhando o próprio pedido: mostra o status (igual ao Histórico) */
-const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Aceita', recusada: 'Recusada' };
-const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
+const SOLIC_ROTULO = { pendente: 'Pendente', em_pauta: 'Em pauta na reunião', atendida: 'Aceita', recusada: 'Recusada' };
+const SOLIC_OP = { pendente: 'alteracao', em_pauta: 'pauta', atendida: 'inclusao', recusada: 'exclusao' };
 function solicCartao(s){
   const d = new Date(s.criado_em);
   const div = el('div', 'solic-item');
@@ -11746,21 +11800,38 @@ function solicCartao(s){
     `<div class="solic-desc">${escapar(s.descricao)}</div>`;
   return div;
 }
-/* lista de quem revisa: só o pedido pendente, de quem, e os botões — igual um alerta a resolver */
+/* lista de quem revisa: o pedido ainda sem resposta, de quem, e os botões — igual um alerta a resolver.
+   "Em pauta" é o meio-termo: o pedido fica pendente para a reunião do operacional definir as férias
+   (o supervisor vê "Em pauta na reunião") e continua aqui até alguém Aceitar ou Recusar. */
 function solicCartaoRevisar(s){
   const div = el('div', 'solic-item');
-  div.innerHTML = `<div class="solic-cab"><b>${escapar(s.supervisor_nome)}</b></div>` +
+  const emPauta = s.status === 'em_pauta';
+  let cab = `<b>${escapar(s.supervisor_nome)}</b>`;
+  if(emPauta){
+    const q = s.respondido_em ? new Date(s.respondido_em).toLocaleDateString('pt-BR') : '';
+    cab += `<span class="op pauta">Em pauta</span>` + (s.respondido_nome ? `<span class="solic-quando">por ${escapar(s.respondido_nome)}${q ? ' em ' + q : ''}</span>` : '');
+  }
+  div.innerHTML = `<div class="solic-cab">${cab}</div>` +
     `<div class="solic-desc">${escapar(s.descricao)}</div>`;
   const acoes = el('div', 'solic-decisao');
   const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Aceitar';
   ok.onclick = () => solicResponder(s.id, 'atendida', div);
+  acoes.appendChild(ok);
+  if(!emPauta){
+    const pauta = el('button', 'solic-btn solic-btn-sec'); pauta.type = 'button'; pauta.textContent = 'Em pauta';
+    pauta.title = 'Fica pendente para ser decidida na reunião; o supervisor vê "Em pauta na reunião"';
+    pauta.onclick = () => solicResponder(s.id, 'em_pauta', div);
+    acoes.appendChild(pauta);
+  }
   const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
   nao.onclick = () => solicResponder(s.id, 'recusada', div);
-  acoes.appendChild(ok); acoes.appendChild(nao);
+  acoes.appendChild(nao);
   div.appendChild(acoes);
   return div;
 }
 async function solicResponder(id, status, div){
+  const msg = $('#solicm-revisar-msg');   // o aviso geral da tela fica atrás do modal: o erro aparece aqui dentro
+  if(msg){ msg.textContent = ''; msg.className = 'solic-msg'; }
   div.style.opacity = '.5';
   try{
     const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-responder', {
@@ -11772,7 +11843,9 @@ async function solicResponder(id, status, div){
     await carregarSolicitacoes();
   }catch(e){
     div.style.opacity = '';
-    aviso('Não consegui marcar: ' + ((e && e.message) || e), true);
+    const txt = 'Não consegui marcar: ' + ((e && e.message) || e);
+    if(msg){ msg.textContent = txt; msg.className = 'solic-msg erro'; }
+    else aviso(txt, true);
   }
 }
 /* o botão "Solicitações" pisca com o número de pedidos pendentes, igual ao botão Alertas */
@@ -11791,10 +11864,18 @@ async function carregarSolicitacoes(){
     if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
     if(EU.revisor){
       const pendentes = j.linhas.filter(s => s.status === 'pendente');
-      atualizarContadorSolicitacoes(pendentes.length);
+      const emPauta = j.linhas.filter(s => s.status === 'em_pauta');
+      atualizarContadorSolicitacoes(pendentes.length);   // o selo piscando conta só os novos; os em pauta já foram vistos
       const box = $('#solicm-todas-box'); box.innerHTML = '';
-      if(!pendentes.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
-      else pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+      if(!pendentes.length && !emPauta.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
+      else{
+        pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+        if(emPauta.length){
+          const t = el('div', 'solic-item'); t.innerHTML = `<div class="solic-cab"><b>Em pauta para a reunião (${emPauta.length})</b></div>`;
+          box.appendChild(t);
+          emPauta.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+        }
+      }
     }
     if(EU.solicitante && !EU.revisor){
       const box = $('#solicm-minhas-box'); box.innerHTML = '';
