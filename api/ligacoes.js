@@ -25,7 +25,8 @@
 //   POST   ?acao=pd_mover      { chave | re+nome, para, motivo, ... } muda de etapa · ?acao=pd_registro { chave, tipo, ... } registra na ficha
 //   POST   ?acao=pd_chave_excel · pd_revogar_excel   Excel conectado do Ponto de Decisão (só coordenação): cria a chave (90 dias) ou cancela todas
 //   GET    ?acao=pd_planilha&tabela=resumo|casos|experiencia|historico|listas&sup=&k=   o que o Excel lê (formato=json: tudo de uma vez)
-//   GET/POST ?acao=zap_autorizar | zap_registrar | zap_modelo   WhatsApp do SAC (o Baileys roda no PC do SAC, wa-sac/; a tela fala com ele)
+//   GET/POST ?acao=zap_estado | zap_comando | zap_enviar | zap_resultado | zap_registrar | zap_modelo   WhatsApp do SAC
+//   (o Baileys roda no computador da empresa, wa-sac/, e conversa com o sistema só pelo banco: ver wa-sac/ponte.js)
 //
 // Regras em _lig_regras.js. Autorização no servidor: quem não tem "lig" não lê nem grava nada,
 // e a baixa na cobrança é só da coordenação (Raphael, Jussilene, João). Quem registrou vem do token, não da tela.
@@ -711,32 +712,84 @@ async function zapModelo({ req, res, db, ator, body }) {
   const [e] = await db.obter(`fm_auditoria?select=depois&entidade=eq.${L.ENTIDADE}&acao=eq.${L.ACAO_ZAP_MODELO}&chave=eq.modelo&order=id.desc&limit=1`);
   return res.status(200).json({ ok: true, texto: (e && e.depois && e.depois.texto) || L.MODELO_PADRAO, padrao: !(e && e.depois && e.depois.texto), pode_editar: L.podeBaixar(ator) });
 }
-async function zapAutorizar({ res, db, ator, body }) {
+// Confere telefone, foto e limites. Devolve os dados validados, ou null depois de já ter respondido o erro.
+async function validarEnvioZap({ res, db, body }) {
+  const falha = (...a) => { erro(res, ...a); return null; };
   const texto = String(body.texto == null ? "" : body.texto).replace(/\r/g, "").trim();
   const img = body.imagem && typeof body.imagem === "object" ? body.imagem : null;
-  if (!texto && !img) return erro(res, 400, "Escreva a mensagem ou anexe uma foto.", "DADOS_INVALIDOS");
-  if (texto.length > 1000) return erro(res, 400, "Mensagem longa demais (máximo 1000 caracteres).", "DADOS_INVALIDOS");
+  if (!texto && !img) return falha(400, "Escreva a mensagem ou anexe uma foto.", "DADOS_INVALIDOS");
+  if (texto.length > 1000) return falha(400, "Mensagem longa demais (máximo 1000 caracteres).", "DADOS_INVALIDOS");
   const numero = L.celular(body.telefone);
-  if (!numero) return erro(res, 422, "O telefone não é um celular válido (DDD + 9 dígitos).", "TELEFONE_INVALIDO");
+  if (!numero) return falha(422, "O telefone não é um celular válido (DDD + 9 dígitos).", "TELEFONE_INVALIDO");
   let imagem = null;
   if (img) {
     const b64 = String(img.base64 || "").replace(/^data:[^,]*,/, "");
-    if (!TIPOS_IMAGEM.includes(img.mimetype)) return erro(res, 400, "A foto precisa ser JPG, PNG ou WebP.", "DADOS_INVALIDOS");
-    if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 100) return erro(res, 400, "Foto inválida.", "DADOS_INVALIDOS");
-    if (b64.length > MAX_IMAGEM_B64) return erro(res, 413, "Foto grande demais (máximo ~2,5 MB).", "IMAGEM_GRANDE");
+    if (!TIPOS_IMAGEM.includes(img.mimetype)) return falha(400, "A foto precisa ser JPG, PNG ou WebP.", "DADOS_INVALIDOS");
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 100) return falha(400, "Foto inválida.", "DADOS_INVALIDOS");
+    if (b64.length > MAX_IMAGEM_B64) return falha(413, "Foto grande demais (máximo ~2,5 MB).", "IMAGEM_GRANDE");
     imagem = { base64: b64, mimetype: img.mimetype, nome: L.limpa(img.nome, 80) || "foto" };
   }
   const nome = L.limpa(body.colaborador, 120);
-  if (!nome) return erro(res, 400, "Informe o colaborador.", "DADOS_INVALIDOS");
+  if (!nome) return falha(400, "Informe o colaborador.", "DADOS_INVALIDOS");
   const r0 = await resolverRE(db, nome, body.re);
   const chave = (r0.erro ? "0" : r0.re) + "|" + L.primeiroNome(nome);
   // Não vira disparo em massa: poucas mensagens por pessoa e um intervalo mínimo (o serviço também enfileira e espaça tudo)
   const hoje = hojeSP();
   const doDia = (await eventosDe(db, [L.ACAO_ZAP_ENVIO], `&chave=eq.${enc(chave)}&criado_em=gte.${hoje}T03:00:00Z`)).filter(e => e.depois && e.depois.ok === true);
-  if (doDia.length >= MAX_ENVIOS_DIA_POR_PESSOA) return erro(res, 429, "Já foram enviadas " + MAX_ENVIOS_DIA_POR_PESSOA + " mensagens para essa pessoa hoje.", "LIMITE_DIA");
+  if (doDia.length >= MAX_ENVIOS_DIA_POR_PESSOA) return falha(429, "Já foram enviadas " + MAX_ENVIOS_DIA_POR_PESSOA + " mensagens para essa pessoa hoje.", "LIMITE_DIA");
   const ultimo = doDia[doDia.length - 1];
-  if (ultimo && Date.now() - new Date(ultimo.criado_em).getTime() < MIN_SEGUNDOS_ENTRE_ENVIOS * 1000) return erro(res, 429, "Aguarde um minuto antes de enviar outra mensagem para essa pessoa.", "INTERVALO");
-  return res.status(200).json({ ok: true, numero, chave, final: numero.slice(-4), tamanho: texto.length, comFoto: !!imagem });
+  if (ultimo && Date.now() - new Date(ultimo.criado_em).getTime() < MIN_SEGUNDOS_ENTRE_ENVIOS * 1000) return falha(429, "Aguarde um minuto antes de enviar outra mensagem para essa pessoa.", "INTERVALO");
+  return { numero, chave, final: numero.slice(-4), tamanho: texto.length, comFoto: !!imagem, texto, imagem };
+}
+const VIVO_MS = 45000; // o programa do SAC atualiza o estado a cada 15 s; sem sinal há mais que isso, está desligado
+const ZAP_OFF = "O programa do WhatsApp do SAC não está ligado no computador da empresa.";
+async function estadoZap(db) {
+  const [e] = await db.obter(`fm_auditoria?select=depois&entidade=eq.${L.ENTIDADE}&acao=eq.${L.ACAO_ZAP_ESTADO}&chave=eq.estado&order=id.desc&limit=1`);
+  const d = e && e.depois;
+  return d && Date.now() - new Date(d.vivo).getTime() < VIVO_MS ? d : null;
+}
+async function zapEstado({ res, db, ator }) {
+  const d = await estadoZap(db), pode = L.podeBaixar(ator);
+  if (!d) return res.status(200).json({ ok: false, configurado: false, motivo: ZAP_OFF, pode_conectar: pode });
+  return res.status(200).json({ ok: true, configurado: true, state: d.state, numero: d.numero || null, qr: d.qr || null, desde: d.desde || null, pode_conectar: pode });
+}
+async function zapComando({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, "Só a coordenação conecta ou desconecta o WhatsApp.", "NAO_AUTORIZADO");
+  const acao = String(body.acao || "");
+  if (acao !== "connect" && acao !== "logout") return erro(res, 400, "Comando inválido.", "DADOS_INVALIDOS");
+  if (!(await estadoZap(db))) return erro(res, 503, ZAP_OFF, "ZAP_DESLIGADO");
+  await db.inserir("fm_auditoria", [evento(ator, L.ACAO_ZAP_COMANDO, acao, null, { pendente: true })]);
+  return res.status(200).json({ ok: true });
+}
+// Aviso do Ponto de Decisão para a Jussilene: número fixo no servidor, só a coordenação, texto curto; o aviso só é dado como enviado depois do resultado
+const PD_AVISO_NUMERO = "5519981661320";
+async function zapAviso({ res, db, ator, body }) {
+  if (!L.podeBaixar(ator)) return erro(res, 403, PD_NAO, "NAO_AUTORIZADO");
+  const texto = String(body.texto == null ? "" : body.texto).replace(/\r/g, "").trim();
+  if (!/^(atraso|fim_periodo)\|[^|]{1,20}\|[^|]{1,80}\|\d{4}-\d{2}-\d{2}$/.test(String(body.id || "")) || !texto || texto.length > 1000) return erro(res, 400, "Aviso inválido.", "DADOS_INVALIDOS");
+  if (!(await estadoZap(db))) return erro(res, 503, ZAP_OFF, "ZAP_DESLIGADO");
+  const id = require("crypto").randomUUID();
+  await db.inserir("fm_auditoria", [evento(ator, L.ACAO_ZAP_PEDIDO, id, null, { pendente: true, ator, numero: PD_AVISO_NUMERO, texto })]);
+  return res.status(200).json({ ok: true, pedido: id });
+}
+// Valida e põe a mensagem na fila; o programa do SAC envia e a tela acompanha por zap_resultado
+async function zapEnviar(c) {
+  const a = await validarEnvioZap(c);
+  if (!a) return;
+  if (!(await estadoZap(c.db))) return erro(c.res, 503, ZAP_OFF, "ZAP_DESLIGADO");
+  const id = require("crypto").randomUUID();
+  await c.db.inserir("fm_auditoria", [evento(c.ator, L.ACAO_ZAP_PEDIDO, id, null, { pendente: true, ator: c.ator, numero: a.numero, texto: a.texto, imagem: a.imagem || undefined })]);
+  return c.res.status(200).json({ ok: true, pedido: id, numero: a.numero, chave: a.chave, final: a.final, tamanho: a.tamanho, comFoto: a.comFoto });
+}
+const PEDIDO_VALE_MS = 180000; // igual ao do wa-sac: depois disso o pedido expira e não é mais enviado
+async function zapResultado({ req, res, db }) {
+  const id = String((req.query && req.query.id) || "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return erro(res, 400, "Pedido inválido.", "DADOS_INVALIDOS");
+  const [e] = await db.obter(`fm_auditoria?select=depois,criado_em&entidade=eq.${L.ENTIDADE}&acao=eq.${L.ACAO_ZAP_PEDIDO}&chave=eq.${enc(id)}&limit=1`);
+  if (!e) return erro(res, 404, "Pedido não encontrado.", "NAO_ENCONTRADO");
+  const d = e.depois || {};
+  if (d.pendente && Date.now() - new Date(e.criado_em).getTime() < PEDIDO_VALE_MS) return res.status(200).json({ ok: true, pendente: true });
+  return res.status(200).json({ ok: true, pendente: false, enviado: d.ok === true, motivo: d.ok === true ? null : d.motivo || "O programa do WhatsApp do SAC não respondeu. Tente de novo." });
 }
 // Depois que a tela mandou a mensagem pelo WhatsApp do SAC (Baileys rodando no PC), ela avisa aqui o resultado para ficar registrado
 async function zapRegistrar({ res, db, ator, body }) {
@@ -753,7 +806,7 @@ const ROTAS = {
   "GET painel": painel, "GET indicadores": indicadores, "GET colaborador": colaborador, "GET motivos": motivos, "POST motivo": motivo, "POST baixa": baixa, "POST pasta": pasta, "POST acordo": acordo, "POST atividade": atividade, "GET sem_retorno": semRetorno, "GET blacklist": blacklist, "GET blacklist_busca": blacklistBusca, "POST blacklist": blacklistSalvar,
   "GET pd": pdPainel, "POST pd_mover": pdMover, "POST pd_confirmar": pdConfirmar, "POST pd_aviso_enviado": pdAvisoEnviado, "POST pd_registro": pdRegistro,
   "GET pd_planilha": pdPlanilha, "POST pd_chave_excel": pdChaveExcel, "POST pd_revogar_excel": pdRevogarExcel,
-  "POST zap_autorizar": zapAutorizar, "POST zap_registrar": zapRegistrar,
+  "GET zap_estado": zapEstado, "POST zap_comando": zapComando, "POST zap_enviar": zapEnviar, "POST zap_aviso": zapAviso, "GET zap_resultado": zapResultado, "POST zap_registrar": zapRegistrar,
   "GET zap_modelo": zapModelo, "POST zap_modelo": zapModelo
 };
 

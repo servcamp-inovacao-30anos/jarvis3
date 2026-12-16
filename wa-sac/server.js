@@ -18,9 +18,11 @@
 
 const http = require('node:http');
 const crypto = require('node:crypto');
+const path = require('node:path');
 const { normalizarNumero } = require('./numero');
 const { criarFila } = require('./fila');
 const { criarGerenciador, ErroEnvio } = require('./whatsapp');
+const { criarPonte, carregarEnv } = require('./ponte');
 
 const MAX_CORPO_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGEM_BYTES = 5 * 1024 * 1024;
@@ -288,9 +290,14 @@ function lerConfig(env) {
 }
 
 async function main() {
+  carregarEnv(require('node:fs'), [path.join(__dirname, '.env'), path.join(__dirname, '..', '.env')]);
+  // modo banco (o do SAC): só conexões de saída para o Supabase do Jarvis, sem porta aberta (ver ponte.js)
+  const modoBanco = !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) && !process.env.WA_API_KEY && !process.env.WA_ORIGENS;
   let config;
   try {
-    config = lerConfig(process.env);
+    config = modoBanco
+      ? { intervaloMinMs: Number(process.env.WA_INTERVALO_MIN_MS) || 5000, authDir: process.env.WA_AUTH_DIR || './auth' }
+      : lerConfig(process.env);
   } catch (erro) {
     logPadrao('error', erro.message);
     process.exit(1);
@@ -301,11 +308,18 @@ async function main() {
 
   const fila = criarFila({ intervaloMinMs: config.intervaloMinMs });
   const gerenciador = criarGerenciador({ authDir: config.authDir, fila, log: logPadrao });
-  const servidor = criarServidor({ apiKey: config.apiKey, origens: config.origens, gerenciador, log: logPadrao });
-
-  servidor.listen(config.porta, config.host, () => {
-    logPadrao('info', `wa-sac ouvindo em ${config.host}:${config.porta}`);
-  });
+  let servidor;
+  if (modoBanco) {
+    const ponte = criarPonte({ url: process.env.SUPABASE_URL, chave: process.env.SUPABASE_SERVICE_ROLE_KEY, gerenciador, validarEnvio, log: logPadrao });
+    ponte.iniciar();
+    logPadrao('info', 'wa-sac no modo banco: lendo pedidos do Jarvis (sem porta aberta)');
+    servidor = { close: (cb) => { ponte.parar(); cb(); } };
+  } else {
+    servidor = criarServidor({ apiKey: config.apiKey, origens: config.origens, gerenciador, log: logPadrao });
+    servidor.listen(config.porta, config.host, () => {
+      logPadrao('info', `wa-sac ouvindo em ${config.host}:${config.porta}`);
+    });
+  }
   gerenciador.iniciar().catch((erro) => logPadrao('error', `falha ao iniciar a conexão: ${erro && erro.message}`));
 
   let encerrando = false;

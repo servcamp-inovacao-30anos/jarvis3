@@ -87,16 +87,16 @@ Agora: permissão `lig` conferida no servidor (lista fixa em `_lig_regras.js`, c
 
 ## WhatsApp do SAC (Baileys, sem Evolution)
 
-Como no VocalTask: o Baileys roda **no PC do SAC**, sem chave e sem domínio. A tela do Jarvis fala direto com ele (127.0.0.1:3939); a API do sistema só confere telefone e limites (`zap_autorizar`) e registra o resultado (`zap_registrar`).
+O Baileys roda no **computador da empresa** (`wa-sac/`), ligado o dia todo, e conversa com o sistema **só pelo banco**: não tem porta aberta, domínio, túnel nem custo. A tela do Jarvis só fala com a API (`zap_estado`, `zap_comando`, `zap_enviar`, `zap_resultado`, `zap_registrar`). Pela `fm_auditoria` (entidade `lig_contato`) trafegam: `LIG_ZAP_ESTADO` (uma linha, atualizada no lugar a cada 15 s, com o QR code), `LIG_ZAP_COMANDO` (conectar/desconectar) e `LIG_ZAP_PEDIDO` (mensagem na fila; texto e foto saem do banco assim que o envio termina). O código está em `wa-sac/ponte.js`.
 
 Uso:
-1. No PC do SAC, abrir **wa-sac/Iniciar WhatsApp SAC.bat**. Na primeira vez ele instala e pergunta o endereço do sistema (ex.: o endereço que aparece no navegador); só essa página pode usar o serviço. Deixar a janela aberta.
-2. No Jarvis: Feedback de Faltas → Visão geral → **Conectar pelo QR code** → no celular do SAC: WhatsApp → Aparelhos conectados → Conectar um aparelho. A sessão fica salva; nas próximas vezes não precisa ler de novo.
-3. O envio só funciona a partir desse PC (o navegador precisa alcançar o programa).
+1. No computador da empresa, abrir **wa-sac/Iniciar WhatsApp SAC.bat** (ou deixar o atalho na inicialização do Windows). Precisa do `.env` com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (em `wa-sac/.env` ou na pasta acima). Deixar ligado.
+2. Em qualquer computador: Feedback de Faltas → Visão geral → **Conectar pelo QR code** (só coordenação) → no celular do SAC: WhatsApp → Aparelhos conectados → Conectar um aparelho. A sessão fica salva na pasta `wa-sac/auth`; nas próximas vezes não precisa ler de novo.
+3. Se o programa estiver desligado (sem sinal há mais de 45 s), a tela avisa "não está ligado no computador da empresa" e nenhum pedido entra na fila.
 
-Segurança: o serviço escuta só em 127.0.0.1, confere o cabeçalho Host e recusa qualquer página que não seja a do sistema (outro site aberto no PC não consegue mandar mensagem). A CSP do `vercel.json` libera `connect-src` para http://127.0.0.1:3939.
+Segurança: quem escreve na fila é só a API (permissão `lig`; conectar e desconectar, só a coordenação) e quem lê é o programa, que usa a chave de serviço do Supabase guardada nesse computador. O texto e a foto não ficam no banco depois do envio.
 
-Limites no envio: 3 mensagens por pessoa por dia, 1 minuto entre mensagens para a mesma pessoa, até 15 por vez no envio em massa, fila única com intervalo no serviço. O modo "nuvem" (com `WA_API_KEY`) continua existindo no `wa-sac`, mas o Jarvis não usa mais.
+Limites no envio: 3 mensagens por pessoa por dia, 1 minuto entre mensagens para a mesma pessoa, até 15 por vez no envio em massa, fila única com intervalo no serviço. Os modos antigos do `wa-sac` (servidor com `WA_API_KEY` e local na porta 3939) continuam no código, mas o Jarvis não usa mais.
 
 Não foi testado com o WhatsApp real pareado (precisa de um número). O primeiro teste deve ser com o seu próprio número.
 

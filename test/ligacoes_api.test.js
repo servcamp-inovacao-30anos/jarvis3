@@ -200,10 +200,11 @@ test("pasta Sem posicionamento: 2+ faltas injustificadas e nenhum contato", asyn
 // ── WhatsApp do SAC ─────────────────────────────────────────────────────────
 const FOTO = { base64: "A".repeat(200), mimetype: "image/jpeg", nome: "atestado.jpg" };
 
-// O Baileys roda no PC do SAC e a tela fala com ele direto; a API só confere se pode enviar e registra o resultado.
+// O Baileys roda no computador da empresa e só conversa com o sistema pelo banco (fila na fm_auditoria); a API confere, enfileira e registra.
+const vivo = (t, extra) => t.fm_auditoria.push({ id: 7000 + t.fm_auditoria.length, ator: "wa-sac", acao: L.ACAO_ZAP_ESTADO, entidade: L.ENTIDADE, chave: "estado", depois: { state: "open", numero: "5519999990000", qr: null, desde: 1, vivo: new Date().toISOString(), ...extra }, criado_em: new Date().toISOString() });
 test("WhatsApp: autorização valida, limita por pessoa e não guarda o texto; o resultado é registrado", async () => {
   const t = tabelas(); t.fm_faltas.push(falta(521, dia(-1)));
-  const aut = (corpo, u) => pedir(t, u || "ingridycampana", { method: "POST", query: { acao: "zap_autorizar" }, body: { colaborador: "PESSOA 521", re: 521, telefone: "(19) 99999-8888", ...corpo } });
+  const aut = (corpo, u) => pedir(t, u || "ingridycampana", { method: "POST", query: { acao: "zap_enviar" }, body: { colaborador: "PESSOA 521", re: 521, telefone: "(19) 99999-8888", ...corpo } });
   const reg = (corpo) => pedir(t, "ingridycampana", { method: "POST", query: { acao: "zap_registrar" }, body: corpo });
   assert.equal((await aut({ texto: "" })).statusCode, 400);
   assert.equal((await aut({ texto: "oi", telefone: "1933334444" })).statusCode, 422, "fixo não recebe");
@@ -211,8 +212,12 @@ test("WhatsApp: autorização valida, limita por pessoa e não guarda o texto; o
   assert.equal((await aut({ texto: "oi", imagem: { ...FOTO, mimetype: "application/pdf" } })).statusCode, 400);
   assert.equal((await aut({ texto: "oi", imagem: { ...FOTO, base64: "A".repeat(3500000) } })).statusCode, 413);
   assert.equal((await aut({ texto: "oi", imagem: { ...FOTO, base64: "<script>".repeat(30) } })).statusCode, 400);
+  assert.equal((await aut({ texto: "Olá, Pessoa!" })).statusCode, 503, "programa do SAC desligado: nada entra na fila");
+  vivo(t);
   const ok = await aut({ texto: "Olá, Pessoa!", imagem: FOTO });
   assert.equal(ok.statusCode, 200);
+  const ped = t.fm_auditoria.find(e => e.acao === L.ACAO_ZAP_PEDIDO);
+  assert.deepEqual([ped.chave, ped.depois.pendente, ped.depois.numero, ped.depois.texto, ped.depois.ator], [ok.body.pedido, true, "5519999998888", "Olá, Pessoa!", "ingridycampana"]);
   assert.deepEqual([ok.body.numero, ok.body.chave, ok.body.final, ok.body.comFoto], ["5519999998888", "521|PESSOA", "8888", true]);
   assert.equal(t.fm_auditoria.filter(e => e.acao === L.ACAO_ZAP_ENVIO).length, 0, "autorizar não registra envio");
   assert.equal((await reg({ chave: "<x>", ok: true })).statusCode, 400, "registro inválido");
@@ -229,6 +234,54 @@ test("WhatsApp: autorização valida, limita por pessoa e não guarda o texto; o
   const lim = await aut({ texto: "mais uma" });
   assert.equal(lim.statusCode, 429);
   assert.match(lim.body.error, /3 mensagens/);
+});
+
+test("WhatsApp: estado, comando e resultado do pedido", async () => {
+  const t = tabelas();
+  const get = (u, acao, query) => pedir(t, u, { query: { acao, ...query } });
+  const off = await get("ingridycampana", "zap_estado");
+  assert.deepEqual([off.body.ok, off.body.configurado, off.body.pode_conectar], [false, false, false]);
+  assert.match(off.body.motivo, /não está ligado/);
+  assert.equal((await pedir(t, "raphaelvictor", { method: "POST", query: { acao: "zap_comando" }, body: { acao: "connect" } })).statusCode, 503, "sem o programa ligado");
+  vivo(t, { state: "qr", numero: null, qr: "data:image/png;base64,AAAA" });
+  const on = await get("raphaelvictor", "zap_estado");
+  assert.deepEqual([on.body.ok, on.body.state, on.body.qr, on.body.pode_conectar], [true, "qr", "data:image/png;base64,AAAA", true]);
+  const cmd = (u, acao) => pedir(t, u, { method: "POST", query: { acao: "zap_comando" }, body: { acao } }).then(r => r.statusCode);
+  assert.equal(await cmd("ingridycampana", "connect"), 403, "só a coordenação");
+  assert.equal(await cmd("raphaelvictor", "apagar"), 400);
+  assert.equal(await cmd("raphaelvictor", "logout"), 200);
+  assert.equal(t.fm_auditoria.filter(e => e.acao === L.ACAO_ZAP_COMANDO && e.chave === "logout" && e.depois.pendente).length, 1);
+  // programa parado há mais de 45 s conta como desligado
+  t.fm_auditoria.find(e => e.acao === L.ACAO_ZAP_ESTADO).depois.vivo = new Date(Date.now() - 60000).toISOString();
+  assert.equal((await get("raphaelvictor", "zap_estado")).body.configurado, false);
+  // resultado do pedido: pendente, enviado, falhou, expirado
+  const id = "11111111-1111-1111-1111-111111111111";
+  const ped = depois => t.fm_auditoria.push({ id: 8000 + t.fm_auditoria.length, acao: L.ACAO_ZAP_PEDIDO, entidade: L.ENTIDADE, chave: id, depois, criado_em: new Date().toISOString() });
+  assert.equal((await get("ingridycampana", "zap_resultado", { id: "x" })).statusCode, 400);
+  assert.equal((await get("ingridycampana", "zap_resultado", { id })).statusCode, 404);
+  ped({ pendente: true });
+  assert.equal((await get("ingridycampana", "zap_resultado", { id })).body.pendente, true);
+  const p = t.fm_auditoria.find(e => e.chave === id);
+  p.depois = { pendente: false, ok: true };
+  assert.deepEqual((await get("ingridycampana", "zap_resultado", { id })).body, { ok: true, pendente: false, enviado: true, motivo: null });
+  p.depois = { pendente: false, ok: false, motivo: "número sem WhatsApp" };
+  assert.equal((await get("ingridycampana", "zap_resultado", { id })).body.motivo, "número sem WhatsApp");
+  p.depois = { pendente: true }; p.criado_em = new Date(Date.now() - 10 * 60000).toISOString();
+  const exp = (await get("ingridycampana", "zap_resultado", { id })).body;
+  assert.deepEqual([exp.pendente, exp.enviado], [false, false]);
+});
+
+test("WhatsApp: aviso do Ponto de Decisão vai para o número fixo, só pela coordenação", async () => {
+  const t = tabelas(); vivo(t);
+  const id = "atraso|113|MARCOS VIEIRA|2026-12-01";
+  const av = (u, corpo) => pedir(t, u, { method: "POST", query: { acao: "zap_aviso" }, body: corpo });
+  assert.equal((await av("ingridycampana", { id, texto: "Oi" })).statusCode, 403);
+  assert.equal((await av("raphaelvictor", { id: "qualquer", texto: "Oi" })).statusCode, 400);
+  assert.equal((await av("raphaelvictor", { id, texto: "" })).statusCode, 400);
+  const r = await av("raphaelvictor", { id, texto: "Marcos passou do prazo.", numero: "5511900000000" });
+  assert.equal(r.statusCode, 200);
+  const ped = t.fm_auditoria.find(e => e.acao === L.ACAO_ZAP_PEDIDO);
+  assert.deepEqual([ped.chave, ped.depois.numero, ped.depois.pendente], [r.body.pedido, "5519981661320", true], "o número vem do servidor, não da tela");
 });
 
 test("WhatsApp: falha registrada não conta como envio", async () => {
