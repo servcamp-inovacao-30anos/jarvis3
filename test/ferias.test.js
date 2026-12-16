@@ -224,7 +224,7 @@ const HTML = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
 test("index.html: guia em Gestão para todos, página com a plataforma, carrega só ao abrir", () => {
   assert.ok(HTML.includes(`<div class="ni" data-pg="ferias" onclick="navTo('ferias',this)">`), "sem data-perm: todos veem");
   assert.ok(HTML.includes('<div class="page" id="pg-ferias">'));
-  assert.ok(HTML.includes('<iframe id="fe-frame" title="Programação de Férias" allow="fullscreen"></iframe>'));
+  assert.ok(HTML.includes('<iframe id="fe-frame" title="Programação de Férias" allow="fullscreen; microphone"></iframe>'));
   assert.ok(HTML.includes('else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");}'));
   assert.ok(HTML.includes('ferias:"Programação de Férias"'));
   assert.ok(HTML.includes('fb.style.display=rel||lig||p==="ferias"?"none":""'));
@@ -283,7 +283,10 @@ test("Servix: quem tem a marca 'editar a Programação' vira Administrador (camp
   assert.ok(j.permissoes.acoes.includes("sar2g") && !j.permissoes.acoes.includes("deletar"), "marcar o Sar2G vem junto; apagar não");
   assert.ok(j.permissoes.servix === true && j.permissoes.abas.includes("programacao"));
   assert.strictEqual(linhaDe(a, "amauri").papel, "consulta");
-  assert.ok(a.tabelas.historico && a.tabelas.historico.some(h => /Servix/.test(h.campo)), "o histórico registra a mudança");
+  // O Histórico é só de Programação, Afastados e ASO: a sincronização automática do papel/permissões
+  // (vinda das marcas da Servix) não entra, e nunca deveria aparecer com o nome da pessoa sincronizada
+  // como se ela mesma tivesse mexido em permissões.
+  assert.ok(!(a.tabelas.historico || []).some(h => /Servix/.test(h.campo)), "a sincronização de permissões não vai para o Histórico");
 });
 
 test("Servix: 'Demissões' libera concluir demissão, reativar e apagar afastamento (ação deletar), sem os campos da tabela", async () => {
@@ -388,6 +391,62 @@ test("ASO: a data do último periódico só é gravada por quem tem a marca 'ASO
   a.tabelas.app_users = a.tabelas.app_users.filter((x, i, l) => x.user_key !== "joaoygor" || i === l.length - 1);
   ferias.limparMarcas();
   assert.strictEqual((await grava("joaoygor", { funcionario_id: 7, ultimo_exame: "2026-08-01" })).statusCode, 403, "a marca desligada vale por cima");
+});
+
+test("ASO: importar o documento (foto/PDF) lê matrícula, nome e data e casa com o cadastro, sem gravar nada sozinho", async () => {
+  ferias.limparMarcas();
+  const documentoAsoLib = require("../api/_aso_documento");
+  const lerTextoOriginal = documentoAsoLib.lerTexto;
+  let ultimoBuf = null;
+  documentoAsoLib.lerTexto = async (buf) => { ultimoBuf = buf; return documentoAsoLib.__textoDeTeste || ""; };
+  try {
+    const dados = baseServix(marcas("marcelo", { editaso: true }));
+    dados.funcionarios = [
+      { id: 7, codigo: 4402, nome: "EVELIN DA SILVA TORRES" },
+      { id: 8, codigo: 4403, nome: "FULANO DE TAL HOMONIMO" },
+      { id: 9, codigo: 4404, nome: "FULANO DE TAL HOMONIMO" }
+    ];
+    dados.aso = [{ funcionario_id: 7, ultimo_exame: "2025-01-10", exemplo: true }];
+    const a = ambiente(dados);
+    const manda = (u, corpo) => pede(u, { method: "POST", query: { t: "aso-documento" }, body: corpo });
+
+    assert.strictEqual((await manda("amauri", { arquivo: "QQ==" })).statusCode, 403, "sem a marca do ASO, não lê");
+    assert.strictEqual((await pede("marcelo", { query: { t: "aso-documento" } })).statusCode, 405, "só POST");
+    assert.strictEqual((await manda("marcelo", {})).statusCode, 400, "sem arquivo, recusa");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    const r1 = await manda("marcelo", { arquivo: "QQ==" });
+    assert.strictEqual(r1.statusCode, 200);
+    assert.strictEqual(r1.body.status, "atualizar");
+    assert.strictEqual(r1.body.funcionario.id, 7);
+    assert.strictEqual(r1.body.lido.data, "2026-12-01");
+    assert.strictEqual(r1.body.atual, "2025-01-10");
+    assert.ok(Buffer.isBuffer(ultimoBuf) && ultimoBuf.toString() === "A", "o arquivo chega decodificado, só na memória");
+    assert.strictEqual(a.tabelas.aso[0].ultimo_exame, "2025-01-10", "só leu: não gravou nada sozinho");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n10/01/2025 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "igual", "mesma data que já está gravada");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\n10/01/2020 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "mais_antiga");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 004402\nNome:\nEVELIN DA SILVA TORRES\nsem nenhuma data reconhecível aqui";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "sem_data");
+
+    documentoAsoLib.__textoDeTeste = "Matrícula: 999999\nNome:\nNINGUEM CONHECIDO AQUI\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).body.status, "sem_cadastro");
+
+    documentoAsoLib.__textoDeTeste = "Nome:\nFULANO DE TAL HOMONIMO\n01/12/2026 Avaliação Clínica Ocupacional - Cod 0295";
+    const r2 = await manda("marcelo", { arquivo: "QQ==" });
+    assert.strictEqual(r2.body.status, "varios_candidatos", "sem matrícula e com nome repetido, pede para escolher");
+    assert.strictEqual(r2.body.candidatos.length, 2);
+
+    documentoAsoLib.lerTexto = async () => { throw new Error("Não consegui ler esse documento."); };
+    assert.strictEqual((await manda("marcelo", { arquivo: "QQ==" })).statusCode, 400, "erro de leitura vira 400, não quebra");
+  } finally {
+    documentoAsoLib.lerTexto = lerTextoOriginal;
+    delete documentoAsoLib.__textoDeTeste;
+  }
 });
 
 // relatório "Relação de exames a vencer": cabeçalho repetido a cada cliente, totais no meio, datas em serial do Excel
@@ -584,6 +643,94 @@ test("Servix: só 'editar Afastados' libera situação e retorno; 'ASO' só fica
   assert.strictEqual(linhaDe(b, "amauri").papel, "consulta", "a marca do ASO só vale na rota do ASO; não muda o papel na Programação");
 });
 
+// ---- Solicitações de férias: o supervisor manda (texto ou fala já transcrita no navegador), quem já pode editar a Programação decide ----
+
+function comFuncionario(extra = {}) {
+  const t = base();
+  t.usuarios.push({ id: "u-adr", nome: "Adriano Macedo", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "adrianomacedo" });
+  t.funcionarios = [{ id: 1, codigo: 30, nome: "Alan", situacao: "ativo", supervisor: "Adriano Macedo" }];
+  t.app_users = [...(t.app_users || []), ...(extra.app_users || [])];
+  return t;
+}
+
+test("t=eu: solicitante é automático (supervisor de alguém ativo, ou administrador/dona da Servix); revisor só com quem já edita a Programação", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(comFuncionario());
+  const adr = await pede("adrianomacedo", { query: { t: "eu" } });
+  assert.strictEqual(adr.body.solicitante, true, "é supervisor do Alan, que está ativo");
+  assert.strictEqual(adr.body.revisor, false, "sem a marca editferias");
+
+  const amauri = await pede("amauri", { query: { t: "eu" } });
+  assert.strictEqual(amauri.body.solicitante, false, "não supervisiona ninguém nem é administrador");
+
+  const joyce = await pede("joyce", { query: { t: "eu" } });
+  assert.strictEqual(joyce.body.solicitante, true, "dona: manda mesmo sem supervisionar ninguém");
+  assert.strictEqual(joyce.body.revisor, true, "dona: também recebe, mesmo sem a marca");
+
+  ferias.limparMarcas();
+  ambiente(comFuncionario({ app_users: [{ user_key: "adrianomacedo", perms: { guias: { editferias: true } }, ativo: true }] }));
+  const adr2 = await pede("adrianomacedo", { query: { t: "eu" } });
+  assert.strictEqual(adr2.body.revisor, true, "com a marca de editar a Programação, também vira revisor");
+});
+
+test("Solicitações: criar exige ser supervisor de alguém ativo (ou administrador); vazio não grava", async () => {
+  ferias.limparMarcas();
+  const a = ambiente(comFuncionario());
+
+  const negado = await pede("amauri", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Solicito férias para o Alan" } });
+  assert.strictEqual(negado.statusCode, 403);
+
+  const vazio = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "   " } });
+  assert.strictEqual(vazio.statusCode, 400);
+  assert.strictEqual((a.tabelas.solicitacoes_ferias || []).length, 0);
+
+  const r = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Solicito férias para o Alan da RE 30, para agosto de 2027" } });
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(a.tabelas.solicitacoes_ferias.length, 1);
+  const linha = a.tabelas.solicitacoes_ferias[0];
+  assert.strictEqual(linha.supervisor_nome, "Adriano Macedo");
+  assert.strictEqual(linha.status, "pendente");
+  assert.ok(linha.descricao.includes("RE 30"));
+
+  const j = await pede("joyce", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "teste da dona" } });
+  assert.strictEqual(j.statusCode, 200, "a dona manda mesmo sem supervisionar ninguém");
+});
+
+test("Solicitações: quem manda só vê as próprias; quem recebe vê todas e marca Atendida/Recusada", async () => {
+  ferias.limparMarcas();
+  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true }] });
+  t.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "jussilenealmeida" });
+  t.funcionarios.push({ id: 2, codigo: 31, nome: "Outra Pessoa", situacao: "ativo", supervisor: "Jussilene Almeida" });
+  const a = ambiente(t);
+
+  await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "pedido do Adriano" } });
+  await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "pedido da Jussilene" } });
+
+  const vistoPeloAdriano = await pede("adrianomacedo", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(vistoPeloAdriano.body.revisor, false);
+  assert.strictEqual(vistoPeloAdriano.body.linhas.length, 1, "só vê o que ele mesmo mandou");
+  assert.strictEqual(vistoPeloAdriano.body.linhas[0].descricao, "pedido do Adriano");
+
+  const vistoPelaJussilene = await pede("jussilenealmeida", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(vistoPelaJussilene.body.revisor, true);
+  assert.strictEqual(vistoPelaJussilene.body.linhas.length, 2, "quem recebe vê de todo mundo");
+
+  const id = vistoPelaJussilene.body.linhas.find(l => l.descricao === "pedido do Adriano").id;
+
+  const negado = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(negado.statusCode, 403, "quem manda não pode responder");
+
+  const statusInvalido = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "sei-la" } });
+  assert.strictEqual(statusInvalido.statusCode, 400);
+
+  const ok = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(ok.statusCode, 200);
+  const linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "atendida");
+  assert.strictEqual(linha.respondido_nome, "Jussilene Almeida");
+  assert.ok(linha.respondido_em);
+});
+
 test("Servix: a plataforma não tem mais configuração própria; Administrador antigo sem marca vira Consulta (a Servix é a fonte)", async () => {
   ferias.limparMarcas();
   const a = ambiente(baseServix());
@@ -630,3 +777,11 @@ test("Servix: leitura das marcas renovada a cada 15 s e o portão do servidor co
   assert.match(src, /const eu = await aplicarMarcasDaServix\(db, await euDe\(db, ator, q\.nome\), ator\);/);
   assert.match(src, /const editor = u => !!\(u && u\.ativo && \(u\.dono \|\| u\.papel === "master" \|\| u\.papel === "administrador"\)\);/);
 });
+
+test("RH: quem foi desligado não aparece em Aniversariantes nem em Colaboradores", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "ferias.html"), "utf8");
+  const i = html.indexOf("function rhGente(){");
+  assert.ok(i > 0, "achou rhGente");
+  assert.ok(html.slice(i, i + 500).includes("if(r.situacao === 'desligado') return;"), "pula os desligados");
+});
+

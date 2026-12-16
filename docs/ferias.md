@@ -99,6 +99,42 @@ Colunas **Empresa**, **Nome** e **Refazer em** (as demais são ignoradas). O sis
 - Último periódico = **Refazer em − 365 dias** (o ASO vence 365 dias depois do último). Ex.: refazer em 23/10/2027 → último 23/10/2026. "sem histórico" é ignorado.
 - Mesmas regras: só grava data mais nova que a do sistema, conferência antes, histórico depois.
 
+## Migrações pendentes (ainda não rodadas em produção, 13/12/2026)
+
+Este Claude Code (nesta sessão) não tem acesso ao projeto Supabase de produção (`agahqqlhajwhklurcjlc`) —
+só a outros dois projetos sem relação. Por isso as migrações abaixo ficaram só preparadas na branch
+`fix/historico-so-programacao-afastados-aso`, para a Joyce rodar na outra máquina dela (que tem acesso
+completo).
+
+Dá pra colar tudo de uma vez: `docs/ferias-banco-5-a-8-combinado.sql` já junta as 4 partes, na ordem
+certa, cada uma com seu próprio `begin`/`commit` (se uma falhar no meio, as anteriores já commitadas
+continuam valendo). Ou rodar **separado, nesta ordem**, cada uma no SQL Editor do Supabase do Jarvis:
+
+1. `docs/ferias-banco-5-solicitacoes.sql` — tabela `solicitacoes_ferias` (supervisor pede férias de alguém
+   da equipe, texto ou áudio transcrito no navegador; quem já pode editar a Programação vê e marca
+   Aceita/Recusada). Sem essa tabela, `GET /api/rh?modulo=ferias&t=solicitacoes-listar` responde 500.
+2. `docs/ferias-banco-6-demitir-mes-fechado.sql` — corrige a trava "Mês fechado" bloqueando o `demitir()`
+   quando a pessoa tem férias gravada em mês fechado (ela arquiva no Histórico antes de apagar, mas a
+   trava de edição manual disparava também nesse apagão interno).
+3. `docs/ferias-banco-7-demitir-preserva-mes-fechado.sql` — redesenha o `demitir()` por cima da correção
+   acima: a férias que já aconteceu (mês fechado, com ou sem Sar2G) deixa de ser apagada e continua
+   aparecendo normal no mês dela; só a parte futura sai da programação. O cadastro vira `situacao =
+   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Recria a `vw_escala` com as mesmas 43 colunas da produção (com o filtro dos demitidos, para a férias de mês fechado aparecer uma vez só). Depende da
+   migração 6 já ter rodado (reaproveita a mesma trava `jarvis.ignora_trava_mes`).
+4. `docs/ferias-banco-8-limpar-historico-servix.sql` — apaga do Histórico as linhas da sincronização
+   automática de permissões (Servix) ("ALTEROU registro 0 · permissões (Servix)") já gravadas antes da
+   correção do código (commit `d5c145f`, 11/12/2026). Essa correção **também ainda não foi publicada em
+   main** — até a branch ser mesclada, a produção continua gravando linhas novas desse tipo a cada
+   sincronização. Pode rodar a qualquer momento, independente das outras três.
+
+5. `docs/ferias-banco-9-vw-escala-esconde-demitido.sql` — correção da 7 (15/12/2026): sem o filtro, o desligado
+   com férias em mês fechado aparecia em **duas linhas** na Programação (a viva e a congelada "Demitido").
+   Quem já rodou a 7 antes dessa correção roda só este arquivo.
+
+Depois de rodar as quatro, conferir uma demissão de teste (RE com férias em mês fechado) e reativar pelo
+Histórico, para ver se a situação volta para "Ativo" sem precisar restaurar nada; e conferir que a
+sincronização de permissões da Servix não volta a aparecer no Histórico.
+
 ## Aniversariantes de quem está fora da Programação
 Quem está em `fora_da_programacao` nunca entra na Programação (nem no ASO, Financeiro ou Afastados). Se a linha tiver `aniversario = true`
 (com `nascimento` e `empresa` preenchidos), a pessoa aparece em RH › Aniversariantes mesmo assim. Colunas criadas por `docs/fora-da-programacao-aniversario.sql`.

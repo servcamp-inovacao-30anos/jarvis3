@@ -2166,7 +2166,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   <div class="page" id="pg-ferias">
     <!-- A plataforma de férias inteira (ferias.html), com o desenho dela; os dados vêm pela /api/rh?modulo=ferias -->
     <style>#pg-ferias.active{height:100%}#fe-frame{display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:var(--r);background:#000c1e}</style>
-    <iframe id="fe-frame" title="Programação de Férias" allow="fullscreen"></iframe>
+    <iframe id="fe-frame" title="Programação de Férias" allow="fullscreen; microphone"></iframe>
   </div>
   <div class="page" id="pg-faltasmed">
     <style>
@@ -11269,7 +11269,7 @@ function cfgPadraoGuia(u,perm){
 /* Permissões de EDITAR as telas da Programação de Férias. Ficam junto das guias de cada pessoa (mesmo objeto `guias`, gravado por set_guias), com chaves próprias.
    Administradores da Servix editam por padrão; aqui se libera (ou se tira) para mais alguém. A trava de verdade de quem escreve na Programação ainda é a do banco de férias. */
 const CFG_EDITAR=[
-  {k:"editferias",nome:"Programação de Férias",dica:"datas, dias, cobertura, marcar o Sar2G e o resto da tabela"},
+  {k:"editferias",nome:"Programação de Férias",dica:"datas, dias, cobertura, marcar o Sar2G e o resto da tabela — e também recebe as solicitações de férias dos supervisores (texto ou áudio) para marcar Aceita ou Recusada"},
   {k:"editafast",nome:"Afastados",dica:"registrar e corrigir afastamentos"},
   {k:"editdemissoes",nome:"Demissões",dica:"concluir a demissão, reativar e apagar afastamento"},
   {k:"editmeses",nome:"Fechar e abrir mês",dica:"fechar um mês da Programação e reabrir um mês fechado"},

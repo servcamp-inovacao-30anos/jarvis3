@@ -10,6 +10,8 @@
 //      que as políticas, travas e o histórico do banco sabem quem é (o mesmo que o login do Supabase fazia);
 //   3. faz o que a função de borda "usuarios" fazia (tela Usuários), com as mesmas regras.
 //   POST t=aso-importar  importa o relatório do ASO (Excel): simular (padrão) mostra o que muda; simular:false grava
+//   POST t=aso-documento lê a foto/PDF do ASO de 1 colaborador (OCR local, nada do arquivo é gravado) e devolve
+//                      o que leu para conferir; quem grava de fato é t=aso-ultimo, depois da conferência
 //   GET  t=eu          quem sou eu na plataforma (o id que a página usa como "login")
 //   *    (sem t)       PostgREST: o caminho vem no cabeçalho x-fe-path (/rest/v1/<tabela|rpc/função>?...)
 //                      ou, para a tela Usuários, /functions/v1/usuarios
@@ -92,13 +94,11 @@ async function aplicarMarcasDaServix(db, u, chave) {
   if (u.papel === papel && !!u.financeiro === financeiro && base.servix === true &&
       mesmos(base.abas, permissoes.abas) && mesmos(base.campos, campos) && mesmos(base.acoes, acoes)) return u;
   await db.atualizar(`usuarios?id=eq.${encodeURIComponent(u.id)}`, { papel, permissoes, financeiro });
-  const resumo = [papel === "administrador" ? "edita" : "só consulta", campos.length ? "campos: " + campos.join(", ") : "",
-                  acoes.filter(a => ACOES_DA_SERVIX.includes(a)).length ? "ações: " + acoes.filter(a => ACOES_DA_SERVIX.includes(a)).join(", ") : "",
-                  "abas: " + (m.abas.join(", ") || "nenhuma"), financeiro ? "financeiro" : ""].filter(Boolean).join(" · ");
-  await db.inserir("historico", [{
-    tabela: "usuarios", registro_id: 0, operacao: "alteracao", campo: "permissões (Servix)",
-    valor_antigo: u.papel, valor_novo: `${u.nome || chave} → ${resumo}`, autor_id: u.id, autor_nome: u.nome
-  }]);
+  // Não registra no Histórico: isto é só a sincronização automática do papel/permissões a partir das
+  // marcas da Servix (Configurações → Usuários), e não uma alteração feita por alguém na Programação,
+  // nos Afastados ou no ASO. Além disso, antes gravava autor_id/autor_nome da PESSOA sincronizada
+  // (u), não de quem mexeu nas marcas — então aparecia no Histórico como se o próprio colaborador
+  // tivesse feito a alteração.
   return { ...u, papel, permissoes, financeiro };
 }
 const SELECT_USUARIO = "id,nome,email,papel,ativo,dono,financeiro,permissoes,jarvis_user,criado_em";
@@ -280,6 +280,101 @@ async function importarAso(db, req, res, eu) {
   return res.status(200).json({ ok: true, simulado: simular, gravados: simular ? 0 : mudar.length, resumo: plano.resumo, itens: plano.itens });
 }
 
+// Lê a foto ou o PDF do ASO de 1 colaborador (OCR local, em vendor/tessdata — nada sai daqui): tira a
+// matrícula, o nome e a data do exame ("Avaliação Clínica e Exames Complementares Realizados"), casa com
+// o cadastro e devolve para a tela conferir. Não grava nada e não guarda o arquivo em lugar nenhum — só
+// grava quem confere, pela mesma rota t=aso-ultimo de sempre.
+async function lerDocumentoAso(db, req, res, eu) {
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const b64 = typeof b.arquivo === "string" ? b.arquivo.replace(/^data:[^,]*,/, "") : "";
+  if (!b64) return recusa(res, 400, "Escolha a foto ou o PDF do ASO.");
+  if (b64.length > 4.5 * 1024 * 1024) return recusa(res, 413, "O arquivo é grande demais.");
+  let buf;
+  try { buf = Buffer.from(b64, "base64"); } catch (e) { return recusa(res, 400, "Arquivo inválido."); }
+
+  // só carrega o tesseract.js (pesado) quando alguém de fato usa esta rota, nunca nas outras chamadas do módulo
+  const documentoAsoLib = require("./_aso_documento");
+  let texto;
+  try { texto = await documentoAsoLib.lerTexto(buf, b.mime); }
+  catch (e) { return recusa(res, 400, e.message || "Não consegui ler esse documento."); }
+
+  const campos = documentoAsoLib.extrairCampos(texto);
+  const dataLida = campos.data_sugerida && dataValida(campos.data_sugerida) ? campos.data_sugerida : null;
+  const lido = { matricula: campos.matricula, nome: campos.nome, datas_candidatas: campos.datas_candidatas, data: dataLida };
+
+  const cadastro = await db.listar("funcionarios?select=id,codigo,nome&order=id");
+  let candidatos = campos.matricula ? cadastro.filter(f => f.codigo === Number(campos.matricula)) : [];
+  if (!candidatos.length && campos.nome) candidatos = cadastro.filter(f => importarAsoLib.mesmoNome(f.nome, campos.nome));
+
+  if (!candidatos.length) return res.status(200).json({ ok: true, status: "sem_cadastro", lido, funcionario: null, candidatos: [] });
+  if (candidatos.length > 1) {
+    return res.status(200).json({
+      ok: true, status: "varios_candidatos", lido, funcionario: null,
+      candidatos: candidatos.map(f => ({ id: f.id, codigo: f.codigo, nome: f.nome }))
+    });
+  }
+  const f = candidatos[0];
+  const [a] = await db.obter(`aso?select=ultimo_exame&funcionario_id=eq.${f.id}&limit=1`);
+  const atual = (a && a.ultimo_exame) || null;
+  let status;
+  if (!dataLida) status = "sem_data";
+  else if (atual === dataLida) status = "igual";
+  else if (atual && atual > dataLida) status = "mais_antiga";
+  else status = "atualizar";
+  return res.status(200).json({ ok: true, status, lido, atual, funcionario: { id: f.id, codigo: f.codigo, nome: f.nome }, candidatos: [] });
+}
+
+// ---------- Solicitações de férias: o supervisor manda (escrito ou falado — a fala já chega transcrita
+// pelo navegador, aqui só entra texto) um pedido para alguém da equipe dele; quem já pode EDITAR a
+// Programação (a marca "editferias", a mesma do resto da tela) vê todas e decide (Atendida/Recusada).
+// Quem pode mandar é automático: todo mundo que já aparece como supervisor de algum colaborador ativo
+// no cadastro, sem precisar de permissão própria para isso. ----------
+async function souSupervisorAtivo(db, nome) {
+  if (!nome) return false;
+  const linhas = await db.obter(`funcionarios?select=id&situacao=eq.ativo&supervisor=ilike.${encodeURIComponent(nome)}&limit=1`);
+  return linhas.length > 0;
+}
+// Supervisor de alguém ativo, ou administrador/dona/master da Servix (a pedido dela em 11/12:
+// os administradores também mandam solicitação, não só quem supervisiona alguém)
+async function podeSolicitar(db, eu, ator) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master" || (await marcasDaServix(db, ator)).admin) return true;
+  return souSupervisorAtivo(db, eu.nome);
+}
+// Quem recebe as solicitações e decide (Atendida/Recusada): quem edita a Programação — dona e master sempre
+async function podeReceberSolicitacoes(db, eu, ator) {
+  if (!eu || !eu.ativo) return false;
+  if (eu.dono || eu.papel === "master") return true;
+  return !!(await marcasDaServix(db, ator)).ferias;
+}
+const SOLICITACAO_STATUS = new Set(["atendida", "recusada"]);
+async function criarSolicitacao(db, req, res, eu, ator) {
+  if (!(await podeSolicitar(db, eu, ator))) return recusa(res, 403, "Só quem é supervisor de alguém na Programação (ou administrador da Servix) pode mandar uma solicitação.");
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const descricao = String(b.descricao || "").trim().slice(0, 2000);
+  if (!descricao) return recusa(res, 400, "Escreva ou grave a solicitação antes de enviar.");
+  await db.inserir("solicitacoes_ferias", [{ supervisor_id: eu.id, supervisor_nome: eu.nome, descricao, status: "pendente" }]);
+  return res.status(200).json({ ok: true });
+}
+async function listarSolicitacoes(db, req, res, eu, ator) {
+  const revisor = await podeReceberSolicitacoes(db, eu, ator);
+  const filtro = revisor ? "" : `&supervisor_id=eq.${encodeURIComponent(eu.id)}`;
+  const linhas = await db.listar(`solicitacoes_ferias?select=*&order=criado_em.desc${filtro}`);
+  return res.status(200).json({ ok: true, revisor, linhas });
+}
+async function responderSolicitacao(db, req, res, eu, ator) {
+  if (!(await podeReceberSolicitacoes(db, eu, ator))) return recusa(res, 403, "Só quem recebe as solicitações pode marcar o status.");
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const id = Number(b.id);
+  const status = String(b.status || "");
+  if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, "Solicitação inválida.");
+  if (!SOLICITACAO_STATUS.has(status)) return recusa(res, 400, "Status inválido.");
+  await db.atualizar(`solicitacoes_ferias?id=eq.${id}&status=eq.pendente`, {
+    status, respondido_por: eu.id, respondido_nome: eu.nome, respondido_em: new Date().toISOString()
+  });
+  return res.status(200).json({ ok: true });
+}
+
 // ---------- tela Usuários: acabou. Logins e permissões são da Servix (Configurações › Usuários e 👁️ Guias) ----------
 function usuarios(req, res) {
   return res.status(410).json({ erro: "A gestão de logins e permissões passou para a Servix (Configurações)." });
@@ -294,7 +389,24 @@ module.exports = async function ferias(req, res) {
   try {
     const q = req.query || {};
     const eu = await aplicarMarcasDaServix(db, await euDe(db, ator, q.nome), ator);
-    if (q.t === "eu" && req.method === "GET") return res.status(200).json({ uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator) });
+    if (q.t === "eu" && req.method === "GET") {
+      return res.status(200).json({
+        uid: eu.id, email: eu.email || null, nome: eu.nome, aso: await podeEditarAso(db, eu, ator),
+        solicitante: await podeSolicitar(db, eu, ator), revisor: await podeReceberSolicitacoes(db, eu, ator)
+      });
+    }
+    if (q.t === "solicitacao-criar") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      return await criarSolicitacao(db, req, res, eu, ator);
+    }
+    if (q.t === "solicitacoes-listar") {
+      if (req.method !== "GET") return recusa(res, 405, "Método não aceito.");
+      return await listarSolicitacoes(db, req, res, eu, ator);
+    }
+    if (q.t === "solicitacao-responder") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      return await responderSolicitacao(db, req, res, eu, ator);
+    }
     if (q.t === "aso-ultimo") {
       if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
       if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
@@ -304,6 +416,11 @@ module.exports = async function ferias(req, res) {
       if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
       if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
       return await importarAso(db, req, res, eu);
+    }
+    if (q.t === "aso-documento") {
+      if (req.method !== "POST") return recusa(res, 405, "Método não aceito.");
+      if (!(await podeEditarAso(db, eu, ator))) return recusa(res, 403, "Você não tem permissão para editar o ASO. Peça à Joyce para marcar \"ASO\" em Pode editar.");
+      return await lerDocumentoAso(db, req, res, eu);
     }
     const caminho = String(req.headers["x-fe-path"] || "");
     if (caminho === "/functions/v1/usuarios" && req.method === "POST") return usuarios(req, res);

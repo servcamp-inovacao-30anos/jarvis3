@@ -20,7 +20,7 @@
     { "path": "/api/rh?modulo=faltasemail&t=cron&h=20", "schedule": "0 23 * * *" }
   ],
   "functions": {
-    "api/rh.js": { "maxDuration": 60 },
+    "api/rh.js": { "maxDuration": 60, "includeFiles": "{vendor/tessdata/**,node_modules/tesseract.js-core/**}" },
     "api/import.js": { "maxDuration": 60 },
     "api/ligacoes.js": { "maxDuration": 30 }
   },

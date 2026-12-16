@@ -567,6 +567,32 @@ td.salvo{animation:piscaOk 1.4s ease-out}
 .op.alteracao{background:var(--surface-3);color:var(--ink-2)}
 #print-area{display:none}
 
+/* solicitações de férias (supervisor manda; quem tem a marca recebe e decide) — tudo no modal
+   #solic-modal, aberto pelo botão "Solicitações" da Programação */
+.solic-wrap{max-width:760px;margin:0 auto;display:grid;gap:26px;padding:4px 0 24px}
+.solic-wrap h2{font-size:17px;margin:0 0 4px}
+.solic-wrap h3{font-size:14px;margin:0 0 2px;color:var(--ink-2)}
+.solic-wrap textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical;min-height:88px;box-sizing:border-box}
+.solic-wrap .solic-acoes{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.solic-wrap .solic-btn{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid var(--accent);
+  background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.solic-wrap .solic-btn:disabled{opacity:.55;cursor:default}
+.solic-wrap .solic-btn-sec{background:transparent;color:var(--ink-2);border-color:var(--line)}
+.solic-wrap .solic-btn-sec.gravando{border-color:var(--crit);color:var(--crit)}
+.solic-wrap .solic-gravando-ind{font-size:12.5px;font-weight:700;color:var(--crit)}
+.solic-wrap .solic-msg{font-size:12.5px;font-weight:600;margin-top:8px;min-height:16px}
+.solic-wrap .solic-msg.erro{color:var(--crit)}
+.solic-wrap .solic-msg.ok{color:var(--ok)}
+.solic-wrap .solic-lista{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.solic-wrap .solic-lista:empty{display:none}
+.solic-wrap .solic-item{padding:14px 18px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.solic-wrap .solic-item:last-child{border-bottom:0}
+.solic-wrap .solic-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.solic-wrap .solic-quando{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-3)}
+.solic-wrap .solic-desc{font-size:14px;white-space:pre-wrap}
+.solic-wrap .solic-decisao{display:flex;gap:8px;margin-top:4px}
+
 
 /* ---------- barra lateral ---------- */
 .app-grid{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;align-items:start}
@@ -7188,24 +7214,26 @@ window.addEventListener("load", function(){
   <div class="nav">
     <button type="button" id="nav-alertas" aria-pressed="false">Alertas <span class="badge-n" id="n-alertas" hidden>0</span></button>
     <button type="button" id="btn-trava" class="trava" hidden></button>
+    <!-- Atalho para pedir férias ou revisar pedidos sem sair da Programação; abre o modal #solic-modal. Só aparece para quem pode mandar ou receber solicitação. O selo pisca com os pedidos pendentes, igual ao de Alertas. -->
+    <button type="button" id="nav-solic-rapido" hidden>Solicitações <span class="badge-n" id="n-solic" hidden>0</span></button>
   </div>
 
   <style id="avisos-sar2g">
-.av-pend{background:#f3effd;color:#15202f;border:1px solid rgba(124,58,237,.35);border-left:3px solid #7c3aed;border-radius:12px;padding:12px 14px;margin:0 0 12px;display:grid;gap:4px;width:fit-content;max-width:min(620px,100%);box-sizing:border-box}
+.av-pend{background:#f3effd;color:#15202f;border:1px solid rgba(124,58,237,.35);border-left:3px solid #7c3aed;border-radius:10px;padding:8px 10px;margin:0 0 10px;display:grid;gap:2px;width:fit-content;max-width:min(620px,100%);box-sizing:border-box;font-size:13px}
 .av-pend[hidden]{display:none!important}
-.av-pend h2{margin:0 0 2px;font-size:15px;font-weight:600;color:#6d28d9}
-.av-texto{margin:0 0 6px;opacity:.8}
-.av-item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;border-top:1px solid rgba(128,128,128,.25);transition:box-shadow .25s ease,background .25s ease}
+.av-pend h2{margin:0 0 1px;font-size:13px;font-weight:600;color:#6d28d9}
+.av-texto{margin:0 0 4px;opacity:.8;font-size:12px}
+.av-item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 8px;border-radius:8px;border-top:1px solid rgba(128,128,128,.25);transition:box-shadow .25s ease,background .25s ease}
 .av-item:hover,.av-item:focus-within{background:rgba(124,58,237,.14);box-shadow:0 0 0 1px #7c3aed,0 0 22px -4px #7c3aed}
 .av-item strong{font-weight:600}
 .av-re{opacity:.7;margin-left:6px;font-variant-numeric:tabular-nums}
-.av-btn{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #7c3aed;background:#7c3aed;color:#fff;font-weight:600;cursor:pointer}
+.av-btn{font:inherit;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid #7c3aed;background:#7c3aed;color:#fff;font-weight:600;cursor:pointer}
 .av-btn.av-perigo{background:transparent;color:#d64545;border-color:#d64545}
 .av-btn:disabled{opacity:.6;cursor:default}
 html[data-theme="dark"] .av-pend{background:#0b1d33;color:#e8f2ff;border-left-color:#b79cff}
 html[data-theme="dark"] .av-pend h2{color:#b79cff}
 .av-cab{display:grid;gap:4px}
-html[data-theme="dark"] .av-cab{background:#d9c6fb;color:#2e1065;border-radius:8px;padding:8px 10px}
+html[data-theme="dark"] .av-cab{background:#d9c6fb;color:#2e1065;border-radius:8px;padding:6px 8px}
 html[data-theme="dark"] .av-cab h2{color:#5b21b6}
 html[data-theme="dark"] .av-item:hover{background:rgba(183,156,255,.16);box-shadow:0 0 0 1px #b79cff,0 0 22px -4px #b79cff}
 html[data-theme="dark"] .av-btn{background:#7c3aed;border-color:#b79cff}
@@ -7383,6 +7411,31 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
     <div class="hist-box" id="hist-box"></div>
   </div>
 
+  <!-- Atalho da Programação (botão #nav-solic-rapido): quem pode mandar escreve ou grava; quem recebe vê os pedidos e decide — tudo num modal só, sem tela própria -->
+  <dialog id="solic-modal" class="dlg-pergunta">
+    <div class="pergunta-corpo solic-wrap">
+      <h3>Solicitações</h3>
+      <section id="solicm-enviar" hidden>
+        <textarea id="solicm-texto" rows="4" placeholder="Ex.: Solicito férias para o Alan da RE 30, para o mês de agosto de 2027"></textarea>
+        <div class="solic-acoes">
+          <button type="button" id="solicm-gravar" class="solic-btn solic-btn-sec">Gravar áudio</button>
+          <span id="solicm-gravando" class="solic-gravando-ind" hidden>● gravando…</span>
+          <button type="button" id="solicm-enviar-btn" class="solic-btn">Enviar solicitação</button>
+        </div>
+        <div id="solicm-enviar-msg" class="solic-msg" role="status"></div>
+        <div id="solicm-minhas">
+          <h3>Suas solicitações</h3>
+          <div id="solicm-minhas-box" class="solic-lista"></div>
+        </div>
+      </section>
+      <section id="solicm-revisar" hidden>
+        <h3>Solicitações dos supervisores</h3>
+        <div id="solicm-todas-box" class="solic-lista"></div>
+      </section>
+      <div class="pergunta-pe"><button type="button" class="btn" id="solicm-fechar">Fechar</button></div>
+    </div>
+  </dialog>
+
   <div id="tela-fin" hidden>
     <div class="fin-topo">
       <div class="fin-chips" id="fin-chips">
@@ -7456,7 +7509,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
         <button class="btn" id="aso-limpar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5.5h-5.5"/></svg><span>Limpar filtros</span></button>
       </span>
       <span class="tools-dir">
-        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico a partir do relatório em Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar relatório</span></button>
+        <button class="btn" id="aso-importar" type="button" style="display:none" title="Atualiza as datas do último periódico: relatório em Excel, ou a foto/PDF do ASO de um colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Importar dados</span></button>
         <button class="btn" id="aso-pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M6.5 14.5h11V21h-11z"/></svg><span>Imprimir / PDF</span></button>
         <button class="btn" id="aso-excel" type="button"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M0 2.25L13.65 0V22.6L0 20.4Z M3.75 7.55H5.35L6.4 10.3L7.55 7.3H9.33L7.33 11.375L9.4 15.45H7.55L6.4 12.375L5.18 15.2H3.58L5.4 11.375Z"/><path d="M13.65 2.2H23.25V20.45H13.65Z M13.65 2.97H22.65V19.65H13.65ZM13.65 4.6H16.9V6.675H13.65ZM13.65 7.425H16.9V9.5H13.65ZM13.65 10.275H16.9V12.35H13.65ZM13.65 13.175H16.9V15.25H13.65ZM13.65 16.025H16.9V18.1H13.65ZM17.7 4.6H21.5V6.675H17.7ZM17.7 7.425H21.5V9.5H17.7ZM17.7 10.275H21.5V12.35H17.7ZM17.7 13.175H21.5V15.25H17.7ZM17.7 16.025H21.5V18.1H17.7Z"/></svg><span>Excel</span></button>
       </span>
@@ -8053,6 +8106,9 @@ async function iniciar(){
   }
 
   EU = u; EU.uid = session.user.id; EU.email = session.user.email;
+  EU.solicitante = !!(FE_EU && FE_EU.solicitante); EU.revisor = !!(FE_EU && FE_EU.revisor);
+  $('#nav-solic-rapido').hidden = !(EU.solicitante || EU.revisor);   // atalho de "Solicitações" na Programação
+  if(EU.revisor) carregarSolicitacoes();   // já traz o selo de pendentes piscando, sem precisar abrir o modal
   $('#tela-login').hidden = true;
   $('#tela-app').hidden = SO_TELA;
   $('#me-nome').textContent = u.nome;
@@ -8200,7 +8256,7 @@ async function carregar(jaBuscado){
   FERIADOS = (fer.data || []).filter(h => h.conta_para_ferias);
 
   // as listas de escolha saem só de quem está na casa hoje e na programação
-  const naProg = vivas.filter(r => r.situacao !== 'afastado');
+  const naProg = vivas.filter(r => r.situacao !== 'afastado' && r.situacao !== 'desligado');
   const distintos = c => [...new Set(naProg.map(r => r[c]).filter(Boolean))]
                           .sort((a,b) => a.localeCompare(b,'pt-BR'));
   CLIENTES = distintos('cliente');
@@ -9439,6 +9495,7 @@ function linha(r){
   const temAlerta = temAlertaAberto(r);
   if(r.congelado)                   tags.appendChild(tag(r.motivo_congelado || 'Demitido','neutral'));
   else if(r.situacao === 'maternidade') tags.appendChild(tag('Licença Maternidade','neutral'));
+  else if(r.situacao === 'desligado')   tags.appendChild(tag('Desligado','neutral'));
   else if(r.situacao !== 'ativo')       tags.appendChild(tag('Afastado','neutral'));
   if(semDireito) tags.appendChild(tag('Perda de direito','bad'));
   else if(r.modo === 'trabalhadas') tags.appendChild(tag(`Férias Trabalhadas ${r.dias_gozo} dias`,'bad'));
@@ -9879,7 +9936,7 @@ function travarFicha(livre){
 function campoSituacao(f, periodo){
   const d = el('div');
   const k = el('div','k'); k.textContent = 'Situação'; d.appendChild(k);
-  const ROT = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade' };
+  const ROT = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade', desligado:'Desligado' };
 
   /* 11/10: Situação e Registrar retorno são caixinhas separadas no painel de
      Permissões — quem só registra retorno vê a situação escrita e o botão. */
@@ -11297,6 +11354,7 @@ function situacaoTexto(r){
   const t = [];
   if(r.congelado) t.push(r.motivo_congelado || 'Demitido');
   else if(r.situacao === 'maternidade') t.push('Licença Maternidade');
+  else if(r.situacao === 'desligado') t.push('Desligado');
   else if(r.situacao && r.situacao !== 'ativo') t.push('Afastado');
   const semDireito = r.dias_gozo === 0;
   if(semDireito) t.push('Perda de direito');
@@ -11430,15 +11488,27 @@ $('#h-limpar').onclick = () => { $('#h-q').value = ''; $('#h-op').value = ''; de
 
 async function carregarHistorico(){
   $('#hist-box').innerHTML = '<div class="empty">Carregando…</div>';
-  const { data, error } = await sb.from('historico')
-    .select('*').order('quando', {ascending:false}).limit(500);
-  if(error){ $('#hist-box').innerHTML = '<div class="empty">Não foi possível carregar: ' +
-      escapar(error.message) + '</div>'; return; }
-  HIST = data || [];
+  // fica tudo visível por 365 dias contando da data do registro — antes parava
+  // sempre nos 500 mais recentes e coisa mais antiga (ainda dentro do ano) sumia
+  const corte = new Date(Date.now() - 365*24*60*60*1000).toISOString();
+  const pagina = 1000;
+  let tudo = [], de = 0;
+  for(;;){
+    const { data, error } = await sb.from('historico')
+      .select('*').gte('quando', corte)
+      .order('quando', {ascending:false}).order('id', {ascending:false})
+      .range(de, de + pagina - 1);
+    if(error){ $('#hist-box').innerHTML = '<div class="empty">Não foi possível carregar: ' +
+        escapar(error.message) + '</div>'; return; }
+    tudo = tudo.concat(data || []);
+    if(!data || data.length < pagina) break;
+    de += pagina;
+  }
+  HIST = tudo;
   desenharHistorico();
 }
 
-const SITUACAO_ROTULO = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade' };
+const SITUACAO_ROTULO = { ativo:'Ativo', afastado:'Afastado', maternidade:'Licença Maternidade', desligado:'Desligado' };
 
 function valorLegivel(campo, v){
   if(campo === 'sar2g_1' || campo === 'sar2g_2' || campo === 'ferias_combinadas')
@@ -11592,6 +11662,149 @@ async function ativarDemitido(h, btn){
   aviso(`Ativado · ${alvo} voltou para a programação`);
   await carregar();
   await carregarHistorico();
+}
+
+/* -------------------- Solicitações de férias -------------------- */
+/* O supervisor escreve ou grava um áudio (a fala vira texto na hora, com o reconhecimento de voz do
+   próprio navegador — nada sai da tela como áudio); quem já pode editar a Programação de Férias
+   vê os pedidos de todo mundo e marca Atendida/Recusada. Quem só manda vê os próprios. */
+/* liga o formulário de solicitação (textarea + gravar + enviar) do modal aos seus elementos */
+function solicSuportaFala(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar){
+  let reconhece = null;
+  function alternarGravacao(){
+    if(reconhece){ reconhece.stop(); return; }
+    if(!solicSuportaFala()){
+      msgEl.textContent = 'Este navegador não grava áudio com transcrição. Escreva o pedido no campo de texto.';
+      msgEl.className = 'solic-msg erro';
+      return;
+    }
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new Rec();
+    r.lang = 'pt-BR'; r.interimResults = false; r.continuous = true;
+    const base = txt.value.trim();
+    const parar = () => { gravandoEl.hidden = true; gravarBtn.textContent = 'Gravar áudio'; gravarBtn.classList.remove('gravando'); reconhece = null; };
+    r.onresult = e => {
+      let texto = '';
+      for(let i = e.resultIndex; i < e.results.length; i++) texto += e.results[i][0].transcript;
+      txt.value = (base ? base + ' ' : '') + texto.trim();
+    };
+    r.onerror = parar;
+    r.onend = parar;
+    r.start();
+    reconhece = r;
+    gravandoEl.hidden = false;
+    gravarBtn.textContent = 'Parar a gravação'; gravarBtn.classList.add('gravando');
+  }
+  gravarBtn.onclick = alternarGravacao;
+
+  async function enviar(){
+    const descricao = txt.value.trim();
+    if(!descricao){ msgEl.textContent = 'Escreva ou grave a solicitação antes de enviar.'; msgEl.className = 'solic-msg erro'; return; }
+    enviarBtn.disabled = true;
+    msgEl.textContent = 'Enviando…'; msgEl.className = 'solic-msg';
+    try{
+      const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-criar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jarvisToken() },
+        body: JSON.stringify({ descricao })
+      });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+      txt.value = '';
+      msgEl.textContent = 'Solicitação enviada!'; msgEl.className = 'solic-msg ok';
+      if(aoEnviar) await aoEnviar();
+    }catch(e){
+      msgEl.textContent = 'Não consegui enviar: ' + ((e && e.message) || e); msgEl.className = 'solic-msg erro';
+    }finally{ enviarBtn.disabled = false; }
+  }
+  enviarBtn.onclick = enviar;
+}
+solicLigarForm($('#solicm-texto'), $('#solicm-gravar'), $('#solicm-gravando'), $('#solicm-enviar-btn'), $('#solicm-enviar-msg'), carregarSolicitacoes);
+
+/* atalho na Programação: abre o modal com o que cada um pode — enviar (quem supervisiona/é admin),
+   revisar (quem já pode editar a Programação), ou os dois, se a pessoa for as duas coisas.
+   Quem revisa já vê tudo (inclusive os próprios pedidos) na lista de baixo, então "Suas solicitações"
+   só aparece para quem manda mas NÃO revisa — senão o próprio pedido apareceria duas vezes. */
+$('#nav-solic-rapido').onclick = () => {
+  $('#solicm-enviar-msg').textContent = ''; $('#solicm-enviar-msg').className = 'solic-msg';
+  $('#solicm-enviar').hidden = !EU.solicitante;
+  $('#solicm-minhas').hidden = EU.revisor;
+  $('#solicm-revisar').hidden = !EU.revisor;
+  $('#solic-modal').showModal();
+  carregarSolicitacoes();
+};
+$('#solicm-fechar').onclick = () => $('#solic-modal').close();
+
+/* lista de quem manda, acompanhando o próprio pedido: mostra o status (igual ao Histórico) */
+const SOLIC_ROTULO = { pendente: 'Pendente', atendida: 'Aceita', recusada: 'Recusada' };
+const SOLIC_OP = { pendente: 'alteracao', atendida: 'inclusao', recusada: 'exclusao' };
+function solicCartao(s){
+  const d = new Date(s.criado_em);
+  const div = el('div', 'solic-item');
+  div.innerHTML = `<div class="solic-cab"><span class="op ${SOLIC_OP[s.status] || 'alteracao'}">${SOLIC_ROTULO[s.status] || s.status}</span>` +
+    `<span class="solic-quando">${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>` +
+    `<div class="solic-desc">${escapar(s.descricao)}</div>`;
+  return div;
+}
+/* lista de quem revisa: só o pedido pendente, de quem, e os botões — igual um alerta a resolver */
+function solicCartaoRevisar(s){
+  const div = el('div', 'solic-item');
+  div.innerHTML = `<div class="solic-cab"><b>${escapar(s.supervisor_nome)}</b></div>` +
+    `<div class="solic-desc">${escapar(s.descricao)}</div>`;
+  const acoes = el('div', 'solic-decisao');
+  const ok = el('button', 'solic-btn'); ok.type = 'button'; ok.textContent = 'Aceitar';
+  ok.onclick = () => solicResponder(s.id, 'atendida', div);
+  const nao = el('button', 'solic-btn solic-btn-sec'); nao.type = 'button'; nao.textContent = 'Recusar';
+  nao.onclick = () => solicResponder(s.id, 'recusada', div);
+  acoes.appendChild(ok); acoes.appendChild(nao);
+  div.appendChild(acoes);
+  return div;
+}
+async function solicResponder(id, status, div){
+  div.style.opacity = '.5';
+  try{
+    const r = await fetch('/api/rh?modulo=ferias&t=solicitacao-responder', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jarvisToken() },
+      body: JSON.stringify({ id, status })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+    await carregarSolicitacoes();
+  }catch(e){
+    div.style.opacity = '';
+    aviso('Não consegui marcar: ' + ((e && e.message) || e), true);
+  }
+}
+/* o botão "Solicitações" pisca com o número de pedidos pendentes, igual ao botão Alertas */
+function atualizarContadorSolicitacoes(n){
+  const b = $('#n-solic'), nav = $('#nav-solic-rapido');
+  if(!b || !nav) return;
+  b.hidden = !n;
+  b.textContent = n;
+  nav.classList.toggle('pisca', n > 0);
+}
+async function carregarSolicitacoes(){
+  if(!EU.solicitante && !EU.revisor) return;
+  try{
+    const r = await fetch('/api/rh?modulo=ferias&t=solicitacoes-listar', { headers: { Authorization: 'Bearer ' + jarvisToken() } });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+    if(EU.revisor){
+      const pendentes = j.linhas.filter(s => s.status === 'pendente');
+      atualizarContadorSolicitacoes(pendentes.length);
+      const box = $('#solicm-todas-box'); box.innerHTML = '';
+      if(!pendentes.length) box.innerHTML = '<div class="empty">Nenhuma solicitação pendente.</div>';
+      else pendentes.forEach(s => box.appendChild(solicCartaoRevisar(s)));
+    }
+    if(EU.solicitante && !EU.revisor){
+      const box = $('#solicm-minhas-box'); box.innerHTML = '';
+      if(!j.linhas.length) box.innerHTML = '<div class="empty">Você ainda não mandou nenhuma solicitação.</div>';
+      else j.linhas.forEach(s => box.appendChild(solicCartao(s)));
+    }
+  }catch(e){
+    const box = $('#solicm-todas-box') || $('#solicm-minhas-box');
+    if(box) box.innerHTML = '<div class="empty">Não consegui carregar: ' + escapar((e && e.message) || String(e)) + '</div>';
+  }
 }
 
 /* -------------------- eventos de filtro -------------------- */
@@ -13121,6 +13334,8 @@ document.addEventListener('DOMContentLoaded', function() {
 #aso-imp details{margin-top:10px} #aso-imp summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 #aso-imp .imp-pe{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line-2)}
 #aso-imp .imp-erro{color:var(--crit);font-size:13.5px;margin:10px 0 0}
+#aso-imp input[type=date]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px}
+#aso-imp input[type=text]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;width:100%;max-width:320px}
 #tela-aso .aso-edita{display:inline-flex;align-items:center;gap:5px}
 #tela-aso .aso-edita .campo-data{width:152px;flex:none}
 #tela-aso .aso-edita input[type=date]{font:inherit;font-size:13px;height:30px;width:100%;box-sizing:border-box;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink)}
@@ -13387,8 +13602,14 @@ function asoTitulo(){
   return p.join(' — ');
 }
 
-/* Importar o relatório "Relação de exames a vencer" (Excel): lê o arquivo, mostra o que vai mudar e só grava depois do OK */
+/* Importar dados do ASO: relatório em Excel ("Relação de exames a vencer" ou "Convocação de Exames"),
+   OU a foto/PDF do ASO de 1 colaborador (OCR local, lê matrícula/nome/data e mostra pra conferir —
+   o arquivo em si nunca fica gravado em lugar nenhum). Mesmo botão, mesmo modal: o tipo do arquivo
+   escolhido decide qual dos dois caminhos é seguido. Em todo caso só grava depois do OK na tela. */
 var ASO_IMP = { arquivo:'', plano:null };
+var ASO_DOC = { resp:null, funcionarioId:null };
+var ASO_DOC_QUEUE = []; // arquivos de documento ainda por ler, quando mais de um é escolhido de uma vez
+var ASO_DOC_TOTAL = 0;
 function asoImpChamar(simular){
   return fetch('/api/rh?modulo=ferias&t=aso-importar', { method:'POST',
     headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
@@ -13396,30 +13617,48 @@ function asoImpChamar(simular){
       return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
     });
 }
+function asoDocChamar(arquivo, mime){
+  return fetch('/api/rh?modulo=ferias&t=aso-documento', { method:'POST',
+    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+    body: JSON.stringify({ arquivo: arquivo, mime: mime }) }).then(jarvisExpirou).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, j:j }; });
+    });
+}
 function asoImpCaixa(){
   var o = $('#aso-imp');
   if(o) return o;
   o = document.createElement('div'); o.id = 'aso-imp';
-  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar relatório do ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
+  o.innerHTML = '<div class="imp-cx" role="dialog" aria-modal="true" aria-labelledby="imp-tit"><div class="imp-cab"><h3 id="imp-tit">Importar dados para atualizar ASO</h3><button type="button" class="imp-x" aria-label="Fechar">×</button></div><div class="imp-corpo" id="imp-corpo"></div><div class="imp-pe" id="imp-pe"></div></div>';
   document.body.appendChild(o);
   o.querySelector('.imp-x').onclick = asoImpFechar;
   o.addEventListener('mousedown', function(e){ if(e.target === o && !o.dataset.ocupado) asoImpFechar(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && o.classList.contains('on') && !o.dataset.ocupado) asoImpFechar(); });
   return o;
 }
-function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; }
+function asoImpFechar(){ var o = $('#aso-imp'); if(o){ o.classList.remove('on'); delete o.dataset.ocupado; } ASO_IMP = { arquivo:'', plano:null }; ASO_DOC = { resp:null, funcionarioId:null }; ASO_DOC_QUEUE = []; ASO_DOC_TOTAL = 0; }
 function asoImpEscolher(erro){
   ASO_IMP = { arquivo:'', plano:null };
-  $('#imp-corpo').innerHTML = '<p class="imp-nota">Escolha o relatório <b>Relação de exames a vencer</b> em Excel. Aceita dois modelos: <b>Código</b>, <b>Nome do Funcionario</b> e <b>Últ.Exame</b>; ou o de Convocação de Exames, com <b>Empresa</b>, <b>Nome</b> e <b>Refazer em</b> (o último periódico é 365 dias antes dessa data). O sistema mostra o que vai mudar e só grava depois do seu OK. Se a data do relatório for mais antiga que a do sistema, fica a do sistema.</p>' +
-    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls"></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
+  ASO_DOC = { resp:null, funcionarioId:null };
+  ASO_DOC_QUEUE = []; ASO_DOC_TOTAL = 0;
+  $('#imp-corpo').innerHTML = '<p class="imp-nota">Importe o documento para atualizar os exames periódicos realizados. O sistema mostra o que vai mudar e só grava depois do seu OK.</p>' +
+    '<div class="imp-arq"><input type="file" id="imp-arq" accept=".xlsx,.xls,.pdf,.jpg,.jpeg,image/jpeg,application/pdf" multiple></div>' + (erro ? '<p class="imp-erro">' + escapar(erro) + '</p>' : '');
   $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-cancela">Cancelar</button>';
   $('#imp-cancela').onclick = asoImpFechar;
   $('#imp-arq').onchange = asoImpLer;
 }
 function asoImpAbrir(){ asoImpCaixa().classList.add('on'); asoImpEscolher(); }
 function asoImpLer(){
-  var f = this.files && this.files[0];
-  if(!f) return;
+  var arquivos = Array.prototype.slice.call(this.files || []);
+  if(!arquivos.length) return;
+  var ehDoc = function(f){ return /\.(pdf|jpe?g)$/i.test(f.name) || /^(application\/pdf|image\/jpeg)$/i.test(f.type); };
+  if(arquivos.length > 1){
+    if(!arquivos.every(ehDoc)){ asoImpEscolher('Selecione vários arquivos só quando forem fotos/PDFs do ASO. O relatório em Excel é escolhido sozinho.'); return; }
+    ASO_DOC_TOTAL = arquivos.length;
+    ASO_DOC_QUEUE = arquivos.slice(1);
+    return asoDocLerArquivo(arquivos[0]);
+  }
+  var f = arquivos[0];
+  if(ehDoc(f)){ ASO_DOC_TOTAL = 1; ASO_DOC_QUEUE = []; return asoDocLerArquivo(f); }
   if(f.size > 3 * 1024 * 1024){ asoImpEscolher('O arquivo é grande demais. Envie o relatório em Excel, sem outras planilhas.'); return; }
   var fr = new FileReader();
   fr.onload = async function(){
@@ -13472,6 +13711,92 @@ async function asoImpGravar(){
   }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
 }
 $('#aso-importar').onclick = asoImpAbrir;
+
+/* Caminho da foto/PDF do ASO de 1 colaborador (OCR local): reaproveita o modal #aso-imp acima.
+   O arquivo em si nunca fica gravado em lugar nenhum; quem grava de fato é a mesma rota t=aso-ultimo
+   da edição manual, só depois da conferência na tela. */
+function asoDocProgresso(){
+  return ASO_DOC_TOTAL > 1 ? ' (arquivo ' + (ASO_DOC_TOTAL - ASO_DOC_QUEUE.length) + ' de ' + ASO_DOC_TOTAL + ')' : '';
+}
+function asoDocBotoes(podeGravar){
+  $('#imp-pe').innerHTML = '<button type="button" class="btn" id="imp-outro">' + (ASO_DOC_QUEUE.length ? 'Pular este' : 'Escolher outro arquivo') + '</button>' +
+    '<button type="button" class="btn" id="imp-cancela">Cancelar</button>' +
+    (podeGravar ? '<button type="button" class="btn primary" id="doc-ok">Confirmar e gravar</button>' : '');
+  $('#imp-outro').onclick = function(){ if(ASO_DOC_QUEUE.length) asoDocLerArquivo(ASO_DOC_QUEUE.shift()); else asoImpEscolher(); };
+  $('#imp-cancela').onclick = asoImpFechar;
+  if(podeGravar) $('#doc-ok').onclick = asoDocGravar;
+}
+function asoDocMensagem(erro){
+  ASO_DOC = { resp:null, funcionarioId:null };
+  $('#imp-corpo').innerHTML = '<p class="imp-erro">Não consegui ler esse documento' + asoDocProgresso() + '. ' + escapar(erro || '') + '</p>';
+  asoDocBotoes(false);
+}
+function asoDocLerArquivo(f){
+  if(f.size > 3 * 1024 * 1024){ asoDocMensagem('O arquivo é grande demais. Tente uma foto com menos resolução.'); return; }
+  var fr = new FileReader();
+  fr.onload = async function(){
+    var arquivo = String(fr.result).split(',')[1] || '';
+    $('#imp-corpo').innerHTML = '<p class="imp-nota">Lendo o documento' + asoDocProgresso() + '… pode levar alguns segundos.</p>'; $('#imp-pe').innerHTML = '';
+    try{
+      var r = await asoDocChamar(arquivo, f.type);
+      if(!r.ok){ asoDocMensagem(r.j.message || r.j.erro || ('Não foi possível ler o documento (' + r.status + ').')); return; }
+      ASO_DOC.resp = r.j; asoDocConferir();
+    }catch(e){ asoDocMensagem('Não foi possível ler o documento. Confira a internet e tente de novo.'); }
+  };
+  fr.onerror = function(){ asoDocMensagem('Não consegui abrir o arquivo.'); };
+  fr.readAsDataURL(f);
+}
+function asoDocConferir(){
+  var j = ASO_DOC.resp, lido = j.lido || {};
+  if(j.status === 'sem_cadastro'){
+    asoDocMensagem('Não encontrei no cadastro o colaborador lido' + (lido.nome ? (' (' + escapar(lido.nome) + ')') : '') + '. Edite manualmente na aba ASO, se precisar.');
+    return;
+  }
+  var aviso1 = { varios_candidatos:'Mais de um colaborador com esse nome: escolha quem é.',
+    sem_data:'Não consegui ler a data do exame com certeza: confira e digite abaixo.', mais_antiga:'Essa data é mais antiga que a já registrada no sistema.',
+    igual:'Essa já é a data registrada no sistema.' }[j.status] || '';
+  var h = '<p class="imp-nota">Lido do documento' + asoDocProgresso() + ': <b>' + (lido.nome ? escapar(lido.nome) : '— (nome não lido)') + '</b>' +
+    (lido.matricula ? ' · matrícula ' + escapar(lido.matricula) : '') + '</p>';
+  if(aviso1) h += '<p class="imp-erro">' + aviso1 + '</p>';
+
+  ASO_DOC.funcionarioId = (j.funcionario && j.funcionario.id) || null;
+  var podeGravar = false;
+  if(j.status === 'varios_candidatos'){
+    h += '<div class="imp-tab"><table><thead><tr><th>RE</th><th>Colaborador</th><th></th></tr></thead><tbody>' +
+      j.candidatos.map(function(c){ return '<tr><td>' + c.codigo + '</td><td class="nm">' + escapar(c.nome) + '</td><td><button type="button" class="btn doc-esc" data-id="' + c.id + '">Escolher</button></td></tr>'; }).join('') + '</tbody></table></div>';
+  } else if(j.funcionario){
+    h += '<p class="imp-nota">Colaborador: <b>' + escapar(j.funcionario.nome) + '</b> (RE ' + j.funcionario.codigo + ')' + (j.atual ? ' · hoje: ' + dbr(j.atual) : ' · sem data registrada ainda') + '</p>' +
+      '<p class="imp-nota">Data do exame:</p><input type="date" id="doc-data" value="' + (lido.data || '') + '">';
+    podeGravar = true;
+  }
+  $('#imp-corpo').innerHTML = h;
+  asoDocBotoes(podeGravar);
+  document.querySelectorAll('.doc-esc').forEach(function(b){
+    b.onclick = function(){
+      var c = j.candidatos.find(function(x){ return String(x.id) === b.dataset.id; });
+      ASO_DOC.resp = Object.assign({}, j, { funcionario:c, candidatos:[], status:'atualizar', atual:null });
+      asoDocConferir();
+    };
+  });
+}
+async function asoDocGravar(){
+  var data = $('#doc-data').value;
+  if(!ASO_DOC.funcionarioId){ aviso('Escolha um colaborador válido.', true); return; }
+  if(!data){ aviso('Informe a data do exame.', true); return; }
+  var o = $('#aso-imp'), ok = $('#doc-ok');
+  o.dataset.ocupado = '1'; $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = true; }); ok.textContent = 'Gravando…';
+  try{
+    var r = await fetch('/api/rh?modulo=ferias&t=aso-ultimo', { method:'POST',
+      headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + jarvisToken() },
+      body: JSON.stringify({ funcionario_id: ASO_DOC.funcionarioId, ultimo_exame: data }) }).then(jarvisExpirou);
+    var j = await r.json().catch(function(){ return {}; });
+    delete o.dataset.ocupado;
+    if(!r.ok){ aviso(j.message || j.erro || ('Não foi possível gravar (' + r.status + ').'), true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; return; }
+    aviso(j.mudou ? 'ASO atualizado.' : 'Já estava com essa data.');
+    await asoCarregar();
+    if(ASO_DOC_QUEUE.length) asoDocLerArquivo(ASO_DOC_QUEUE.shift()); else asoImpFechar();
+  }catch(e){ delete o.dataset.ocupado; aviso('Não foi possível gravar. Confira a internet e tente de novo.', true); $('#imp-pe').querySelectorAll('button').forEach(function(b){ b.disabled = false; }); ok.textContent = 'Tentar de novo'; }
+}
 
 $('#aso-excel').onclick = function(){
   var l = asoNaTela();
@@ -13983,6 +14308,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
   function rhGente(){
     var vistos = {}, l = [];
     (typeof LINHAS !== 'undefined' ? LINHAS : []).forEach(function(r){
+      if(r.situacao === 'desligado') return;   // desligado só fica na Programação (férias que já aconteceram), nunca em Aniversariantes/Colaboradores
       var k = String(r.codigo);
       if(vistos[k]) return; vistos[k] = 1; l.push(r);
     });
