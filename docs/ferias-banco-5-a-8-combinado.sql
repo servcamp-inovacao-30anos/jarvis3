@@ -376,11 +376,10 @@ begin
 end
 $function$;
 
--- vw_escala: MESMAS colunas e MESMA ordem da view que esta em producao (43 colunas, incluindo
--- data_limite, prazo_legal, dias_gozo, grupo, alerta, excecao_ok e dias_ate_prazo - a tela usa
--- todas). A unica mudanca e a retirada do filtro final, que escondia um periodo de mes fechado
--- quando ja havia uma foto 'Demitido' no Historico. Sem o filtro, o desligado continua
--- aparecendo so nas ferias que ja aconteceram (a Programacao futura dele sai no demitir()).
+-- vw_escala: MESMAS 43 colunas, na MESMA ordem da view de producao, e COM o filtro dos demitidos
+-- (esconde o periodo de quem foi desligado quando o mes ja fechou e a 'foto' dele ja esta no
+-- Historico - vw_historica). Assim a ferias que ja aconteceu aparece UMA vez so, na linha
+-- congelada (Demitido), e nao duas (a linha viva + a congelada).
 create or replace view public.vw_escala AS
  SELECT p.id AS periodo_id,
     f.id AS funcionario_id,
@@ -464,7 +463,10 @@ create or replace view public.vw_escala AS
     p.ferias_combinadas,
     p.cobertura_2
    FROM periodos p
-     JOIN funcionarios f ON f.id = p.funcionario_id;
+     JOIN funcionarios f ON f.id = p.funcionario_id
+  WHERE NOT ((EXISTS ( SELECT 1
+           FROM programacao_historica ph
+          WHERE ph.codigo = f.codigo AND ph.inicio_aquisitivo = p.inicio_aquisitivo AND ph.motivo = 'Demitido'::text)) AND NOT (p.data_saida IS NOT NULL AND NOT mes_travado(p.data_saida) OR p.data_saida_2 IS NOT NULL AND NOT mes_travado(p.data_saida_2)));
 
 notify pgrst, 'reload schema';
 

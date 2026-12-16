@@ -119,13 +119,17 @@ continuam valendo). Ou rodar **separado, nesta ordem**, cada uma no SQL Editor d
 3. `docs/ferias-banco-7-demitir-preserva-mes-fechado.sql` — redesenha o `demitir()` por cima da correção
    acima: a férias que já aconteceu (mês fechado, com ou sem Sar2G) deixa de ser apagada e continua
    aparecendo normal no mês dela; só a parte futura sai da programação. O cadastro vira `situacao =
-   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Recria a `vw_escala` com as mesmas 43 colunas da produção (só sem o filtro dos demitidos). Depende da
+   'desligado'` em vez de ser excluído; o Histórico continua recebendo o registro da demissão. Recria a `vw_escala` com as mesmas 43 colunas da produção (com o filtro dos demitidos, para a férias de mês fechado aparecer uma vez só). Depende da
    migração 6 já ter rodado (reaproveita a mesma trava `jarvis.ignora_trava_mes`).
 4. `docs/ferias-banco-8-limpar-historico-servix.sql` — apaga do Histórico as linhas da sincronização
    automática de permissões (Servix) ("ALTEROU registro 0 · permissões (Servix)") já gravadas antes da
    correção do código (commit `d5c145f`, 11/12/2026). Essa correção **também ainda não foi publicada em
    main** — até a branch ser mesclada, a produção continua gravando linhas novas desse tipo a cada
    sincronização. Pode rodar a qualquer momento, independente das outras três.
+
+5. `docs/ferias-banco-9-vw-escala-esconde-demitido.sql` — correção da 7 (15/12/2026): sem o filtro, o desligado
+   com férias em mês fechado aparecia em **duas linhas** na Programação (a viva e a congelada "Demitido").
+   Quem já rodou a 7 antes dessa correção roda só este arquivo.
 
 Depois de rodar as quatro, conferir uma demissão de teste (RE com férias em mês fechado) e reativar pelo
 Histórico, para ver se a situação volta para "Ativo" sem precisar restaurar nada; e conferir que a
