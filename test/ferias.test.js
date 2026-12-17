@@ -811,6 +811,16 @@ test("áudio da solicitação: botão Apagar limpa o texto e cancela a gravaçã
   assert.ok(/txt\.value = '';\s*\n\s*msgEl\.textContent = ''/.test(f), "limpa o texto e o aviso");
 });
 
+test("áudio da solicitação: corrigir uma palavra no campo (mesmo gravando) para a gravação e mantém a correção", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  const i = f.indexOf("txt.addEventListener('input', () => {");
+  assert.ok(i > 0, "ouve a digitação no campo do pedido");
+  const trecho = f.slice(i, i + 400);
+  assert.ok(/if\(!reconhece\) return;/.test(trecho), "só age se estiver gravando");
+  assert.ok(/r\.onresult = null;[\s\S]*r\.abort\(\)/.test(trecho), "ignora a fala que ainda chegar, para não apagar a correção");
+  assert.ok(trecho.includes("pararUI()"), "volta o botão para Gravar áudio");
+});
+
 test("solicitações: 'Em pauta' deixa o pedido pendente para a reunião e depois ainda pode ser aceito ou recusado", async () => {
   ferias.limparMarcas();
   const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true }] });

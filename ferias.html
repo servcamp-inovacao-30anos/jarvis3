@@ -11828,6 +11828,15 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar, 
   }
   if(apagarBtn) apagarBtn.onclick = apagar;
   txt.addEventListener('input', atualizaApagar);
+  // Corrigir uma palavra com o dedo/teclado enquanto ainda grava: para a gravação, senão a próxima fala
+  // reescreveria o campo e a correção sumiria. O que já estava no campo (com a correção) é mantido.
+  txt.addEventListener('input', () => {
+    if(!reconhece) return;
+    const r = reconhece;
+    r.onresult = null; r.onerror = null; r.onend = null;
+    try{ r.abort(); }catch(e){}
+    if(pararUI) pararUI();
+  });
   atualizaApagar();
 
   async function enviar(){
