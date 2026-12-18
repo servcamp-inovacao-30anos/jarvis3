@@ -94,59 +94,21 @@ module.exports = async function handler(req, res) {
       // batimento em vez de virarem chamadas próprias: rh_vagas tem +1200 linhas
       // e baixá-las inteiras a cada carregamento, só para exibir um número,
       // seria desperdício. Aqui volta apenas o essencial.
-      const [pr, mr, sr, vr, lr, hr, sc, ex, fc, rc] = await Promise.all([
+      // Leve, a cada batimento: presença, chat e a data da última planilha.
+      const [pr, mr, sr] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/app_users?select=user_key,presence_page,presence_at`, { headers }),
         fetch(`${SUPABASE_URL}/rest/v1/hq_mensagens?select=id,user_key,nome,texto,para,criado_em&order=criado_em.desc&limit=80${filtro}`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/dashboard_snapshots?select=created_at&order=created_at.desc&limit=1`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/rh_vagas?select=id&status=not.in.(%22PREENCHIDA%22,%22CANCELADA%22)`, { headers }),
-        // duracao_min entra aqui para a Visão Geral poder mostrar o tempo médio
-        // de conversa sem precisar abrir a guia Ligações.
-        fetch(`${SUPABASE_URL}/rest/v1/lig_contatos?select=id,colaborador,data_contato,criado_em,duracao_min&limit=5000`, { headers }),
-        // série do quadro de pessoal: 1 linha por dia, ~365/ano — leve o bastante
-        // para vir junto em vez de virar uma consulta própria. Os 400 dias MAIS RECENTES (desc, e a
-        // lista é desvirada abaixo): em ordem crescente com limite, a série congelaria no 400º dia, e
-        // é dela que sai o quadro médio do Turnover (assets/turnover).
-        fetch(`${SUPABASE_URL}/rest/v1/hist_efetivo?select=dia,ativos&order=dia.desc&limit=400`, { headers }),
-        // Saúde do Cliente: ~128 linhas já calculadas no banco. Vem de carona
-        // aqui porque depende de 81 dias de histórico, e o navegador só tem a
-        // planilha atual (~20 dias) — não daria para calcular no front.
-        fetch(`${SUPABASE_URL}/rest/v1/rpc/saude_clientes`, {
-          method: "POST", headers, body: JSON.stringify({ dias: 30 })
-        }),
-        // RH e Comercial da Visao Geral: cinco numeros do mes corrente
-        fetch(`${SUPABASE_URL}/rest/v1/rpc/vg_extras`, { method: "POST", headers, body: "{}" }),
-        // Código que a apuração das faltas deu às faltas recentes que NÃO são injustificadas (abonada, afastamento,
-        // demitido, feedback baixado): o card Ligações da Visão Geral só cobra contato de falta injustificada, igual à guia.
-        fetch(`${SUPABASE_URL}/rest/v1/fm_faltas?select=re,data,nome,codigo&codigo=in.(A,J,L,AF,D,T)&data=gte.${new Date(Date.now() - 3 * 3600000 - 120 * 86400000).toISOString().slice(0, 10)}&order=data.desc&limit=4000`, { headers }),
-        // resultado de cada contato do Feedback de Faltas: tentativa sem conversa não tira ninguém da fila do card
-        fetch(`${SUPABASE_URL}/rest/v1/fm_auditoria?select=chave,depois&entidade=eq.lig_contato&acao=eq.LIG_RESULTADO&order=id.asc&limit=10000`, { headers })
+        fetch(`${SUPABASE_URL}/rest/v1/dashboard_snapshots?select=created_at&order=created_at.desc&limit=1`, { headers })
       ]);
       const presenca = pr.ok ? await pr.json() : [];
       const msgs = mr.ok ? await mr.json() : [];
       let planilha = null;
       if (sr.ok) { const snap = await sr.json().catch(() => []); planilha = (snap && snap[0] && snap[0].created_at) || null; }
-      let vagasAbertas = null;
-      if (vr.ok) { const v = await vr.json().catch(() => null); if (Array.isArray(v)) vagasAbertas = v.length; }
-      let ligContatos = [];
-      if (lr.ok) { const l = await lr.json().catch(() => []); if (Array.isArray(l)) ligContatos = l; }
-      if (rc && rc.ok) {
-        const ev = await rc.json().catch(() => []), ult = {};
-        if (Array.isArray(ev)) ev.forEach(e => { ult[String(e.chave)] = e.depois && e.depois.resultado; });
-        const TENTATIVA = new Set(Object.entries(require("./_lig_regras").RESULTADOS).filter(([, v]) => v.grupo === "tentativa").map(([k]) => k));
-        ligContatos = ligContatos.map(c => (TENTATIVA.has(ult[String(c.id)]) ? { ...c, tentativa: true } : c));
-      }
-      const ligCodigos = {};
-      if (fc && fc.ok) {
-        const f = await fc.json().catch(() => []);
-        const prim = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim().split(/\s+/)[0] || "";
-        if (Array.isArray(f)) f.forEach(x => { ligCodigos[String(x.re).replace(/^0+(?=\d)/, "") + "|" + prim(x.nome) + "|" + String(x.data).slice(0, 10)] = x.codigo; });
-      }
-      let histEfetivo = [];
-      if (hr.ok) { const h = await hr.json().catch(() => []); if (Array.isArray(h)) histEfetivo = h.reverse(); } // do mais antigo para o mais novo
-      let saudeClientes = [];
-      if (sc.ok) { const c = await sc.json().catch(() => []); if (Array.isArray(c)) saudeClientes = c; }
-      let extras = null;
-      if (ex.ok) { extras = await ex.json().catch(() => null); }
+      // Pesado: os cards da Visão Geral. Iguais para todo mundo, então ficam guardados (CACHE_VG, abaixo)
+      // em vez de ir ao banco a cada 15 s por aba aberta. Saúde do Cliente e quadro de pessoal só mudam com
+      // planilha nova; vagas, ligações e os números do RH/Comercial podem mudar à mão, então valem 2 minutos.
+      const { vagasAbertas, ligContatos, ligCodigos, extras } = await cacheVg("rapido", planilha, VG_TTL_CURTO, () => cardsMudamAMao(SUPABASE_URL, headers));
+      const { histEfetivo, saudeClientes } = await cacheVg("planilha", planilha, VG_TTL_LONGO, () => cardsDaPlanilha(SUPABASE_URL, headers));
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({
         presenca,
@@ -210,3 +172,69 @@ module.exports = async function handler(req, res) {
   res.setHeader("Allow", "GET, POST");
   return res.status(405).json({ error: "Método não permitido." });
 };
+
+/* Cache dos cards da Visão Geral (batimento de 15 s). Até 18/12/2026 cada batimento, de cada aba aberta,
+   rodava vg_extras e saude_clientes no banco (as duas abrem a planilha inteira) e baixava ~15 mil linhas de
+   ligações e auditoria: 63% de todo o tempo do Supabase e quase todo o tráfego de saída. O resultado é o
+   mesmo para todos, então fica guardado nesta instância da função: muda quando chega planilha nova ou
+   quando passa o prazo. Falha no banco não fica guardada. */
+const VG_TTL_CURTO = 2 * 60000, VG_TTL_LONGO = 30 * 60000;
+const CACHE_VG = {};
+async function cacheVg(grupo, planilha, ttl, buscar) {
+  const c = CACHE_VG[grupo], agora = Date.now();
+  if (c && c.planilha === planilha && agora - c.em < ttl) return c.dados;
+  if (c && c.buscando) return c.buscando; // pedidos ao mesmo tempo esperam a mesma busca
+  const buscando = buscar().then(r => { CACHE_VG[grupo] = r.ok ? { planilha, em: Date.now(), dados: r.dados } : (c ? { ...c, buscando: null } : undefined); return r.dados; },
+    e => { if (CACHE_VG[grupo]) CACHE_VG[grupo].buscando = null; throw e; });
+  CACHE_VG[grupo] = { ...(c || { planilha: null, em: 0, dados: null }), buscando };
+  return buscando;
+}
+async function cardsMudamAMao(SUPABASE_URL, headers) {
+  const [vr, lr, ex, fc, rc] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/rh_vagas?select=id&status=not.in.(%22PREENCHIDA%22,%22CANCELADA%22)`, { headers }),
+        // duracao_min entra aqui para a Visão Geral poder mostrar o tempo médio de conversa sem abrir a guia Ligações.
+        fetch(`${SUPABASE_URL}/rest/v1/lig_contatos?select=id,colaborador,data_contato,criado_em,duracao_min&limit=5000`, { headers }),
+        // RH e Comercial da Visao Geral: cinco numeros do mes corrente
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/vg_extras`, { method: "POST", headers, body: "{}" }),
+        // Código que a apuração das faltas deu às faltas recentes que NÃO são injustificadas (abonada, afastamento,
+        // demitido, feedback baixado): o card Ligações da Visão Geral só cobra contato de falta injustificada, igual à guia.
+        fetch(`${SUPABASE_URL}/rest/v1/fm_faltas?select=re,data,nome,codigo&codigo=in.(A,J,L,AF,D,T)&data=gte.${new Date(Date.now() - 3 * 3600000 - 120 * 86400000).toISOString().slice(0, 10)}&order=data.desc&limit=4000`, { headers }),
+        // resultado de cada contato do Feedback de Faltas: tentativa sem conversa não tira ninguém da fila do card
+        fetch(`${SUPABASE_URL}/rest/v1/fm_auditoria?select=chave,depois&entidade=eq.lig_contato&acao=eq.LIG_RESULTADO&order=id.asc&limit=10000`, { headers })
+  ]);
+      let vagasAbertas = null;
+      if (vr.ok) { const v = await vr.json().catch(() => null); if (Array.isArray(v)) vagasAbertas = v.length; }
+      let ligContatos = [];
+      if (lr.ok) { const l = await lr.json().catch(() => []); if (Array.isArray(l)) ligContatos = l; }
+      if (rc && rc.ok) {
+        const ev = await rc.json().catch(() => []), ult = {};
+        if (Array.isArray(ev)) ev.forEach(e => { ult[String(e.chave)] = e.depois && e.depois.resultado; });
+        const TENTATIVA = new Set(Object.entries(require("./_lig_regras").RESULTADOS).filter(([, v]) => v.grupo === "tentativa").map(([k]) => k));
+        ligContatos = ligContatos.map(c => (TENTATIVA.has(ult[String(c.id)]) ? { ...c, tentativa: true } : c));
+      }
+      const ligCodigos = {};
+      if (fc && fc.ok) {
+        const f = await fc.json().catch(() => []);
+        const prim = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim().split(/\s+/)[0] || "";
+        if (Array.isArray(f)) f.forEach(x => { ligCodigos[String(x.re).replace(/^0+(?=\d)/, "") + "|" + prim(x.nome) + "|" + String(x.data).slice(0, 10)] = x.codigo; });
+      }
+      let extras = null;
+      if (ex.ok) { extras = await ex.json().catch(() => null); }
+  return { ok: ex.ok && lr.ok, dados: { vagasAbertas, ligContatos, ligCodigos, extras } };
+}
+async function cardsDaPlanilha(SUPABASE_URL, headers) {
+  const [hr, sc] = await Promise.all([
+        // série do quadro de pessoal: os 400 dias MAIS RECENTES (desc, desvirada abaixo); dela sai o quadro médio do Turnover.
+        fetch(`${SUPABASE_URL}/rest/v1/hist_efetivo?select=dia,ativos&order=dia.desc&limit=400`, { headers }),
+        // Saúde do Cliente: ~128 linhas já calculadas no banco a partir de 81 dias de histórico.
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/saude_clientes`, {
+          method: "POST", headers, body: JSON.stringify({ dias: 30 })
+        })
+  ]);
+      let histEfetivo = [];
+      if (hr.ok) { const h = await hr.json().catch(() => []); if (Array.isArray(h)) histEfetivo = h.reverse(); } // do mais antigo para o mais novo
+      let saudeClientes = [];
+      if (sc.ok) { const c = await sc.json().catch(() => []); if (Array.isArray(c)) saudeClientes = c; }
+  return { ok: sc.ok, dados: { histEfetivo, saudeClientes } };
+}
+module.exports._limparCacheVg = () => { for (const k of Object.keys(CACHE_VG)) delete CACHE_VG[k]; };
