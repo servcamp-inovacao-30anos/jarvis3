@@ -1,0 +1,9 @@
+# O que está no repositório mas não é parte do site: a Vercel serve sem login tudo o que sobe.
+/docs
+/test
+/n8n
+/robo
+/wa-sac
+/supabase_schema.sql
+/.gitattributes
+*.md
