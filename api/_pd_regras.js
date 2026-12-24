@@ -7,26 +7,47 @@
 // Depois a coordenação move a pessoa entre as etapas, sempre com motivo. Tudo é evento na fm_auditoria:
 //   PD_ETAPA     { para, de, motivo, re, nome, entrada?, acordo?, alerta?, desligado? }  (o último de cada pessoa vale)
 //   PD_REGISTRO  { tipo: convocacao|nao_compareceu|conversa|ocorrencia, texto, forma?, data?, re, nome }
+//   PD_PENDENTE  { para, motivo, nao_recontratar?, re, nome }  Demitir/Black List de quem não é a responsável: espera a confirmação, a etapa NÃO muda
+//   PD_CONFIRMACAO { decisao: recusar|cancelar, motivo, re, nome }  encerra a pendência sem mudar de etapa (confirmar vira um PD_ETAPA da responsável)
+//   PD_AVISO     chave = id do aviso (ver avisos())  o aviso já foi enviado pelo WhatsApp do SAC
 "use strict";
 
 const L = require("./_lig_regras");
 
 const ACAO_ETAPA = "PD_ETAPA";
 const ACAO_REGISTRO = "PD_REGISTRO";
-const ETAPAS = { convocacao: "Chamados para conversar", acordo: "Em acordo", concluido: "Concluídos", alerta: "Em alerta", desligado: "Demitidos", blacklist: "Black List" };
+const ACAO_PENDENTE = "PD_PENDENTE";
+const ACAO_CONFIRMACAO = "PD_CONFIRMACAO";
+const ACAO_AVISO = "PD_AVISO";
+const ACOES = [ACAO_ETAPA, ACAO_REGISTRO, ACAO_PENDENTE, ACAO_CONFIRMACAO];
+const RESPONSAVEL = "Jussilene", LOGIN_RESPONSAVEL = "jussilenealmeida"; // responsável por todos os casos e quem confirma Demitir/Black List
+const PRAZO_DECISAO_DIAS = 3;       // dias úteis parado numa etapa que pede decisão antes de ficar "atrasado"
+const COBRAR_RH_DIAS_UTEIS = 3;     // demitido sem baixa no RH há mais de 3 dias úteis ganha destaque
+const AVISO_FIM_PERIODO_DIAS = 15;  // aviso de fim do período de experiência (dia 45 ou 90)
+const DECISOES_SENSIVEIS = ["desligado", "blacklist"];
+const ETAPAS = { novos: "Novos casos", convocacao: "Chamados para conversar", acordo: "Em acordo", concluido: "Concluídos", alerta: "Em alerta", desligado: "Demitidos", blacklist: "Black List" };
 const PORTAS = { sem_retorno: "Não retornou as mensagens do SAC", feedback: "Voltou a faltar depois de conversar com o SAC" };
 const REGISTROS = { convocacao: "Conversa marcada", nao_compareceu: "Não compareceu", conversa: "Conversa", ocorrencia: "Ocorrência" };
 const FORMAS = { base: "Conversa na base", ligacao: "Ligação" };
 const PRAZO_ACORDO_DIAS = 60;       // padrão sugerido na tela; a coordenação muda em cada acordo
 const MAX_ACORDOS_POR_CASO = 2;     // um acordo e no máximo uma renegociação
 const EXPERIENCIA = [45, 90];       // contrato de experiência 45 + 45 (dia da admissão é o dia 1)
-const AVISO_EXPERIENCIA_DIAS = 10;  // a janela de decisão abre 10 dias antes de cada vencimento
+const AVISO_EXPERIENCIA_DIAS = AVISO_FIM_PERIODO_DIAS;  // a janela de decisão é a mesma do aviso: 15 dias antes de cada vencimento
 const COBRAR_DESLIGAMENTO_DIAS = 7; // desligamento decidido sem o D na planilha vira pendência depois disso
 const MIN_MOTIVO = 10;
 const INJUST = ["I", "T"], ABONO = ["A", "J", "L"];
 
 const iso = v => (v == null ? "" : String(v).slice(0, 10));
 const dataSP = ts => { const t = Date.parse(ts); return isNaN(t) ? "" : new Date(t - 3 * 3600000).toISOString().slice(0, 10); };
+// Dias úteis (segunda a sexta, sem feriado) depois de "a" até "b" inclusive. feriados: Set de datas AAAA-MM-DD.
+function diasUteis(a, b, feriados) {
+  let n = 0;
+  for (let d = L.somaDias(iso(a), 1), g = 0; d <= iso(b) && g < 800; d = L.somaDias(d, 1), g++) {
+    const w = new Date(d + "T12:00:00Z").getUTCDay();
+    if (w !== 0 && w !== 6 && !(feriados && feriados.has(d))) n++;
+  }
+  return n;
+}
 const diasEntre = (a, b) => Math.round((Date.parse(iso(b) + "T12:00:00Z") - Date.parse(iso(a) + "T12:00:00Z")) / 86400000);
 const chaveDe = (re, nome) => L.reDe(re) + "|" + L.primeiroNome(nome);
 
@@ -35,11 +56,13 @@ const chaveDe = (re, nome) => L.reDe(re) + "|" + L.primeiroNome(nome);
 function casos(eventos) {
   const out = {};
   [...(eventos || [])].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0)).forEach(e => {
-    if (!e.depois || (e.acao !== ACAO_ETAPA && e.acao !== ACAO_REGISTRO)) return;
+    if (!e.depois || !ACOES.includes(e.acao)) return;
     const k = String(e.chave), d = e.depois;
     const c = out[k] || (out[k] = { chave: k, re: L.reDe(d.re || k.split("|")[0]), nome: d.nome || "", etapa: null, eventos: [], ciclo: [], ciclos: 0 });
     if (d.nome) c.nome = d.nome;
     c.eventos.push(e);
+    if (e.acao === ACAO_PENDENTE) c.pendente = { para: d.para, por: e.ator || "", em: dataSP(e.criado_em), motivo: d.motivo || "", nao_recontratar: d.nao_recontratar === true };
+    else if (e.acao === ACAO_CONFIRMACAO || e.acao === ACAO_ETAPA) c.pendente = null; // qualquer decisão nova encerra a pendência
     if (e.acao === ACAO_ETAPA && d.entrada) { c.ciclo = []; c.ciclos++; c.entrada = { ...d.entrada, em: dataSP(e.criado_em) }; }
     c.ciclo.push(e);
     if (e.acao === ACAO_ETAPA && ETAPAS[d.para]) {
@@ -56,7 +79,8 @@ function entradasNovas(pessoas, atuais) {
   const out = [];
   (pessoas || []).forEach(p => {
     let porta = null, gatilho = "", detalhe = null;
-    if (p.situacao === "base") { porta = "sem_retorno"; gatilho = iso(p.ultima_tentativa || p.ultima_falta); detalhe = { faltas: p.faltas || [], tentativas: p.tentativas || 0 }; }
+    // card "Não responderam" do Feedback de Faltas: a mensagem venceu sem retorno (aguardando + sem_retorno) ou já está com a coordenação (base)
+    if (p.situacao === "base" || (p.situacao === "aguardando" && p.envio === "sem_retorno")) { porta = "sem_retorno"; gatilho = iso(p.ultima_marca || p.ultima_tentativa || p.ultima_falta); detalhe = { faltas: p.faltas || [], tentativas: p.tentativas || 0 }; }
     else if (p.situacao === "acomp" && p.acomp && p.acomp.depois > 0) {
       porta = "feedback"; gatilho = iso(p.acomp.faltas_depois[0]);
       detalhe = { feedback: iso(p.contato && p.contato.data), por: (p.contato && p.contato.por) || "", antes: p.acomp.antes, depois: p.acomp.depois, faltas: p.acomp.faltas_depois };
@@ -107,6 +131,11 @@ function avaliar(c, h, hoje, temAtivos) {
   const pede = t => out.pedidos.push(t);
   // desligado pelo RH (D na planilha, ou fora da lista de ativos) enquanto estava no Ponto de Decisão: vale o RH
   if ((desligEm || fora) && c.etapa !== "desligado" && c.etapa !== "concluido") { out.etapa = "desligado"; out.desligado = { origem: "rh", confirmado: true, em: desligEm }; return out; }
+  if (c.etapa === "novos") {
+    pede("Caso novo: escolher o próximo passo");
+    const n = out.faltas_no_caso.length;
+    if (n) pede("Faltou " + n + (n === 1 ? " vez" : " vezes") + " enquanto aguarda decisão");
+  }
   if (c.etapa === "convocacao") {
     const conv = regs.filter(e => e.depois.tipo === "convocacao").pop();
     const nao = regs.filter(e => e.depois.tipo === "nao_compareceu").pop();
@@ -144,7 +173,7 @@ function validarMovimento(caso, aval, body, hoje) {
   const motivo = L.limpaTexto(body.motivo, 1000);
   if (motivo.length < MIN_MOTIVO) return { erro: "Escreva o motivo (pelo menos " + MIN_MOTIVO + " letras)." };
   const etapa = aval ? aval.etapa : caso && caso.etapa;
-  if (!caso && !["alerta", "desligado", "blacklist"].includes(para)) return { erro: "Só entra em Chamados para conversar quem não retornou as mensagens do SAC ou voltou a faltar depois de conversar com o SAC." };
+  if (!caso && !["novos", "alerta", "desligado", "blacklist"].includes(para)) return { erro: "Quem ainda não está no Ponto de Decisão entra em Novos casos, Em alerta, Demitidos ou Black List." };
   if (etapa === para && para !== "acordo" && para !== "alerta") return { erro: "A pessoa já está nessa etapa." };
   const depois = { para, de: etapa || null, motivo };
   if (para === "acordo") {
@@ -181,7 +210,7 @@ function validarRegistro(caso, body, hoje) {
 }
 
 // Números da coordenação. lista: casos já avaliados com { eventos, admissao }.
-function numeros(lista) {
+function numeros(lista, exato) {
   let cumpridos = 0, quebrados = 0, voltaram = 0, somaDias = 0, decididos = 0, deslExp = 0, deslDepois = 0;
   (lista || []).forEach(c => {
     let entrada = null, concluiu = false;
@@ -189,15 +218,69 @@ function numeros(lista) {
       if (e.acao !== ACAO_ETAPA) return;
       const d = e.depois, em = dataSP(e.criado_em);
       if (d.entrada) { if (concluiu) voltaram++; concluiu = false; entrada = em; return; }
-      if (entrada && d.de === "convocacao") { somaDias += diasEntre(entrada, em); decididos++; entrada = null; }
+      if (entrada && (d.de === "novos" || d.de === "convocacao")) { somaDias += diasEntre(entrada, em); decididos++; entrada = null; }
       if (d.de === "acordo" && d.para === "concluido") { cumpridos++; concluiu = true; }
       else if (d.de === "acordo" && d.para !== "acordo") quebrados++;
       if (d.para === "desligado") { const x = experiencia(c.admissao, em); if (x) deslExp++; else deslDepois++; }
     });
   });
   return { acordos_cumpridos: cumpridos, acordos_quebrados: quebrados, pct_cumpridos: cumpridos + quebrados ? Math.round(100 * cumpridos / (cumpridos + quebrados)) : null,
-    dias_ate_decisao: decididos ? Math.round(somaDias / decididos) : null, voltaram, desligados_experiencia: deslExp, desligados_depois: deslDepois };
+    dias_ate_decisao: decididos ? Math.round(somaDias / decididos) : null, voltaram, desligados_experiencia: deslExp, desligados_depois: deslDepois,
+    ...(exato ? { tempo_medio_dias: decididos ? Math.round(10 * somaDias / decididos) / 10 : null } : {}) };
 }
 
-module.exports = { ACAO_ETAPA, ACAO_REGISTRO, ETAPAS, PORTAS, REGISTROS, FORMAS, PRAZO_ACORDO_DIAS, MAX_ACORDOS_POR_CASO, EXPERIENCIA, AVISO_EXPERIENCIA_DIAS, COBRAR_DESLIGAMENTO_DIAS,
+// Gestão (rodada 14/12): prazo, cobrança do RH, segunda aprovação, resultados e avisos. Tudo calculado, nada gravado.
+// c: caso; av: avaliar(c); feriados: Set. Devolve os campos novos de cada pessoa do painel.
+function gestao(c, av, hoje, feriados) {
+  let inicio = null;
+  if (av.etapa === "novos") inicio = c.desde;
+  else if (av.etapa === "convocacao") inicio = av.convocacao && av.convocacao.data > c.desde ? av.convocacao.data : c.desde; // conversa marcada para depois: o prazo conta dali
+  else if (av.etapa === "alerta" && av.alerta && av.alerta.vencida) inicio = av.alerta.revisao;
+  const atraso = inicio ? Math.max(0, diasUteis(inicio, hoje, feriados) - PRAZO_DECISAO_DIAS) : 0;
+  const rh = av.etapa === "desligado" && av.desligado && !av.desligado.confirmado ? diasUteis(c.desde, hoje, feriados) : 0;
+  return { responsavel: RESPONSAVEL, atraso_dias: atraso, atraso_desde: atraso ? inicio : null,
+    pendente_confirmacao: c.pendente ? { para: c.pendente.para, por: c.pendente.por, em: c.pendente.em, motivo: c.pendente.motivo } : null,
+    rh_sem_baixa_dias: rh > COBRAR_RH_DIAS_UTEIS ? rh : null };
+}
+// Atrasados primeiro (o mais atrasado no topo); o resto mantém a ordem.
+const atrasadosPrimeiro = lista => lista.map((p, i) => [p, i]).sort((a, b) => (b[0].atraso_dias || 0) - (a[0].atraso_dias || 0) || a[1] - b[1]).map(x => x[0]);
+
+// Resultados por supervisor e por posto. lista: casos com { eventos, admissao, etapa, supervisor, posto }.
+function resultados(lista) {
+  const grupo = campo => {
+    const g = {};
+    (lista || []).forEach(c => { const k = String(c[campo] || "").trim() || (campo === "posto" ? "Sem posto" : "Sem supervisor"); (g[k] = g[k] || []).push(c); });
+    return Object.keys(g).sort((a, b) => a.localeCompare(b)).map(nome => {
+      const n = numeros(g[nome], true);
+      return { nome, casos_abertos: g[nome].filter(c => ["novos", "convocacao", "acordo", "alerta"].includes(c.etapa)).length, acordos_cumpridos: n.acordos_cumpridos,
+        acordos_quebrados: n.acordos_quebrados, voltaram_a_faltar: n.voltaram, tempo_medio_dias: n.tempo_medio_dias };
+    });
+  };
+  return { supervisores: grupo("supervisor"), postos: grupo("posto") };
+}
+
+const bonito = t => String(t || "").toLowerCase().replace(/(^|\s)([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (D[aeo]s?|E) /g, x => x.toLowerCase());
+const brData = d => iso(d).slice(8, 10) + "/" + iso(d).slice(5, 7);
+const plural = (n, u) => n + " " + u + (n === 1 ? "" : "s");
+
+// Avisos para a responsável pelo WhatsApp do SAC: um por caso e por tipo (o id inclui a data que marca o caso, então
+// mudar de etapa tira o aviso antigo). pessoas: itens do painel já com gestao(); experiencia: quem está no contrato e fora dos casos;
+// enviados: Set de ids já enviados. Retorna [{ id, tipo, chave, texto }].
+function avisos(pessoas, experiencia, enviados) {
+  const out = [];
+  (pessoas || []).forEach(p => {
+    if (p.atraso_dias > 0 && p.atraso_desde) out.push({ id: ["atraso", p.chave, p.atraso_desde].join("|"), tipo: "atraso", chave: p.chave,
+      texto: "Decisão atrasada: " + bonito(p.nome) + (p.posto ? " (" + bonito(p.posto) + ")" : "") + " está em \"" + (ETAPAS[p.etapa] || p.etapa) + "\" desde " + brData(p.desde) + " e já passou " + p.atraso_dias + (p.atraso_dias === 1 ? " dia útil" : " dias úteis") + " do prazo de " + PRAZO_DECISAO_DIAS + ". Abra o Ponto de Decisão e escolha o próximo passo." });
+  });
+  (pessoas || []).filter(p => !["desligado", "blacklist"].includes(p.etapa)).concat(experiencia || []).forEach(p => {
+    const x = p.experiencia;
+    if (!x || x.faltam < 0 || x.faltam > AVISO_FIM_PERIODO_DIAS) return;
+    out.push({ id: ["fim_periodo", p.chave, x.proximo].join("|"), tipo: "fim_periodo", chave: p.chave,
+      texto: "Fim da experiência: " + bonito(p.nome) + (p.posto ? " (" + bonito(p.posto) + ")" : "") + " completa " + (x.proximo === x.fim1 ? 45 : 90) + " dias em " + brData(x.proximo) + (x.faltam ? ", daqui a " + plural(x.faltam, "dia") : ", hoje") + ". Decida até lá se " + "o contrato continua." });
+  });
+  return out.filter(a => !(enviados && enviados.has(a.id)));
+}
+
+module.exports = { MIN_MOTIVO, ACAO_ETAPA, ACAO_REGISTRO, ACAO_PENDENTE, ACAO_CONFIRMACAO, ACAO_AVISO, ACOES, RESPONSAVEL, LOGIN_RESPONSAVEL, PRAZO_DECISAO_DIAS, COBRAR_RH_DIAS_UTEIS, AVISO_FIM_PERIODO_DIAS, DECISOES_SENSIVEIS,
+  diasUteis, gestao, atrasadosPrimeiro, resultados, avisos, ETAPAS, PORTAS, REGISTROS, FORMAS, PRAZO_ACORDO_DIAS, MAX_ACORDOS_POR_CASO, EXPERIENCIA, AVISO_EXPERIENCIA_DIAS, COBRAR_DESLIGAMENTO_DIAS,
   chaveDe, casos, entradasNovas, experiencia, situacaoAcordo, avaliar, validarMovimento, validarRegistro, numeros };

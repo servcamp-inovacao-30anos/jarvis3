@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponto de Decisão · Mesa de trabalho</title>
+<link rel="stylesheet" href="/assets/ligacoes/pd/base.css">
+<style>
+:root{
+  --fundo:#f4efe2;--papel:#fffdf7;--papel-2:#faf6eb;--papel-3:#efe8d6;
+  --tx:#1e251f;--tx2:#454f45;--tx3:#5d675c;
+  --linha:rgb(30 37 31 / .12);--linha-2:rgb(30 37 31 / .22);
+  --acento:#b4561c;--acento-2:#963f0f;--acento-f:#fbeadb;
+  --urg:#a8261c;--urg-f:#fbe4df;--dec:#7a5600;--dec-f:#f6ebc6;--aco:#285f7f;--aco-f:#e0edf3;--ok:#3b6a3e;--ok-f:#e3eee0;--sem:#5d675c;--sem-f:#ebe8dd;
+  --topo:#1e251f;
+  --f-ui:"Plus Jakarta Sans",system-ui,sans-serif;--f-tit:"Oswald",Impact,sans-serif;--f-dado:"Courier Prime","Courier New",monospace;
+  --r1:6px;--r2:10px;--r3:14px;
+  --s1:0 1px 0 rgb(255 255 255 / .85) inset,0 1px 2px rgb(30 37 31 / .07),0 0 0 1px var(--linha);
+  --s2:0 1px 0 rgb(255 255 255 / .9) inset,0 1px 2px rgb(30 37 31 / .08),0 8px 22px rgb(30 37 31 / .07),0 0 0 1px var(--linha);
+  --s3:0 2px 4px rgb(17 22 18 / .14),0 24px 60px rgb(17 22 18 / .22),0 0 0 1px var(--linha);
+  --t:140ms;
+}
+html,body{height:100%}
+body{background:var(--fundo);color:var(--tx);font:400 14px/1.5 var(--f-ui);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+:focus-visible{outline:2px solid var(--acento)!important;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:16px;height:16px;flex:none;vertical-align:-3px}
+kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:4px;background:var(--papel);box-shadow:inset 0 -1px 0 var(--linha-2),0 0 0 1px var(--linha);font:700 11px/1 var(--f-dado);color:var(--tx2)}
+[hidden]{display:none!important}
+
+/* botões */
+.bt{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:var(--r1);background:var(--papel);box-shadow:var(--s1);font:600 13px/1 var(--f-ui);color:var(--tx);white-space:nowrap;transition:background var(--t)}
+.bt:hover{background:#fff}
+.bt:active{box-shadow:inset 0 1px 2px rgb(30 37 31 / .14),0 0 0 1px var(--linha-2)}
+.bt.pri{background:var(--acento);color:#fff;box-shadow:0 1px 0 rgb(255 255 255 / .25) inset,0 1px 2px rgb(120 50 10 / .35),0 0 0 1px var(--acento-2)}
+.bt.pri:hover{background:var(--acento-2)}
+.bt.fan{background:transparent;box-shadow:none;color:var(--tx2)}
+.bt.fan:hover{background:rgb(30 37 31 / .06)}
+.bt[disabled]{opacity:.55;cursor:not-allowed}
+.bt.peq{min-height:30px;padding:0 10px;font-size:12.5px}
+
+/* esqueleto: sem rolagem da página no computador */
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100dvh;overflow:hidden}
+
+/* topo */
+.topo{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--topo);color:#f4efe2}
+.marca{display:flex;align-items:center;gap:12px;min-width:0;margin-right:auto}
+.marca svg{width:36px;height:36px;padding:6px;border-radius:50%;background:#f4efe2;color:var(--topo);flex:none}
+.marca h1{font:600 21px/1 var(--f-tit);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.marca p{font-size:12px;color:#c9cfc4;margin-top:3px;white-space:nowrap}
+.marca p b{color:#f4efe2;font-weight:600}
+.busca{position:relative;display:flex;align-items:center;width:clamp(200px,20vw,320px)}
+.busca .ic{position:absolute;left:10px;color:#5d675c;pointer-events:none}
+.busca input{width:100%;height:36px;padding:0 34px 0 32px;border:0;border-radius:var(--r1);background:#f4efe2;color:var(--tx);font:500 13px var(--f-ui)}
+.busca input::placeholder{color:#5d675c}
+.busca kbd{position:absolute;right:8px}
+.filtros{display:flex;gap:8px;align-items:center}
+.filtros select{height:36px;max-width:180px;padding:0 8px;border:0;border-radius:var(--r1);background:#f4efe2;color:var(--tx);font:500 13px var(--f-ui);cursor:pointer}
+.filtros select.ativo{box-shadow:0 0 0 2px var(--acento) inset;background:#fff4ea}
+.topo .bt{background:#f4efe2;box-shadow:none}
+.topo .bt:hover{background:#fff}
+.topo .bt.fan{background:transparent;color:#f4efe2;text-decoration:underline;text-underline-offset:3px}
+
+/* trilho das etapas */
+.trilho{display:flex;align-items:stretch;gap:10px;padding:10px 20px;border-bottom:1px solid var(--linha);background:var(--papel-2);overflow-x:auto;scrollbar-width:thin}
+.tr-grupo{display:flex;align-items:stretch;gap:2px;padding:3px;border-radius:var(--r2);background:var(--papel-3);box-shadow:inset 0 1px 2px rgb(30 37 31 / .08)}
+.tr-rot{align-self:center;font:600 10.5px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);padding:0 4px 0 6px;writing-mode:horizontal-tb;white-space:nowrap}
+.tr{position:relative;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:0;border-radius:7px;background:transparent;font:600 13px/1.1 var(--f-ui);color:var(--tx2);white-space:nowrap;transition:background var(--t),box-shadow var(--t)}
+.tr:hover{background:rgb(255 255 255 / .7)}
+.tr b{min-width:22px;padding:3px 6px;border-radius:999px;background:rgb(30 37 31 / .08);font:700 12px/1 var(--f-ui);text-align:center;color:var(--tx)}
+.tr[aria-pressed=true]{background:var(--papel);color:var(--tx);box-shadow:var(--s1)}
+.tr[aria-pressed=true] b{background:var(--tx);color:#fff}
+.tr .seta{color:var(--tx3);margin-left:2px}
+.tr-flecha{align-self:center;color:var(--tx3);opacity:.6}
+.tr.hoje{background:var(--acento);color:#fff;box-shadow:0 1px 2px rgb(120 50 10 / .3)}
+.tr.hoje b{background:#fff;color:var(--acento-2)}
+.tr.hoje:hover{background:var(--acento-2)}
+.tr.hoje[aria-pressed=true]{box-shadow:0 0 0 2px var(--papel-2),0 0 0 4px var(--acento)}
+.tr.exp[aria-pressed=true]{background:var(--tx);color:#fff}
+.tr.exp[aria-pressed=true] b{background:#fff;color:var(--tx)}
+.tr.bl{color:var(--tx2)}
+.tr-sep{width:1px;background:var(--linha-2);margin:4px 2px}
+html.arrastando .tr[data-alvo]{box-shadow:0 0 0 1.5px dashed var(--acento);background:var(--acento-f)}
+html.arrastando .tr[data-alvo].sobre{background:var(--acento);color:#fff}
+html.arrastando .tr[data-alvo].sobre b{background:#fff;color:var(--acento-2)}
+html.arrastando .tr:not([data-alvo]){opacity:.45}
+.tr-fim{margin-left:auto}
+
+/* mesa: fila + ficha */
+.mesa{display:grid;grid-template-columns:clamp(340px,30vw,460px) minmax(0,1fr);gap:12px;padding:12px 20px;min-height:0}
+.mesa.vista-exp{grid-template-columns:minmax(0,1fr)}
+.mesa.vista-exp.com-sel{grid-template-columns:minmax(0,1fr) clamp(380px,31vw,520px)}
+.painel{display:flex;flex-direction:column;min-height:0;border-radius:var(--r3);background:var(--papel);box-shadow:var(--s2);overflow:hidden}
+
+/* fila */
+.fila-cab{display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--linha)}
+.fila-cab h2{font:700 15px/1.2 var(--f-ui)}
+.fila-cab .sub{color:var(--tx3);font-size:12.5px}
+.chip-f{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:3px 4px 3px 10px;border-radius:999px;background:var(--papel-3);font:600 12px/1.2 var(--f-ui);color:var(--tx2)}
+.chip-f button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--tx2)}
+.chip-f button:hover{background:rgb(30 37 31 / .1)}
+.dica{display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:7px 8px 7px 10px;border-radius:var(--r1);background:var(--aco-f);color:#1f4b65;font-size:12.5px;line-height:1.35}
+.dica .bt{margin-left:auto;min-height:26px;font-size:12px;background:transparent;box-shadow:none;color:#1f4b65;text-decoration:underline}
+.lote{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--linha);background:var(--papel-2);font-size:12.5px;flex-wrap:wrap}
+.lote label{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.lote .acoes{margin-left:auto;display:flex;gap:6px}
+.lista{flex:1;min-height:0;overflow:auto;padding:4px 0 8px;scrollbar-width:thin}
+.grupo-t{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:10px 14px 6px;background:linear-gradient(var(--papel) 75%,rgb(255 253 247 / 0));font:700 11px/1 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}
+.grupo-t .n{font-weight:600;letter-spacing:0;color:var(--tx3)}
+.grupo-t.hoje{color:var(--acento-2)}
+.item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;margin:2px 8px;padding:8px 10px;border-radius:var(--r2);cursor:pointer;outline-offset:-2px}
+.item:hover{background:var(--papel-2)}
+.item[aria-selected=true]{background:#fff;box-shadow:var(--s1)}
+.item[aria-selected=true]::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acento)}
+.item .chk{display:none}
+.lista.com-lote .item{grid-template-columns:auto auto minmax(0,1fr) auto}
+.lista.com-lote .item .chk{display:block}
+.item .chk input{width:16px;height:16px;margin:0;accent-color:var(--acento);cursor:pointer}
+.av{display:block;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#d8d0bb;box-shadow:inset 0 0 0 1px rgb(30 37 31 / .12)}
+.av img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.av.g{width:52px;height:52px}
+.item .meio{min-width:0}
+.mt b.et{font-weight:600;color:var(--tx2)}
+.mt b.et.exp{color:#47406a}
+.nm{display:block;font:650 14px/1.3 var(--f-ui);font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt{display:block;font-size:12px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx{display:block;margin-top:2px;font-size:12.5px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .dir{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.vazio{display:grid;justify-items:center;gap:10px;padding:36px 24px;text-align:center;color:var(--tx2)}
+.vazio svg{width:40px;height:40px;color:var(--tx3);opacity:.7}
+.vazio h3{font:700 15px/1.3 var(--f-ui);color:var(--tx)}
+.vazio p{max-width:36ch;font-size:13px}
+.fila-pe{padding:8px 14px;border-top:1px solid var(--linha);font-size:12.5px;color:var(--tx2);display:flex;align-items:center;gap:6px}
+.fila-pe .bt{margin-left:auto}
+
+/* rótulos: texto + cor + ícone */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 6px;border-radius:999px;font:700 11.5px/1.1 var(--f-ui);white-space:nowrap}
+.tag .ic{width:13px;height:13px;vertical-align:0}
+.tag.urgente{background:var(--urg-f);color:var(--urg)}
+.tag.decidir{background:var(--dec-f);color:var(--dec)}
+.tag.acompanhar{background:var(--aco-f);color:var(--aco)}
+.tag.sem{background:var(--ok-f);color:var(--ok)}
+.etq{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:5px;background:var(--papel-3);font:600 11.5px/1.4 var(--f-ui);color:var(--tx2);white-space:nowrap}
+.etq.exp{background:#e7e3f0;color:#47406a}
+
+/* contagem regressiva */
+.cd{display:inline-grid;gap:3px;min-width:104px}
+.cd span{font:600 12.5px/1.2 var(--f-ui);white-space:nowrap}
+.cd i{display:block;height:5px;border-radius:3px;background:rgb(30 37 31 / .09);overflow:hidden}
+.cd i em{display:block;height:100%;border-radius:3px;background:var(--ok)}
+.cd.perto span{color:var(--dec)}.cd.perto i em{background:#c08a12}
+.cd.ja span{color:var(--urg)}.cd.ja i em{background:var(--urg)}
+
+/* ficha */
+.ficha{position:relative}
+.f-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px 12px;border-bottom:1px solid var(--linha)}
+.f-cab h2{font:700 20px/1.2 var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-cab .mt{font-size:12.5px;margin-top:2px}
+.f-cab .linha2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;font-size:12.5px;color:var(--tx2)}
+.x{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:var(--r1);background:transparent;color:var(--tx2);align-self:start}
+.x:hover{background:rgb(30 37 31 / .08);color:var(--tx)}
+.x .ic{width:20px;height:20px}
+.f-acao{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--linha);background:var(--papel-2)}
+.f-acao .ped{display:flex;align-items:flex-start;gap:8px;flex:1 1 280px;min-width:0}
+.f-acao .ped .ic{margin-top:2px}
+.f-acao .ped b{display:block;font-size:13.5px}
+.f-acao .ped small{display:block;font-size:12.5px;color:var(--tx2)}
+.f-acao .ped.urgente .ic{color:var(--urg)}.f-acao .ped.decidir .ic{color:var(--dec)}.f-acao .ped.acompanhar .ic{color:var(--aco)}.f-acao .ped.sem .ic{color:var(--ok)}
+.f-acao .bts{display:flex;gap:6px;flex-wrap:wrap}
+.f-mais{display:flex;gap:4px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--linha)}
+.abas{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--linha)}
+.aba{position:relative;padding:10px 10px 9px;border:0;background:transparent;font:600 13px/1 var(--f-ui);color:var(--tx3)}
+.aba:hover{color:var(--tx)}
+.aba[aria-selected=true]{color:var(--tx)}
+.aba[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px;background:var(--acento)}
+.aba .n{margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--papel-3);font-size:11px;color:var(--tx2)}
+.f-corpo{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px;scrollbar-width:thin}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.card{padding:12px 14px;border-radius:var(--r2);background:var(--papel-2);box-shadow:0 0 0 1px var(--linha)}
+.card h3,.sec-t{font:700 11px/1.2 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--tx3);margin-bottom:6px}
+.card p{font-size:13.5px}
+.card p+p{margin-top:4px}
+.card .cd{margin-top:8px;min-width:0;width:100%}
+.sec{margin-top:14px}
+.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;border-radius:var(--r2);overflow:hidden;background:var(--linha);box-shadow:0 0 0 1px var(--linha)}
+.fatos div{padding:8px 12px;background:var(--papel)}
+.fatos dt{font-size:11.5px;color:var(--tx3)}
+.fatos dd{margin:0;font:700 14px/1.3 var(--f-ui)}
+
+/* linha do tempo */
+.tl{position:relative;height:128px;margin:4px 10px 0;}
+.tl .eixo{position:absolute;left:0;right:0;top:74px;height:4px;border-radius:2px;background:rgb(30 37 31 / .12)}
+.tl .feito{position:absolute;left:0;top:74px;height:4px;border-radius:2px;background:#c9b48a}
+.tl .mk{position:absolute;top:69px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.tl .mk i{width:14px;height:14px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 3px var(--tx2)}
+.tl .mk.m-prazo i{box-shadow:0 0 0 3px var(--dec)}
+.tl .mk.m-ruim i{background:var(--urg);box-shadow:0 0 0 3px var(--urg)}
+.tl .mk.m-bom i{box-shadow:0 0 0 3px var(--ok)}
+.tl .lb{position:absolute;transform:translateX(-50%);font-size:11.5px;line-height:1.25;text-align:center;white-space:nowrap;color:var(--tx2)}
+.tl .lb b{display:block;font-size:12px;color:var(--tx)}
+.tl .lb.e{transform:translateX(-7px);text-align:left}.tl .lb.d{transform:translateX(calc(-100% + 7px));text-align:right}
+.tl .lb.n0{top:34px}.tl .lb.n1{top:2px}
+.tl .hoje{position:absolute;top:28px;bottom:24px;width:0;border-left:2px solid var(--acento)}
+.tl .hoje span{position:absolute;bottom:-18px;left:0;transform:translateX(-50%);font:700 11px/1 var(--f-ui);color:var(--acento-2);background:var(--acento-f);padding:2px 5px;border-radius:4px;white-space:nowrap}
+.tl .ft{position:absolute;top:84px;width:3px;height:12px;margin-left:-1.5px;border-radius:1px;background:var(--urg)}
+.tl .ft.ab{background:#9aa394}
+.tl .ft.md{width:9px;height:9px;margin-left:-4.5px;top:86px;border-radius:1px;background:var(--tx);transform:rotate(45deg)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--tx2)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:3px;height:11px;background:var(--urg)}
+.leg i.ab{background:#9aa394}.leg i.md{width:8px;height:8px;background:var(--tx);transform:rotate(45deg)}
+.leg i.hj{width:2px;background:var(--acento)}
+
+/* faltas e histórico */
+.tab{width:100%;border-collapse:collapse;font-size:13px}
+.tab th{text-align:left;font:700 11px/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);padding:6px 10px;border-bottom:1px solid var(--linha-2)}
+.tab td{padding:8px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
+.tab td.d{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tx2);width:96px}
+.hist{list-style:none;margin:0;padding:0;position:relative}
+.hist li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:0 0 14px}
+.hist li::before{content:"";position:absolute;left:13px;top:26px;bottom:2px;width:2px;background:var(--linha)}
+.hist li:last-child::before{display:none}
+.hist .bol{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--papel-3);color:var(--tx2)}
+.hist .bol .ic{width:14px;height:14px}
+.hist .q{font-size:12px;color:var(--tx3)}
+.hist .q b{color:var(--tx2);font-weight:600}
+.hist p{font-size:13.5px}
+.ficha-vazia{display:grid;place-items:center;height:100%;padding:24px}
+.ficha-vazia .vazio{max-width:420px}
+.atalhos{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--tx3)}
+
+/* experiência */
+.exp-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px 10px;border-bottom:1px solid var(--linha)}
+.exp-cab h2{font:700 15px/1.2 var(--f-ui)}
+.exp-cab p{font-size:12.5px;color:var(--tx2);flex-basis:100%}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r2);background:var(--papel-3);margin-left:auto}
+.seg button{padding:6px 10px;border:0;border-radius:7px;background:transparent;font:600 12.5px/1 var(--f-ui);color:var(--tx2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--papel);color:var(--tx);box-shadow:var(--s1)}
+.tabela-w{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.tx{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tx th{position:sticky;top:0;z-index:1;background:var(--papel-2);text-align:left;padding:0;border-bottom:1px solid var(--linha-2);white-space:nowrap}
+.tx th button{display:flex;align-items:center;gap:4px;width:100%;padding:9px 10px;border:0;background:transparent;font:700 11px/1.2 var(--f-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--tx3);text-align:left}
+.tx th button:hover{color:var(--tx)}
+.tx th[aria-sort] button{color:var(--tx)}
+.tx th .ic{width:12px;height:12px}
+.tx td{padding:8px 10px;border-bottom:1px solid var(--linha);vertical-align:middle;white-space:nowrap}
+.tx tbody tr{cursor:pointer}
+.tx tbody tr:hover td{background:var(--papel-2)}
+.tx tbody tr[aria-selected=true] td{background:#fff}
+.tx tbody tr[aria-selected=true] td:first-child{box-shadow:inset 3px 0 0 var(--acento)}
+.tx tbody tr.destaque td{background:#fdf1ee}
+.tx tbody tr.destaque td:first-child{box-shadow:inset 3px 0 0 var(--urg)}
+.tx .pes{display:flex;align-items:center;gap:10px;max-width:260px}
+.tx .pes .av{width:30px;height:30px}
+.tx .pes div{min-width:0}
+.tx .lim{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.dia{display:grid;gap:3px;min-width:92px}
+.dia span{font-size:12.5px}
+.dia i{position:relative;display:block;height:5px;border-radius:3px;background:rgb(30 37 31 / .09)}
+.dia i em{display:block;height:100%;border-radius:3px;background:#a99467}
+.dia i::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:var(--tx3)}
+.com-sel .tx td{padding:8px 6px}
+.com-sel .tx th button{padding:9px 6px;letter-spacing:.03em}
+.com-sel .tx .lim{max-width:125px}
+.com-sel .tx .pes .lim{max-width:178px}
+.com-sel .tx .pes{gap:8px}
+.com-sel .tx .pes .av{display:none}
+.com-sel .cd{min-width:92px}
+.com-sel .dia{min-width:78px}
+.n0{color:var(--tx3)}
+.nb{font-weight:700}
+
+/* rodapé: números da diretoria */
+.rodape{display:flex;align-items:center;gap:6px 18px;padding:7px 20px;border-top:1px solid var(--linha);background:var(--papel-2);font-size:12px;color:var(--tx2);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.rodape .tit{font:700 10.5px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.rodape b{color:var(--tx);font-weight:700}
+.rodape .atl{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--tx3)}
+
+/* diálogos */
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:var(--r3);background:var(--papel);color:var(--tx);box-shadow:var(--s3)}
+dialog::backdrop{background:rgb(17 22 18 / .45)}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.d-cab{position:relative;padding:16px 56px 12px 20px;border-bottom:1px solid var(--linha)}
+.d-cab h2{font:700 17px/1.3 var(--f-ui)}
+.d-cab p{font-size:13px;color:var(--tx2);margin-top:3px}
+.d-cab .x{position:absolute;top:10px;right:10px}
+.d-corpo{padding:14px 20px;overflow:auto;display:grid;gap:14px}
+.d-pe{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--linha);background:var(--papel-2);border-radius:0 0 var(--r3) var(--r3)}
+.campo{display:grid;gap:5px}
+.campo>label,.campo legend,fieldset>legend{font:600 13px/1.3 var(--f-ui)}
+.campo input[type=date],.campo input[type=number],.campo textarea,.campo select{width:100%;padding:8px 10px;border:0;border-radius:var(--r1);background:#fff;box-shadow:0 0 0 1px var(--linha-2),inset 0 1px 2px rgb(30 37 31 / .06);font:500 14px/1.4 var(--f-ui);color:var(--tx)}
+.campo textarea{resize:vertical;min-height:64px}
+.campo [aria-invalid=true]{box-shadow:0 0 0 2px var(--urg)}
+.ajuda{font-size:12px;color:var(--tx3)}
+.erro{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--urg)}
+.erro-geral{margin:0 20px;padding:8px 10px;border-radius:var(--r1);background:var(--urg-f);color:var(--urg);font-size:13px;font-weight:600}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.op{position:relative;display:grid;gap:2px;padding:9px 10px 9px 34px;border-radius:var(--r2);background:#fff;box-shadow:0 0 0 1px var(--linha-2);cursor:pointer}
+.op input{position:absolute;left:11px;top:11px;margin:0;accent-color:var(--acento)}
+.op b{font-size:13.5px}
+.op small{font-size:12px;color:var(--tx3);line-height:1.35}
+.op:has(input:checked){box-shadow:0 0 0 2px var(--acento);background:#fffaf4}
+.op:has(input:disabled){opacity:.6;cursor:not-allowed;background:var(--papel-2)}
+.op:has(input:focus-visible){outline:2px solid var(--acento);outline-offset:2px}
+.marcar{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;cursor:pointer}
+.marcar input{margin-top:3px;accent-color:var(--acento)}
+.quem{display:flex;flex-wrap:wrap;gap:6px}
+
+/* avisos */
+#avisos{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(520px,calc(100vw - 24px))}
+.aviso{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-radius:var(--r2);background:var(--topo);color:#f4efe2;box-shadow:var(--s3);font-size:13.5px}
+.aviso .ic{color:#9fd39a}
+.aviso.erro .ic{color:#ffb3a6}
+.aviso .bt{margin-left:auto;background:#f4efe2;color:var(--tx);box-shadow:none;min-height:30px}
+.aviso .x{width:30px;height:30px;color:#c9cfc4}
+.aviso .x:hover{background:rgb(255 255 255 / .1);color:#fff}
+
+.carregando{display:grid;place-items:center;height:100%;color:var(--tx2)}
+
+/* impressão do termo */
+#impressao{display:none}
+@media print{
+  @page{size:A4;margin:18mm 16mm}
+  body{background:#fff}
+  .app,dialog,#avisos{display:none!important}
+  #impressao{display:block;font:11.5pt/1.5 var(--f-ui);color:#000}
+  #impressao h1{font:600 18pt/1.2 var(--f-tit);letter-spacing:.04em;text-transform:uppercase;margin:0 0 2mm}
+  #impressao .topo-doc{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5pt solid #000;padding-bottom:3mm;margin-bottom:6mm}
+  #impressao .emp{font:700 10pt/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase}
+  #impressao table{width:100%;border-collapse:collapse;margin:0 0 6mm}
+  #impressao td{border:.6pt solid #888;padding:2mm 3mm;vertical-align:top}
+  #impressao td.r{width:32%;background:#f2f2f2;font-weight:700}
+  #impressao p{margin:0 0 4mm;text-align:justify}
+  #impressao .ass{display:grid;grid-template-columns:1fr 1fr;gap:14mm 12mm;margin-top:18mm}
+  #impressao .ass div{border-top:.8pt solid #000;padding-top:2mm;font-size:10pt;text-align:center}
+  #impressao .rod{margin-top:10mm;font-size:8.5pt;color:#555}
+}
+
+/* telas médias: esconde o que é só apoio */
+@media (max-width:1440px){
+  .marca p .longo{display:none}
+}
+@media (max-width:1600px){
+  .tr-rot{display:none}
+  .trilho{gap:8px}
+  .tr{padding:0 9px;gap:6px;font-size:12.5px}
+  .tr b{min-width:18px;padding:3px 5px}
+  .tr-flecha .ic{width:12px;height:12px}
+}
+@media (max-width:1280px){
+  .busca{width:200px}
+  .filtros select{max-width:140px}
+}
+/* celular: empilha, a página rola */
+@media (max-width:760px){
+  .app{height:auto;min-height:100dvh;overflow:visible}
+  .topo{flex-wrap:wrap;padding:10px 12px;gap:8px}
+  .marca{flex:1 1 100%}
+  .marca p{white-space:normal}
+  .busca{flex:1 1 100%;width:auto}
+  .filtros{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .filtros select{max-width:none;width:100%}
+  .topo #exportar{flex:1 1 auto;justify-content:center}
+  .trilho{padding:8px 12px;position:sticky;top:0;z-index:5}
+  .mesa,.mesa.vista-exp.com-sel{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+  .painel{max-height:none}
+  .lista,.tabela-w{overflow:visible}
+  .tabela-w{overflow-x:auto}
+  .ficha{position:fixed;inset:0;z-index:40;border-radius:0;display:none}
+  .mesa.com-sel .ficha{display:flex}
+  .ficha .f-corpo{overflow:auto}
+  .rodape{flex-wrap:wrap;white-space:normal;padding:10px 12px}
+  .rodape .atl{display:none}
+  .f-cab h2{white-space:normal}
+  .kb,.dica{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 4c9 0 16 6 16 14 0 11-16 22-16 22S6 29 6 18C6 10 13 4 22 4Z"/><circle cx="22" cy="19" r="4" fill="currentColor"/></g></svg>
+      <div><h1>Ponto de Decisão</h1><p><span class="longo">Feedback de Faltas · Coordenação · </span>Hoje <b id="hoje">—</b></p></div>
+    </div>
+    <div class="busca" role="search">
+      <svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5" stroke-linecap="round"/></g></svg>
+      <label for="busca" class="fb-sr">Buscar por nome, RE ou posto</label>
+      <input id="busca" type="search" placeholder="Buscar nome, RE ou posto" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+      <kbd aria-hidden="true" class="kb">/</kbd>
+    </div>
+    <div class="filtros">
+      <label class="fb-sr" for="fSup">Filtrar por supervisor</label>
+      <select id="fSup"><option value="">Todos os supervisores</option></select>
+      <label class="fb-sr" for="fPorta">Filtrar por como entrou</label>
+      <select id="fPorta"><option value="">Qualquer entrada</option><option value="sem_retorno">Não respondeu o SAC</option><option value="feedback">Faltou depois do feedback</option><option value="experiencia">Em experiência</option></select>
+      <label class="fb-sr" for="fTom">Filtrar por prioridade</label>
+      <select id="fTom"><option value="">Qualquer prioridade</option><option value="urgente">Urgente</option><option value="decidir">A decidir</option><option value="acompanhar">Acompanhar</option><option value="sem">Em dia</option></select>
+      <button class="bt fan" type="button" id="limpar" hidden>Limpar filtros</button>
+    </div>
+    <button class="bt" type="button" id="exportar"></button>
+  </header>
+
+  <nav class="trilho" id="trilho" aria-label="Etapas: clique para filtrar, solte um caso para mover"></nav>
+
+  <main class="mesa" id="mesa">
+    <section class="painel fila" id="fila" aria-labelledby="fila-t"><div class="carregando">Carregando os casos…</div></section>
+    <section class="painel exp" id="exp" aria-labelledby="exp-t" hidden></section>
+    <section class="painel ficha" id="ficha" aria-label="Ficha do caso"></section>
+  </main>
+
+  <footer class="rodape" id="rodape" aria-label="Números para a diretoria"></footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-t" aria-describedby="dlg-s">
+  <form id="dlg-f" novalidate>
+    <div class="d-cab"><h2 id="dlg-t"></h2><p id="dlg-s"></p><button type="button" class="x" data-fechar aria-label="Fechar janela"></button></div>
+    <div class="d-corpo" id="dlg-c"></div>
+    <p class="erro-geral" id="dlg-e" role="alert" hidden></p>
+    <div class="d-pe"><button type="button" class="bt" data-fechar>Cancelar</button><button type="submit" class="bt pri" id="dlg-ok"></button></div>
+  </form>
+</dialog>
+<div id="avisos" aria-live="polite"></div>
+<div id="impressao" aria-hidden="true"></div>
+
+<script>
+"use strict";
+/* ---------- fonte de dados: trocar PREVIA para false liga na API real ---------- */
+const PREVIA = true;
+const FONTE = PREVIA ? "mock-pd.json" : "/api/ligacoes?acao=pd";
+const USUARIO = "Raphael";
+const MIN_MOTIVO = 10, MAX_ACORDOS = 2;
+let D = null;
+
+async function carregar() {
+  const r = await fetch(FONTE, { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || "Erro " + r.status);
+  j.pessoas = j.pessoas || []; j.experiencia = j.experiencia || [];
+  return j;
+}
+
+/* gravação: na prévia só simula (console + estado local); na real chama a API e recarrega */
+async function salvar(rota, corpo) {
+  if (PREVIA) {
+    console.info("[prévia] POST /api/ligacoes?acao=" + rota, JSON.parse(JSON.stringify(corpo)));
+    await new Promise(r => setTimeout(r, 180));
+    aplicarLocal(rota, corpo);
+    return { ok: true };
+  }
+  const r = await fetch("/api/ligacoes?acao=" + rota, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Erro " + r.status);
+  D = await carregar();
+  return j;
+}
+
+/* ---------- ajudas ---------- */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const iso = d => String(d || "").slice(0, 10);
+const ehData = d => /^\d{4}-\d\d-\d\d$/.test(iso(d)) && !isNaN(Date.parse(iso(d)));
+const br = d => ehData(d) ? iso(d).slice(8) + "/" + iso(d).slice(5, 7) + "/" + iso(d).slice(0, 4) : "—";
+const dm = d => ehData(d) ? br(d).slice(0, 5) : "—";
+const ms = d => Date.parse(iso(d) + "T00:00:00Z");
+const entre = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
+const soma = (d, n) => new Date(ms(d) + n * 864e5).toISOString().slice(0, 10);
+const pl = (n, s, p) => n + " " + (n === 1 ? s : p);
+const limpa = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const HOJE = () => D.hoje;
+
+/* nomes vêm em maiúsculas e sem acento do banco */
+const MINUS = new Set(["da", "de", "do", "das", "dos", "e"]);
+// shortcut: acentos só para uma lista de palavras comuns; trocar quando o cadastro guardar os acentos
+const ACENTO = { GONCALVES: "Gonçalves", LOURENCO: "Lourenço", JOAO: "João", ANTONIO: "Antônio", FABIO: "Fábio", JOSE: "José", MONICA: "Mônica", PATRICIA: "Patrícia", VINICIUS: "Vinícius", CLAUDIO: "Cláudio", SAO: "São", FABRICA: "Fábrica", MARCIA: "Márcia", LUCIA: "Lúcia", ANGELA: "Ângela", ROSANGELA: "Rosângela", SERGIO: "Sérgio", MARCIO: "Márcio", FLAVIO: "Flávio", ROGERIO: "Rogério", VITORIA: "Vitória", JESSICA: "Jéssica", LUIS: "Luís", CONCEICAO: "Conceição", SEBASTIAO: "Sebastião", SIMOES: "Simões", GUIMARAES: "Guimarães", ARAUJO: "Araújo", ROSIVANIA: "Rosivânia", ELISEU: "Eliseu", VALERIA: "Valéria", CESAR: "César", ANDREIA: "Andréia", LIVIA: "Lívia", LIDIA: "Lídia", HORARIO: "Horário", HELIO: "Hélio", OTAVIO: "Otávio", VALDIR: "Valdir", AUXILIAR: "Auxiliar" };
+function nome(s) {
+  return String(s || "").trim().split(/\s+/).filter(Boolean).map((w, i) => {
+    const u = w.toUpperCase(), l = w.toLowerCase();
+    if (ACENTO[u]) return ACENTO[u];
+    if (i && MINUS.has(l)) return l;
+    return l.charAt(0).toUpperCase() + l.slice(1);
+  }).join(" ");
+}
+const frase = s => { const n = nome(s).toLowerCase(); return n.charAt(0).toUpperCase() + n.slice(1); };
+const primeiro = s => nome(s).split(" ")[0] || "";
+
+/* silhueta: variante pelo RE, feminino pelo fim do primeiro nome (mesma regra da Black List) */
+const FEM = new Set("RAQUEL ISABEL MIRIAM CARMEM CARMEN ESTER ESTHER ELIZABETH LUZ INES BEATRIZ LIZ IRIS NAIR MARLI ROSELI SUELI NATALI RUTH RUTE JUDITH EDITH LOURDES ABIGAIL MABEL YASMIN KAREN ELLEN HELEN SOLANGE IRANI".split(" "));
+function sexo(p) { const n = norm(p.nome).toUpperCase().split(" ")[0] || ""; return FEM.has(n) || /(A|ANE|INE|ENE|ETE|ELE|IDE|ICE|ISE|UTE|ILDE|Y)$/.test(n) ? "f" : "m"; }
+function avatar(p, g) { const n = Number(String(p.re || "").replace(/\D/g, "")) || 0, s = sexo(p) === "f" ? "f" + (n % 2 + 1) : "h" + (n % 4 + 1); return '<span class="av' + (g ? " g" : "") + '"><img src="/assets/ligacoes/bx-sil-' + s + '.webp" alt="" loading="lazy" decoding="async"></span>'; }
+
+/* ícones (traço) */
+const IC = {
+  alerta: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  cadeado: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  tel: '<path d="M5 3.5h3.5l1.5 4.5-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5C10.4 20 4 13.6 3.5 5.1A1.5 1.5 0 0 1 5 3.5Z"/>',
+  base: '<path d="M3 20.5h18M5 20.5V9l7-5 7 5v11.5"/><path d="M10 20.5v-6h4v6"/>',
+  doc: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5Z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>',
+  baixar: '<path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/>',
+  mover: '<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>',
+  conversa: '<path d="M4 5.5h16v10H9l-5 4v-14Z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  naoveio: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5M15.5 16.5l4 4M19.5 16.5l-4 4"/>',
+  nota: '<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>',
+  sobe: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  desce: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  ordena: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  caixa: '<path d="M3.5 8.5 12 4l8.5 4.5v9L12 22l-8.5-4.5v-9Z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v9"/>',
+  pessoa: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  lista: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"/>'
+};
+const ic = (n, c) => '<svg class="ic' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[n] || "") + "</svg>";
+
+/* ---------- regras da tela ---------- */
+const ETAPAS = {
+  novos: { nome: "Novos casos", vazio: "Nenhum caso novo. Entra aqui sozinho quem não respondeu as mensagens do SAC ou voltou a faltar nos 30 dias depois do feedback." },
+  convocacao: { nome: "Chamados para conversar", vazio: "Ninguém chamado para conversar. Entra aqui quem você marcar para conversa, na base ou por ligação." },
+  acordo: { nome: "Em acordo", vazio: "Nenhum acordo em andamento. Entra aqui quem combinou algo com a coordenação, com prazo para cumprir." },
+  concluido: { nome: "Concluídos", vazio: "Nenhum caso concluído ainda. Entra aqui quem cumpriu o acordo até o prazo." },
+  alerta: { nome: "Em alerta", vazio: "Ninguém em alerta. Entra aqui quem precisa ser observado de perto, com uma data para revisar." },
+  desligado: { nome: "Demitidos", vazio: "Nenhuma demissão decidida. Entra aqui quem a coordenação decidir demitir." },
+  blacklist: { nome: "Black List" },
+  experiencia: { nome: "Em experiência" }
+};
+const FLUXO = ["novos", "convocacao", "acordo", "concluido"], SAIDAS = ["alerta", "desligado"];
+const ORDEM = ["novos", "convocacao", "acordo", "alerta", "concluido", "desligado"];
+const PORTA = { sem_retorno: "Não respondeu as mensagens do SAC", feedback: "Voltou a faltar depois de conversar com o SAC", experiencia: "Contrato de experiência" };
+const FORMA = { base: "na base", ligacao: "por ligação" };
+const TOM = { urgente: { rot: "Urgente", ic: "alerta" }, decidir: { rot: "A decidir", ic: "relogio" }, acompanhar: { rot: "Acompanhar", ic: "olho" }, sem: { rot: "Em dia", ic: "ok" } };
+const RANK = { urgente: 0, decidir: 1, acompanhar: 2, sem: 3 };
+
+const ehExp = p => !p.etapa;
+const etapaDe = p => ehExp(p) ? "experiencia" : p.etapa;
+const casos = () => D.pessoas.filter(p => p.etapa !== "blacklist");
+const achar = k => D.pessoas.find(p => p.chave === k) || D.experiencia.find(p => p.chave === k);
+const textoPedido = t => String(t || "").replace(/vence em 0 dias/, "vence hoje");
+function tom(p) {
+  const t = (p.pedidos || []).join(" ");
+  if (!t) return ehExp(p) && p.sinal ? "acompanhar" : "sem";
+  if (/Não compareceu|Descumpriu|Faltou|revisar o alerta|vence em [0-3] dias?/.test(t)) return "urgente";
+  if (/Caso novo|vence em|já passou/.test(t)) return "decidir";
+  return "acompanhar";
+}
+const precisaHoje = p => tom(p) === "urgente" || tom(p) === "decidir";
+const tag = t => '<span class="tag ' + t + '">' + ic(TOM[t].ic) + TOM[t].rot + "</span>";
+const faltasDe = p => [...new Set((p.injustificadas || []).concat(p.faltas_no_caso || []))].sort();
+const acordosFeitos = p => (p.acordo && p.acordo.numero) || 0;
+
+/* o que pede decisão, recalculado só para quem a coordenação mexeu na prévia */
+function pedidosDe(p) {
+  const h = HOJE(), r = [];
+  if (p.etapa === "novos") { r.push("Caso novo: escolher o próximo passo"); const n = (p.faltas_no_caso || []).length; if (n) r.push("Faltou " + pl(n, "vez", "vezes") + " enquanto aguarda decisão"); }
+  if (p.etapa === "convocacao") {
+    if (p.nao_compareceu) r.push("Não compareceu à conversa marcada");
+    else if (p.convocacao && p.convocacao.data < h && !p.conversou) r.push("A data da conversa já passou: registrar como foi");
+  }
+  if (p.etapa === "acordo" && p.acordo && p.acordo.status === "quebrado") r.push("Descumpriu o acordo");
+  if (p.etapa === "alerta" && p.alerta && p.alerta.revisao <= h) r.push("Chegou a data de revisar o alerta");
+  if (p.etapa === "desligado" && p.desligado && !p.desligado.confirmado) r.push("Demissão ainda não registrada pelo RH");
+  return r;
+}
+
+/* para onde a pessoa pode ir, com o porquê quando não pode */
+function destinos(p) {
+  const de = etapaDe(p), r = [];
+  if (de === "experiencia") return [{ k: "alerta", ok: true }, { k: "desligado", ok: true }];
+  const n = acordosFeitos(p);
+  r.push(de === "desligado" ? { k: "acordo", ok: false, porque: "Quem já tem demissão decidida não volta para acordo." }
+    : n >= MAX_ACORDOS || (de === "acordo" && p.acordo && p.acordo.pode_renegociar === false) ? { k: "acordo", ok: false, porque: "Já houve uma renegociação. Agora é decidir: Em alerta, Demitidos ou Black List." }
+    : { k: "acordo", ok: true });
+  r.push(de === "acordo" || de === "alerta" ? { k: "concluido", ok: true } : { k: "concluido", ok: false, porque: "Só conclui quem estava Em acordo ou Em alerta." });
+  r.push({ k: "alerta", ok: true });
+  r.push(de === "desligado" ? { k: "desligado", ok: false, porque: "Já está em Demitidos." } : { k: "desligado", ok: true });
+  r.push({ k: "blacklist", ok: true });
+  return r;
+}
+const DEST = {
+  acordo: { rot: "Em acordo", desc: "Combinado com prazo para cumprir." },
+  concluido: { rot: "Concluídos", desc: "Cumpriu o que foi combinado." },
+  alerta: { rot: "Em alerta", desc: "Observar de perto até a revisão." },
+  desligado: { rot: "Demitidos", desc: "Demissão decidida pela coordenação." },
+  blacklist: { rot: "Black List", desc: "Arquivo restrito: não recontratar." }
+};
+const OK_MOVER = { acordo: "Firmar acordo", concluido: "Concluir caso", alerta: "Colocar em alerta", desligado: "Confirmar demissão", blacklist: "Enviar para a Black List" };
+
+function validarMover(p, d) {
+  const h = HOJE(), x = destinos(p).find(o => o.k === d.para);
+  if (!x) return { erro: "Escolha para onde a pessoa vai.", campo: "para" };
+  if (!x.ok) return { erro: x.porque, campo: "para" };
+  if (limpa(d.motivo).length < MIN_MOTIVO) return { erro: "Escreva o motivo com pelo menos " + MIN_MOTIVO + " letras. Ele fica no histórico do caso.", campo: "motivo" };
+  if (d.para === "acordo") {
+    if (limpa(d.combinado).length < 5) return { erro: "Escreva o que foi combinado com a pessoa.", campo: "combinado" };
+    if (!ehData(d.prazo) || d.prazo <= h) return { erro: "Escolha um prazo depois de hoje (" + dm(h) + ").", campo: "prazo" };
+  }
+  if (d.para === "alerta" && (!ehData(d.revisao) || d.revisao <= h)) return { erro: "Escolha a data de revisão depois de hoje (" + dm(h) + ").", campo: "revisao" };
+  return null;
+}
+function corpoMover(p, d) {
+  const b = ehExp(p) ? { re: p.re, nome: p.nome } : { chave: p.chave };
+  b.para = d.para; b.motivo = limpa(d.motivo);
+  if (d.para === "acordo") { b.combinado = limpa(d.combinado); b.prazo = d.prazo; }
+  if (d.para === "alerta") b.revisao = d.revisao;
+  if (d.para === "desligado") b.nao_recontratar = !!d.nao_recontratar;
+  return b;
+}
+
+/* aplica no estado local o que o servidor faria (só na prévia) */
+function aplicarLocal(rota, c) {
+  const h = HOJE(), agora = new Date().toISOString();
+  if (rota === "pd_mover") {
+    let p = c.chave ? D.pessoas.find(x => x.chave === c.chave) : null;
+    if (!p) {
+      const i = D.experiencia.findIndex(x => x.re === c.re && x.nome === c.nome);
+      if (i < 0) throw new Error("Pessoa não encontrada.");
+      const e = D.experiencia.splice(i, 1)[0];
+      p = Object.assign({}, e, { etapa: null, desde: h, entrada: { porta: "experiencia", em: h }, motivo: "Contrato de experiência", anteriores: 0, faltas_no_caso: [], linha: [] });
+      D.pessoas.push(p);
+    }
+    const de = p.etapa;
+    p.etapa = c.para; p.desde = h;
+    if (c.para === "acordo") { const n = acordosFeitos(p) + 1; p.acordo = { combinado: c.combinado, prazo: c.prazo, status: "em_dia", numero: n, pode_renegociar: n < MAX_ACORDOS }; }
+    if (c.para === "alerta") p.alerta = { motivo: c.motivo, revisao: c.revisao, vencida: false };
+    if (c.para === "desligado") p.desligado = { origem: "coordenacao", confirmado: false, decidido_em: h, nao_recontratar: !!c.nao_recontratar };
+    if (c.para === "blacklist") D.blacklist_total = (D.blacklist_total || 0) + 1;
+    let t = c.motivo;
+    if (c.para === "acordo") t = "Combinado: " + c.combinado + ". Prazo até " + br(c.prazo) + ". Motivo: " + c.motivo;
+    if (c.para === "alerta") t = c.motivo + ". Revisão em " + br(c.revisao);
+    if (c.para === "desligado" && c.nao_recontratar) t = c.motivo + ". Não recontratar";
+    p.linha.push({ em: agora, por: USUARIO, tipo: "etapa", de: de || "experiencia", para: c.para, texto: t });
+    p.pedidos = pedidosDe(p);
+  } else if (rota === "pd_registro") {
+    const p = D.pessoas.find(x => x.chave === c.chave);
+    if (!p) throw new Error("Essa pessoa não está no Ponto de Decisão.");
+    if (c.tipo === "convocacao") {
+      if (p.etapa === "novos") { p.linha.push({ em: agora, por: USUARIO, tipo: "etapa", de: "novos", para: "convocacao", texto: "Conversa marcada" }); p.etapa = "convocacao"; p.desde = h; }
+      p.convocacao = { forma: c.forma, data: c.data }; p.nao_compareceu = false; p.conversou = null;
+    }
+    if (c.tipo === "nao_compareceu") p.nao_compareceu = true;
+    if (c.tipo === "conversa") p.conversou = c.data || h;
+    p.linha.push({ em: agora, por: USUARIO, tipo: c.tipo, texto: c.texto || "", forma: c.forma, data: c.data });
+    p.pedidos = pedidosDe(p);
+  }
+}
+
+/* ---------- estado da tela ---------- */
+const S = { vista: "fila", filtro: "", sel: null, aba: "resumo", lote: new Set(), ordem: { col: "faltam", dir: 1 }, expF: "", busca: "", sup: "", porta: "", tom: "" };
+function passa(p) {
+  const q = norm(S.busca).trim();
+  if (q && !norm(nome(p.nome) + " " + p.re + " " + nome(p.posto)).includes(q)) return false;
+  if (S.sup && p.supervisor !== S.sup) return false;
+  if (S.porta && S.vista === "fila" && (ehExp(p) ? "experiencia" : p.entrada && p.entrada.porta) !== S.porta) return false;
+  if (S.tom && tom(p) !== S.tom) return false;
+  return true;
+}
+const porTom = (a, b) => RANK[tom(a)] - RANK[tom(b)] || String(a.desde || "").localeCompare(String(b.desde || "")) || a.nome.localeCompare(b.nome);
+
+/* ---------- trilho ---------- */
+function renderTrilho() {
+  const cs = casos(), n = k => cs.filter(p => p.etapa === k).length;
+  const hoje = cs.concat(D.experiencia).filter(precisaHoje).length;
+  const bt = (k, rot, num, cls, extra) => '<button type="button" class="tr' + (cls ? " " + cls : "") + '" data-k="' + k + '"' + (extra || "") + ' aria-pressed="' + (k === "experiencia" ? S.vista === "exp" : S.vista === "fila" && S.filtro === k) + '"><span>' + rot + '</span><b class="num">' + num + "</b></button>";
+  const alvo = ' data-alvo="1"';
+  $("#trilho").innerHTML =
+    bt("hoje", ic("alerta") + " Precisa de ação hoje", hoje, "hoje", ' title="Casos urgentes e os que esperam a primeira decisão"')
+    + '<div class="tr-grupo" role="group" aria-label="Caminho do caso"><span class="tr-rot" aria-hidden="true">Caminho</span>'
+    + FLUXO.map((k, i) => (i ? '<span class="tr-flecha" aria-hidden="true">' + ic("seta") + "</span>" : "") + bt(k, ETAPAS[k].nome, n(k), "", k === "novos" ? "" : alvo)).join("") + "</div>"
+    + '<div class="tr-grupo" role="group" aria-label="Saídas"><span class="tr-rot" aria-hidden="true">Saídas</span>'
+    + SAIDAS.map(k => bt(k, ETAPAS[k].nome, n(k), "", alvo)).join("")
+    + bt("blacklist", ic("cadeado") + " Black List", D.blacklist_total || 0, "bl", alvo + ' title="Arquivo restrito do Jarvis"') + "</div>"
+    + '<span class="tr-sep" aria-hidden="true"></span>'
+    + bt("experiencia", ic("pessoa") + " Em experiência", D.experiencia.length, "exp", ' title="Todos em contrato de experiência (só acompanhamento)"');
+}
+
+/* ---------- fila ---------- */
+function ctxLinha(p) {
+  const h = HOJE();
+  if (precisaHoje(p) || p.etapa === "desligado") return textoPedido((p.pedidos || [])[0]);
+  if (ehExp(p)) return "Experiência: " + (p.experiencia.faltam ? "faltam " + pl(p.experiencia.faltam, "dia", "dias") : "vence hoje");
+  if (p.etapa === "convocacao" && p.convocacao) return "Conversa " + FORMA[p.convocacao.forma] + " em " + dm(p.convocacao.data);
+  if (p.etapa === "acordo" && p.acordo) { const f = entre(h, p.acordo.prazo); return "Acordo: " + (f > 0 ? "faltam " + pl(f, "dia", "dias") + " do prazo" : "prazo venceu"); }
+  if (p.etapa === "alerta" && p.alerta) { const f = entre(h, p.alerta.revisao); return "Revisão do alerta em " + dm(p.alerta.revisao) + (f > 0 ? " (faltam " + pl(f, "dia", "dias") + ")" : ""); }
+  if (p.etapa === "concluido") return "Concluído em " + dm(p.desde);
+  const d = entre(p.desde, h);
+  return d ? "Há " + pl(d, "dia", "dias") + " no caso" : "Entrou hoje";
+}
+function itemHTML(p) {
+  const t = tom(p), sel = S.sel === p.chave, nm = nome(p.nome);
+  return '<div class="item" role="option" id="it-' + esc(p.chave).replace(/[^\w-]/g, "_") + '" data-chave="' + esc(p.chave) + '" aria-selected="' + sel + '" tabindex="' + (sel ? 0 : -1) + '" draggable="true">'
+    + '<span class="chk"><input type="checkbox" aria-label="Selecionar ' + esc(nm) + '" data-lote="' + esc(p.chave) + '"' + (S.lote.has(p.chave) ? " checked" : "") + "></span>"
+    + avatar(p)
+    + '<span class="meio"><span class="nm" title="' + esc(nm) + '">' + esc(nm) + '</span><span class="mt" title="' + esc(nome(p.posto)) + '">' + (S.filtro && S.filtro !== "hoje" ? "" : '<b class="et' + (ehExp(p) ? " exp" : "") + '">' + ETAPAS[etapaDe(p)].nome + "</b> · ") + "RE " + esc(p.re) + " · " + esc(nome(p.posto)) + '</span><span class="ctx" title="' + esc(ctxLinha(p)) + '">' + esc(ctxLinha(p)) + "</span></span>"
+    + '<span class="dir">' + tag(t) + "</span></div>";
+}
+function grupos() {
+  const base = casos().concat(D.experiencia.filter(p => (p.pedidos || []).length)).filter(passa);
+  if (S.filtro === "hoje") return [{ t: "Precisa de ação hoje", hoje: true, it: base.filter(precisaHoje).sort(porTom) }];
+  if (S.filtro) return [{ t: ETAPAS[S.filtro].nome, it: base.filter(p => p.etapa === S.filtro).sort(porTom) }];
+  const g = [{ t: "Precisa de ação hoje", hoje: true, it: base.filter(precisaHoje).sort(porTom) }];
+  ORDEM.forEach(k => { const it = base.filter(p => p.etapa === k && !precisaHoje(p)).sort(porTom); if (it.length) g.push({ t: ETAPAS[k].nome, it }); });
+  return g;
+}
+const temFiltro = () => !!(S.busca || S.sup || S.porta || S.tom);
+function vazioHTML(tit, txt, botao) {
+  return '<div class="vazio">' + ic("caixa") + "<h3>" + tit + "</h3><p>" + txt + "</p>" + (botao || "") + "</div>";
+}
+function renderFila() {
+  const gs = grupos(), total = gs.reduce((a, g) => a + g.it.length, 0), lote = S.filtro === "novos";
+  const titulo = S.filtro ? (S.filtro === "hoje" ? "Precisa de ação hoje" : ETAPAS[S.filtro].nome) : "Todos os casos";
+  let corpo;
+  if (!total) {
+    corpo = temFiltro() ? vazioHTML("Nenhum caso com esses filtros", (S.busca ? "Ninguém com “" + esc(S.busca) + "” no nome, RE ou posto. " : "") + "Confira o que digitou ou limpe os filtros.", '<button class="bt" type="button" data-acao="limpar">Limpar filtros</button>')
+      : S.filtro === "hoje" ? vazioHTML("Nada pede decisão hoje", "Os casos novos e os prazos que vencerem aparecem aqui. Enquanto isso, acompanhe quem está em experiência.")
+      : S.filtro ? vazioHTML("Ninguém em " + ETAPAS[S.filtro].nome, ETAPAS[S.filtro].vazio)
+      : vazioHTML("Nenhum caso aberto", "Quando alguém não responder o SAC ou voltar a faltar depois do feedback, o caso aparece aqui sozinho.");
+  } else {
+    corpo = gs.map((g, i) => {
+      const gid = "g" + i;
+      if (!g.it.length) return g.hoje ? '<div role="group" aria-labelledby="' + gid + '"><h3 class="grupo-t hoje" id="' + gid + '">' + g.t + ' <span class="n">· nada para hoje</span></h3></div>' : "";
+      return '<div role="group" aria-labelledby="' + gid + '"><h3 class="grupo-t' + (g.hoje ? " hoje" : "") + '" id="' + gid + '">' + g.t + ' <span class="n">· ' + g.it.length + "</span></h3>" + g.it.map(itemHTML).join("") + "</div>";
+    }).join("");
+  }
+  const lotes = lote && total ? gs[0].it : [];
+  const nSel = lotes.filter(p => S.lote.has(p.chave)).length;
+  const dica = !localStorage.getItem("pd-dica-arrastar");
+  $("#fila").innerHTML =
+    '<div class="fila-cab"><div><h2 id="fila-t">Fila de trabalho</h2><span class="sub">' + titulo + " · " + pl(total, "caso", "casos") + "</span></div>"
+    + (S.filtro ? '<span class="chip-f">' + titulo + '<button type="button" data-acao="tirar-filtro" aria-label="Mostrar todos os casos">' + ic("x") + "</button></span>" : "") + "</div>"
+    + (dica && total ? '<p class="dica" id="dica">' + ic("mover") + '<span>Arraste um caso até uma etapa lá em cima para mudar de etapa (ou aperte <kbd>M</kbd>).</span><button class="bt" type="button" data-acao="dica">Entendi</button></p>' : "")
+    + (lotes.length ? '<div class="lote"><label><input type="checkbox" id="loteTodos"' + (nSel === lotes.length ? " checked" : "") + '> Selecionar todos</label><span>' + (nSel ? pl(nSel, "selecionado", "selecionados") : "Marque para agir em vários") + '</span><span class="acoes"><button class="bt peq" type="button" data-acao="lote-conversa"' + (nSel ? "" : " disabled") + ">" + ic("cal") + 'Marcar conversa</button><button class="bt peq" type="button" data-acao="lote-mover"' + (nSel ? "" : " disabled") + ">" + ic("mover") + "Mover</button></span></div>" : "")
+    + '<div class="lista' + (lotes.length ? " com-lote" : "") + '" id="lista" role="listbox" aria-label="Casos" tabindex="' + (total && !S.sel ? 0 : -1) + '">' + corpo + "</div>"
+    + '<div class="fila-pe">' + ic("pessoa") + '<span>' + pl(D.experiencia.length, "pessoa", "pessoas") + ' em experiência</span><button class="bt peq" type="button" data-acao="ver-exp">Ver tabela</button></div>';
+  const lt = $("#loteTodos"); if (lt) lt.indeterminate = nSel > 0 && nSel < lotes.length;
+}
+
+/* ---------- experiência ---------- */
+const COLS = [
+  { k: "nome", rot: "Nome", v: e => norm(e.nome) },
+  { k: "posto", rot: "Posto", v: e => norm(e.posto) },
+  { k: "dia", rot: "Dia", v: e => e.experiencia.dia },
+  { k: "fim", rot: "Fim do período", v: e => e.experiencia.proximo },
+  { k: "faltam", rot: "Faltam", v: e => e.experiencia.faltam },
+  { k: "faltas", rot: "Faltas", v: e => (e.injustificadas || []).length },
+  { k: "medidas", rot: "Medidas", v: e => (e.medidas || []).length }
+];
+const destaque = e => e.experiencia.faltam <= 10 && e.sinal;
+function contagem(f, total, rotulo) {
+  const cls = f <= 3 ? "ja" : f <= 10 ? "perto" : "", w = Math.max(3, Math.min(100, Math.round(f / total * 100)));
+  const t = f < 0 ? "venceu há " + pl(-f, "dia", "dias") : f === 0 ? "vence hoje" : "faltam " + pl(f, "dia", "dias");
+  return '<span class="cd ' + cls + '" role="img" aria-label="' + (rotulo ? rotulo + ": " : "") + t + '"><span>' + (rotulo ? rotulo + ": " : "") + t + '</span><i><em style="width:' + (f <= 0 ? 100 : w) + '%"></em></i></span>';
+}
+function renderExp() {
+  const todos = D.experiencia.filter(passa);
+  let rows = todos.slice();
+  if (S.expF === "ocorr") rows = rows.filter(e => e.sinal);
+  if (S.expF === "vence") rows = rows.filter(e => e.experiencia.faltam <= 10);
+  const col = COLS.find(c => c.k === S.ordem.col) || COLS[4];
+  rows.sort((a, b) => { const x = col.v(a), y = col.v(b); return (x < y ? -1 : x > y ? 1 : 0) * S.ordem.dir || a.experiencia.faltam - b.experiencia.faltam; });
+  const nOc = todos.filter(e => e.sinal).length, nV = todos.filter(e => e.experiencia.faltam <= 10).length, nD = todos.filter(destaque).length;
+  const segb = (k, r) => '<button type="button" data-expf="' + k + '" aria-pressed="' + (S.expF === k) + '">' + r + "</button>";
+  const th = c => '<th scope="col"' + (S.ordem.col === c.k ? ' aria-sort="' + (S.ordem.dir > 0 ? "ascending" : "descending") + '"' : "") + '><button type="button" data-ordem="' + c.k + '">' + c.rot + (S.ordem.col === c.k ? ic(S.ordem.dir > 0 ? "sobe" : "desce") : ic("ordena")) + "</button></th>";
+  const linha = e => {
+    const x = e.experiencia, nm = nome(e.nome), f = (e.injustificadas || []).length, m = (e.medidas || []).length, ab = (e.abonadas || []).length;
+    return '<tr data-chave="' + esc(e.chave) + '" tabindex="' + (S.sel === e.chave ? 0 : -1) + '" aria-selected="' + (S.sel === e.chave) + '" draggable="true"' + (destaque(e) ? ' class="destaque"' : "") + ">"
+      + '<td><span class="pes">' + avatar(e) + '<span><span class="nm lim" title="' + esc(nm) + '">' + esc(nm) + '</span><span class="mt">RE ' + esc(e.re) + (destaque(e) ? ' · <b style="color:var(--urg)">vence com ocorrência</b>' : "") + "</span></span></span></td>"
+      + '<td><span class="lim" title="' + esc(nome(e.posto)) + '">' + esc(nome(e.posto)) + '</span><span class="mt lim">' + esc(nome(e.supervisor)) + "</span></td>"
+      + '<td><span class="dia"><span>dia ' + x.dia + ' de 90</span><i><em style="width:' + Math.min(100, x.dia / 90 * 100).toFixed(1) + '%"></em></i></span></td>'
+      + "<td>" + dm(x.proximo) + '<span class="mt">' + (x.proximo === x.fim1 ? "fim do 1º período" : "fim da experiência") + "</span></td>"
+      + "<td>" + contagem(x.faltam, 45) + "</td>"
+      + '<td class="num">' + (f ? '<span class="nb">' + f + "</span>" : '<span class="n0">0</span>') + (ab ? '<span class="mt">+' + ab + " abonada" + (ab > 1 ? "s" : "") + "</span>" : "") + "</td>"
+      + '<td class="num">' + (m ? '<span class="nb">' + m + "</span>" : '<span class="n0">0</span>') + "</td></tr>";
+  };
+  $("#exp").innerHTML =
+    '<div class="exp-cab"><h2 id="exp-t">Em experiência</h2><span class="sub" style="color:var(--tx3);font-size:12.5px">' + pl(rows.length, "pessoa", "pessoas") + '</span>'
+    + '<div class="seg" role="group" aria-label="Mostrar">' + segb("", "Todos (" + todos.length + ")") + segb("ocorr", "Com falta ou medida (" + nOc + ")") + segb("vence", "Vencem em até 10 dias (" + nV + ")") + "</div>"
+    + "<p>" + (nD ? '<b style="color:var(--urg)">' + ic("alerta") + " " + pl(nD, "pessoa vence", "pessoas vencem") + " em até 10 dias e " + (nD === 1 ? "tem" : "têm") + " falta ou medida.</b> Decida se continuam antes do fim do período. " : "") + "Só acompanhamento: daqui a pessoa vai para Em alerta ou Demitidos.</p></div>"
+    + '<div class="tabela-w">' + (rows.length ? '<table class="tx"><caption class="fb-sr">Funcionários em contrato de experiência. Clique no título da coluna para ordenar.</caption><thead><tr>' + COLS.map(th).join("") + "</tr></thead><tbody>" + rows.map(linha).join("") + "</tbody></table>"
+      : temFiltro() || S.expF ? vazioHTML("Ninguém com esses filtros", "Confira a busca ou mostre todos.", '<button class="bt" type="button" data-acao="limpar">Limpar filtros</button>')
+      : vazioHTML("Ninguém em experiência", "Todo funcionário admitido aparece aqui nos primeiros 90 dias (45 + 45).")) + "</div>";
+}
+
+/* ---------- ficha ---------- */
+function acoesDe(p) {
+  const A = {
+    marcar: { rot: "Marcar conversa", ic: "cal", fn: () => dlgConversaMarcar([p]) },
+    remarcar: { rot: "Remarcar conversa", ic: "cal", fn: () => dlgConversaMarcar([p]) },
+    conversa: { rot: "Registrar conversa", ic: "conversa", fn: () => dlgRegistro(p, "conversa") },
+    naoveio: { rot: "Não compareceu", ic: "naoveio", fn: () => dlgRegistro(p, "nao_compareceu") },
+    ocorr: { rot: "Registrar ocorrência", ic: "nota", fn: () => dlgRegistro(p, "ocorrencia") },
+    mover: { rot: "Mover para…", ic: "mover", fn: () => dlgMover([p]), kbd: "M" },
+    medida: { rot: "Gerar medida em PDF", ic: "doc", fn: () => dlgMedida(p) }
+  };
+  const decidir = r => ({ rot: r, ic: "seta", fn: () => dlgMover([p]) });
+  const e = etapaDe(p);
+  if (e === "experiencia") return { pri: decidir("Decidir a experiência"), outras: [A.medida] };
+  if (e === "novos") return { pri: A.marcar, outras: [A.mover, A.ocorr, A.medida] };
+  if (e === "convocacao") return p.nao_compareceu ? { pri: decidir("Decidir o caso"), outras: [A.remarcar, A.conversa, A.ocorr, A.medida] } : { pri: A.conversa, outras: [A.naoveio, A.remarcar, A.mover, A.ocorr, A.medida] };
+  if (e === "acordo") return p.acordo && p.acordo.status === "quebrado" ? { pri: decidir("Decidir o acordo descumprido"), outras: [A.conversa, A.ocorr, A.medida] } : { pri: A.conversa, outras: [A.mover, A.ocorr, A.medida] };
+  if (e === "alerta") return p.alerta && p.alerta.revisao <= HOJE() ? { pri: decidir("Revisar o alerta"), outras: [A.conversa, A.ocorr, A.medida] } : { pri: A.conversa, outras: [A.mover, A.ocorr, A.medida] };
+  return { pri: A.ocorr, outras: [A.mover, A.medida] };
+}
+let ACOES = null;
+function situacaoHTML(p) {
+  const h = HOJE(), e = etapaDe(p);
+  if (e === "experiencia") {
+    const x = p.experiencia;
+    return "<p><b>Dia " + x.dia + " de 90</b> do contrato de experiência.</p><p>" + (x.proximo === x.fim1 ? "O 1º período (45 dias) termina em " + br(x.fim1) + "." : "A experiência termina em " + br(x.fim2) + ".") + "</p>" + contagem(x.faltam, 45, x.proximo === x.fim1 ? "Fim do 1º período" : "Fim da experiência");
+  }
+  const desde = "<p>Em <b>" + ETAPAS[e].nome + "</b> desde " + br(p.desde) + " (" + (entre(p.desde, h) ? "há " + pl(entre(p.desde, h), "dia", "dias") : "hoje") + ").</p>";
+  if (e === "convocacao" && p.convocacao) return desde + "<p>Conversa marcada " + FORMA[p.convocacao.forma] + " para " + br(p.convocacao.data) + "." + (p.nao_compareceu ? ' <b style="color:var(--urg)">Não compareceu.</b>' : p.conversou ? " Conversa registrada." : "") + "</p>";
+  if (e === "acordo" && p.acordo) return desde + "<p><b>Combinado:</b> " + esc(p.acordo.combinado) + "</p>" + (p.acordo.status === "quebrado" ? '<p style="color:var(--urg);font-weight:700">Descumpriu o acordo.' + (p.acordo.pode_renegociar ? " Ainda dá para renegociar uma vez." : " Não dá mais para renegociar.") + "</p>" : "") + contagem(entre(h, p.acordo.prazo), D.prazo_acordo_dias || 60, "Prazo do acordo (" + dm(p.acordo.prazo) + ")");
+  if (e === "alerta" && p.alerta) return desde + (p.alerta.motivo ? "<p><b>Motivo:</b> " + esc(p.alerta.motivo) + "</p>" : "") + contagem(entre(h, p.alerta.revisao), Math.max(7, entre(p.desde, p.alerta.revisao)), "Revisão (" + dm(p.alerta.revisao) + ")");
+  if (e === "desligado" && p.desligado) return desde + "<p>Demissão decidida em " + br(p.desligado.decidido_em) + "." + (p.desligado.nao_recontratar ? " <b>Não recontratar.</b>" : "") + "</p><p>" + (p.desligado.confirmado ? "O RH já registrou a demissão." : "O RH ainda não registrou a demissão na planilha.") + "</p>";
+  if (e === "concluido") return desde + "<p>Cumpriu o que foi combinado. O histórico continua guardado.</p>";
+  return desde + "<p>Ninguém agiu ainda. Escolha o próximo passo: marcar uma conversa ou decidir direto.</p>";
+}
+function marcosCaso(p) {
+  const m = [], h = HOJE();
+  const ent = (p.entrada && p.entrada.em) || p.desde;
+  if (ehExp(p) || (p.entrada && p.entrada.porta === "experiencia")) m.push({ d: ent, r: "Saiu da experiência" });
+  else m.push({ d: ent, r: "Entrou no caso" });
+  if (p.convocacao) m.push({ d: p.convocacao.data, r: p.nao_compareceu ? "Não veio à conversa" : "Conversa marcada", c: p.nao_compareceu ? "m-ruim" : "" });
+  if (p.acordo) { m.push({ d: p.etapa === "acordo" ? p.desde : soma(p.acordo.prazo, -(D.prazo_acordo_dias || 60)), r: "Acordo firmado", c: "m-bom" }); m.push({ d: p.acordo.prazo, r: "Prazo do acordo", c: p.acordo.status === "quebrado" ? "m-ruim" : "m-prazo" }); }
+  if (p.alerta) m.push({ d: p.alerta.revisao, r: "Revisão do alerta", c: "m-prazo" });
+  if (p.desligado) m.push({ d: p.desligado.decidido_em, r: "Demissão decidida", c: "m-ruim" });
+  if (p.etapa === "concluido") m.push({ d: p.desde, r: "Concluído", c: "m-bom" });
+  return m.filter(x => ehData(x.d));
+}
+function linhaTempoHTML(p) {
+  const h = HOJE(), x = ehExp(p) ? p.experiencia : null;
+  const faltas = faltasDe(p), abon = (p.abonadas || []).map(a => a[0]), med = (p.medidas || []).map(m => m.data);
+  let ini, fim, marcos;
+  if (x) { ini = x.admissao; fim = x.fim2; marcos = [{ d: x.admissao, r: "Admissão" }, { d: x.fim1, r: "Fim do 1º período", c: "m-prazo" }, { d: x.fim2, r: "Fim da experiência", c: "m-prazo" }]; }
+  else {
+    marcos = marcosCaso(p);
+    const ds = marcos.map(m => m.d).concat(faltas, abon, med, [h]).filter(ehData).sort();
+    ini = soma(ds[0], -2); fim = soma(ds[ds.length - 1] > h ? ds[ds.length - 1] : h, 3);
+  }
+  const tot = Math.max(1, entre(ini, fim)), pos = d => Math.max(0, Math.min(100, entre(ini, d) / tot * 100));
+  marcos.sort((a, b) => a.d.localeCompare(b.d));
+  marcos = marcos.reduce((acc, m) => { const u = acc[acc.length - 1]; if (u && u.d === m.d) { u.r += " · " + m.r; u.c = m.c || u.c; } else acc.push(Object.assign({}, m)); return acc; }, []);
+  const ult = [-99, -99];
+  const mk = marcos.map(m => {
+    const l = pos(m.d); let n = l - ult[0] > 22 ? 0 : l - ult[1] > 22 ? 1 : 0; ult[n] = l;
+    const al = l < 30 ? " e" : l > 70 ? " d" : "";
+    return '<span class="mk ' + (m.c || "") + '" style="left:' + l.toFixed(2) + '%"><i></i></span><span class="lb n' + n + al + '" style="left:' + l.toFixed(2) + '%"><b>' + m.r + "</b>" + dm(m.d) + "</span>";
+  }).join("");
+  const ticks = faltas.filter(d => d >= ini && d <= fim).map(d => '<span class="ft" style="left:' + pos(d).toFixed(2) + '%" title="Falta sem justificativa em ' + dm(d) + '"></span>').join("")
+    + abon.filter(d => d >= ini && d <= fim).map(d => '<span class="ft ab" style="left:' + pos(d).toFixed(2) + '%" title="Falta abonada em ' + dm(d) + '"></span>').join("")
+    + med.filter(d => d >= ini && d <= fim).map(d => '<span class="ft md" style="left:' + pos(d).toFixed(2) + '%" title="Medida em ' + dm(d) + '"></span>').join("");
+  const fora = faltas.filter(d => d < ini).length;
+  const desc = (x ? "Experiência de " + br(x.admissao) + " a " + br(x.fim2) + ", hoje é o dia " + x.dia + ". " : "Caso de " + br(marcos[0] && marcos[0].d) + " até hoje. ") + pl(faltas.length, "falta sem justificativa", "faltas sem justificativa") + ".";
+  return '<div class="tl" role="img" aria-label="' + esc(desc) + '"><span class="eixo"></span><span class="feito" style="width:' + pos(h).toFixed(2) + '%"></span>' + mk + ticks
+    + '<span class="hoje" style="left:' + pos(h).toFixed(2) + '%"><span>Hoje ' + dm(h) + "</span></span></div>"
+    + '<div class="leg" aria-hidden="true"><span><i></i>Falta sem justificativa</span><span><i class="ab"></i>Falta abonada</span><span><i class="md"></i>Medida</span><span><i class="hj"></i>Hoje</span>' + (fora ? "<span>+ " + pl(fora, "falta", "faltas") + " antes do período mostrado</span>" : "") + "</div>";
+}
+function abaResumo(p) {
+  const e = etapaDe(p), porta = ehExp(p) ? "experiencia" : (p.entrada && p.entrada.porta) || "";
+  const ent = ehExp(p) ? "Todos em contrato de experiência são acompanhados aqui até o fim dos 90 dias. Admissão em " + br(p.experiencia.admissao) + "."
+    : "Entrou em " + br((p.entrada && p.entrada.em) || p.desde) + (p.anteriores ? ". Já teve " + pl(p.anteriores, "caso anterior", "casos anteriores") : "") + ".";
+  const f = faltasDe(p).length, ab = (p.abonadas || []).length, md = (p.medidas || []).length;
+  return '<div class="cards"><div class="card"><h3>Por que está aqui</h3><p><b>' + esc(PORTA[porta] || p.motivo || "Motivo não informado") + ".</b></p><p>" + esc(ent) + "</p></div>"
+    + '<div class="card"><h3>Situação agora</h3>' + situacaoHTML(p) + "</div></div>"
+    + '<div class="sec card"><h3>Linha do tempo</h3>' + linhaTempoHTML(p) + "</div>"
+    + '<dl class="sec fatos"><div><dt>Faltas sem justificativa</dt><dd>' + f + "</dd></div><div><dt>Faltas abonadas</dt><dd>" + ab + "</dd></div><div><dt>Medidas</dt><dd>" + md + "</dd></div><div><dt>Admissão</dt><dd>" + br(p.admissao || (p.experiencia && p.experiencia.admissao)) + "</dd></div><div><dt>Supervisor</dt><dd>" + esc(primeiro(p.supervisor) || "—") + "</dd></div></dl>";
+}
+function abaFaltas(p) {
+  const no = new Set(p.faltas_no_caso || []), linhas = [];
+  faltasDe(p).forEach(d => linhas.push([d, "Falta sem justificativa", no.has(d) ? "Depois de entrar no caso" : "Na planilha de faltas"]));
+  (p.abonadas || []).forEach(a => linhas.push([a[0], "Falta abonada", "Código " + a[1] + " na planilha"]));
+  (p.medidas || []).forEach(m => linhas.push([m.data, "Medida: " + frase(m.tipo || "medida"), (m.grau ? m.grau + ". " : "") + (m.motivo || "")]));
+  linhas.sort((a, b) => b[0].localeCompare(a[0]));
+  const bts = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">' + (ehExp(p) ? "" : '<button class="bt peq" type="button" data-acao="ocorr">' + ic("nota") + "Registrar ocorrência</button>") + '<button class="bt peq" type="button" data-acao="medida">' + ic("doc") + "Gerar medida em PDF</button></div>";
+  if (!linhas.length) return vazioHTML("Nenhuma falta nem medida", (ehExp(p) ? "Desde a admissão" : "Desde a admissão em " + br(p.admissao)) + ", nenhuma falta ou medida foi registrada.") + bts;
+  return '<table class="tab"><caption class="fb-sr">Faltas e medidas, da mais recente para a mais antiga</caption><thead><tr><th scope="col">Data</th><th scope="col">O quê</th><th scope="col">Detalhe</th></tr></thead><tbody>'
+    + linhas.map(l => '<tr><td class="d">' + br(l[0]) + "</td><td>" + (/^Falta sem/.test(l[1]) ? '<b style="color:var(--urg)">' + l[1] + "</b>" : /^Medida/.test(l[1]) ? "<b>" + esc(l[1]) + "</b>" : l[1]) + "</td><td>" + esc(l[2]) + "</td></tr>").join("") + "</tbody></table>" + bts;
+}
+const HIST_IC = { etapa: "mover", convocacao: "cal", nao_compareceu: "naoveio", conversa: "conversa", ocorrencia: "nota" };
+function textoHist(l) {
+  if (l.tipo === "etapa") return (l.de ? "Saiu de " + ((ETAPAS[l.de] || {}).nome || l.de) + " e foi para " : "Entrou em ") + "<b>" + ((ETAPAS[l.para] || {}).nome || l.para) + "</b>" + (l.texto ? ". " + esc(l.texto) : "");
+  if (l.tipo === "convocacao") return "<b>Marcou conversa</b> " + (FORMA[l.forma] || "") + " para " + br(l.data) + (l.texto ? ". " + esc(l.texto) : "");
+  if (l.tipo === "nao_compareceu") return "<b>Não compareceu</b> à conversa marcada" + (l.texto ? ". " + esc(l.texto) : "");
+  if (l.tipo === "conversa") return "<b>Conversa registrada</b>" + (l.data ? " (" + br(l.data) + ")" : "") + ": " + esc(l.texto);
+  if (l.tipo === "ocorrencia") return "<b>Ocorrência</b>" + (l.data ? " em " + br(l.data) : "") + ": " + esc(l.texto);
+  return esc(l.texto || "");
+}
+function abaHist(p) {
+  const L = (p.linha || []).slice().sort((a, b) => String(b.em).localeCompare(String(a.em)));
+  if (!L.length) return vazioHTML("Sem histórico ainda", ehExp(p) ? "Quem está em experiência ainda não tem caso aberto. O histórico começa quando você decidir algo." : "Cada mudança de etapa, conversa e ocorrência aparece aqui, com quem fez e quando.");
+  const quando = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  return '<ol class="hist">' + L.map(l => '<li><span class="bol">' + ic(HIST_IC[l.tipo] || "nota") + '</span><div><p class="q"><b>' + esc(l.por || "Sistema") + "</b> · " + quando(l.em) + "</p><p>" + textoHist(l) + "</p></div></li>").join("") + "</ol>";
+}
+function renderFicha() {
+  const p = S.sel && achar(S.sel), el = $("#ficha");
+  $("#mesa").classList.toggle("com-sel", !!p && p.etapa !== "blacklist");
+  el.hidden = S.vista === "exp" && (!p || p.etapa === "blacklist");
+  if (!p || p.etapa === "blacklist") {
+    S.sel = null; ACOES = null;
+    const prox = casos().concat(D.experiencia).filter(precisaHoje).sort(porTom)[0];
+    el.innerHTML = '<div class="ficha-vazia">' + vazioHTML("Escolha um caso na fila", prox ? "A ficha abre aqui, com o que precisa ser decidido no topo. Comece pelo mais urgente." : "A ficha abre aqui, com o que precisa ser decidido no topo.",
+      (prox ? '<button class="bt pri" type="button" data-abrir="' + esc(prox.chave) + '">Abrir ' + esc(nome(prox.nome)) + "</button>" : "") + '<p class="atalhos kb"><span><kbd>↑</kbd> <kbd>↓</kbd> andar na fila</span><span><kbd>M</kbd> mover</span><span><kbd>/</kbd> buscar</span><span><kbd>Esc</kbd> fechar</span></p>') + "</div>";
+    return;
+  }
+  const e = etapaDe(p), nm = nome(p.nome), t = tom(p), A = acoesDe(p); ACOES = A;
+  const ped = (p.pedidos || []).map(textoPedido);
+  const nF0 = faltasDe(p).length, nM0 = (p.medidas || []).length;
+  const pedTxt = ped.length ? ped[0] : t === "acompanhar" ? "Acompanhar: " + pl(nF0, "falta", "faltas") + " e " + pl(nM0, "medida", "medidas") + " desde a admissão" : "Nada pendente agora";
+  const pedSub = ped.length > 1 ? ped.slice(1).join(". ") + "." : e === "experiencia" ? "Daqui a pessoa só vai para Em alerta ou Demitidos." : ped.length ? "" : "Acompanhe ou registre o que acontecer.";
+  const nF = faltasDe(p).length + (p.abonadas || []).length + (p.medidas || []).length, nH = (p.linha || []).length;
+  const aba = (k, r, n) => '<button class="aba" role="tab" type="button" id="aba-' + k + '" aria-controls="painel-aba" aria-selected="' + (S.aba === k) + '" tabindex="' + (S.aba === k ? 0 : -1) + '" data-aba="' + k + '">' + r + (n != null ? '<span class="n">' + n + "</span>" : "") + "</button>";
+  el.innerHTML =
+    '<div class="f-cab"><span draggable="true" data-chave="' + esc(p.chave) + '" title="Arraste até uma etapa para mover">' + avatar(p, true) + '</span><div style="min-width:0"><h2 id="ficha-t" title="' + esc(nm) + '">' + esc(nm) + '</h2><span class="mt">RE ' + esc(p.re) + " · " + esc(frase(p.cargo)) + " · " + esc(nome(p.posto)) + " · Supervisor: " + esc(nome(p.supervisor)) + '</span><div class="linha2"><span class="etq' + (ehExp(p) ? " exp" : "") + '">' + ETAPAS[e].nome + "</span>" + tag(t)
+    + (ehExp(p) ? "<span>Dia " + p.experiencia.dia + " de 90</span>" : "<span>" + (entre(p.desde, HOJE()) ? "Há " + pl(entre(p.desde, HOJE()), "dia", "dias") + " nesta etapa" : "Chegou nesta etapa hoje") + "</span>") + "</div></div>"
+    + '<button class="x" type="button" data-acao="fechar" aria-label="Fechar ficha (Esc)" title="Fechar (Esc)">' + ic("x") + "</button></div>"
+    + '<div class="f-acao"><div class="ped ' + t + '">' + ic(TOM[t].ic) + "<div><b>" + esc(pedTxt) + "</b>" + (pedSub ? "<small>" + esc(pedSub) + "</small>" : "") + '</div></div><div class="bts"><button class="bt pri" type="button" data-acao="pri">' + ic(A.pri.ic) + A.pri.rot + "</button>"
+    + A.outras.slice(0, 1).map((o, i) => '<button class="bt" type="button" data-outra="' + i + '">' + ic(o.ic) + o.rot + (o.kbd ? ' <kbd class="kb">' + o.kbd + "</kbd>" : "") + "</button>").join("") + "</div></div>"
+    + (A.outras.length > 1 ? '<div class="f-mais" role="group" aria-label="Outras ações">' + A.outras.slice(1).map((o, i) => '<button class="bt fan peq" type="button" data-outra="' + (i + 1) + '">' + ic(o.ic) + o.rot + "</button>").join("") + "</div>" : "")
+    + '<div class="abas" role="tablist" aria-label="Partes da ficha">' + aba("resumo", "Resumo") + aba("faltas", "Faltas e medidas", nF) + aba("hist", "Histórico", nH) + "</div>"
+    + '<div class="f-corpo" role="tabpanel" id="painel-aba" aria-labelledby="aba-' + S.aba + '" tabindex="0">' + (S.aba === "faltas" ? abaFaltas(p) : S.aba === "hist" ? abaHist(p) : abaResumo(p)) + "</div>";
+  el.setAttribute("aria-labelledby", "ficha-t");
+}
+
+/* ---------- rodapé ---------- */
+function renderRodape() {
+  const n = D.numeros || {}, v = x => x == null ? "—" : String(x).replace(".", ",");
+  $("#rodape").innerHTML = '<span class="tit">Para a diretoria</span>'
+    + "<span>Tempo médio até decidir: <b>" + (n.media_dias_decisao == null ? "sem dados ainda" : v(n.media_dias_decisao) + " dias") + "</b></span>"
+    + "<span>Acordos: <b>" + v(n.acordos_cumpridos || 0) + "</b> cumpridos, <b>" + v(n.acordos_quebrados || 0) + "</b> descumpridos</span>"
+    + "<span>Voltaram a faltar: <b>" + v(n.voltaram || 0) + "</b></span>"
+    + "<span>Demitidos na experiência: <b>" + v(n.desligados_experiencia || 0) + "</b> · depois: <b>" + v(n.desligados_depois || 0) + "</b></span>"
+    + '<span class="atl"><span><kbd>↑</kbd><kbd>↓</kbd> fila</span><span><kbd>M</kbd> mover</span><span><kbd>/</kbd> buscar</span><span><kbd>Esc</kbd> fechar</span></span>';
+}
+
+function render() {
+  if (!D) return;
+  $("#exportar").innerHTML = ic("baixar") + (S.vista === "exp" ? "Exportar tabela" : "Exportar planilha");
+  $("#mesa").classList.toggle("vista-exp", S.vista === "exp");
+  $("#fila").hidden = S.vista === "exp"; $("#exp").hidden = S.vista !== "exp";
+  $("#fPorta").disabled = S.vista === "exp";
+  ["fSup", "fPorta", "fTom"].forEach(id => $("#" + id).classList.toggle("ativo", !!$("#" + id).value));
+  $("#limpar").hidden = !temFiltro();
+  renderTrilho();
+  if (S.vista === "exp") renderExp(); else renderFila();
+  renderFicha(); renderRodape();
+}
+
+/* ---------- diálogos ---------- */
+let DLG = null;
+const campo = (n, rot, ctl, ajuda) => '<div class="campo" data-campo="' + n + '"><label for="f-' + n + '">' + rot + "</label>" + ctl + (ajuda ? '<p class="ajuda" id="a-' + n + '">' + ajuda + "</p>" : "") + '<p class="erro" id="e-' + n + '" hidden></p></div>';
+const area = (n, ph, rows) => '<textarea id="f-' + n + '" name="' + n + '" rows="' + (rows || 3) + '" placeholder="' + (ph || "") + '" aria-describedby="a-' + n + " e-" + n + '"></textarea>';
+const data = (n, v, min, max) => '<input type="date" id="f-' + n + '" name="' + n + '" value="' + (v || "") + '"' + (min ? ' min="' + min + '"' : "") + (max ? ' max="' + max + '"' : "") + ' aria-describedby="a-' + n + " e-" + n + '">';
+const quem = ps => '<div class="quem">' + ps.map(p => '<span class="etq">' + esc(nome(p.nome)) + "</span>").join("") + "</div>";
+function abrirDlg(o) {
+  DLG = o;
+  $("#dlg-t").textContent = o.titulo; $("#dlg-s").innerHTML = o.sub || ""; $("#dlg-c").innerHTML = o.corpo; $("#dlg-ok").textContent = o.ok; $("#dlg-ok").disabled = false; $("#dlg-e").hidden = true;
+  const d = $("#dlg"); d.showModal();
+  if (o.depois) o.depois(d);
+  const f = $("#dlg-c").querySelector("input:not([type=hidden]):not(:disabled):checked, textarea, input:not([type=hidden]):not(:disabled)"); if (f) f.focus();
+}
+function erroCampo(r) {
+  $$("#dlg-c [aria-invalid]").forEach(x => x.removeAttribute("aria-invalid")); $$("#dlg-c .erro").forEach(x => x.hidden = true); $("#dlg-e").hidden = true;
+  if (!r) return;
+  const box = $("#e-" + r.campo);
+  if (box) { box.innerHTML = ic("alerta") + esc(r.erro); box.hidden = false; const c = $("#f-" + r.campo) || $('#dlg-c [name="' + r.campo + '"]'); if (c) { c.setAttribute("aria-invalid", "true"); c.focus(); } }
+  else { $("#dlg-e").textContent = r.erro; $("#dlg-e").hidden = false; }
+}
+$("#dlg-f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (!DLG) return;
+  const fd = Object.fromEntries(new FormData($("#dlg-f")));
+  const r = DLG.validar ? DLG.validar(fd) : null;
+  erroCampo(r); if (r) return;
+  const ok = $("#dlg-ok"), rot = ok.textContent; ok.disabled = true; ok.textContent = "Salvando…";
+  try { const msg = await DLG.enviar(fd); $("#dlg").close(); render(); if (msg) avisar(msg.texto || msg, msg.acao); focoSel(); }
+  catch (e) { $("#dlg-e").textContent = "Não foi possível salvar: " + e.message + ". Confira a conexão e tente de novo."; $("#dlg-e").hidden = false; ok.disabled = false; ok.textContent = rot; }
+});
+$("#dlg-f").addEventListener("input", ev => { const c = ev.target.closest("[data-campo]"); if (!c) return; $$(".erro", c).forEach(x => x.hidden = true); $$("[aria-invalid]", c).forEach(x => x.removeAttribute("aria-invalid")); });
+$("#dlg").addEventListener("click", ev => { if (ev.target.closest("[data-fechar]")) $("#dlg").close(); });
+$("#dlg").addEventListener("close", () => { DLG = null; });
+
+function dlgConversaMarcar(ps) {
+  const h = HOJE(), um = ps.length === 1, p = ps[0];
+  abrirDlg({
+    titulo: um ? "Marcar conversa com " + primeiro(p.nome) : "Marcar conversa para " + ps.length + " pessoas",
+    sub: um ? (p.etapa === "novos" ? "O caso vai para Chamados para conversar." : "A nova data substitui a anterior.") : "Todos vão para Chamados para conversar, com a mesma forma e data.",
+    corpo: (um ? "" : quem(ps))
+      + '<fieldset class="campo" data-campo="forma"><legend>Como vai ser a conversa</legend><div class="opcoes" role="radiogroup">'
+      + '<label class="op"><input type="radio" name="forma" value="base" checked><b>' + ic("base") + " Na base</b><small>Presencial, com a coordenação</small></label>"
+      + '<label class="op"><input type="radio" name="forma" value="ligacao"><b>' + ic("tel") + " Por ligação</b><small>A coordenação liga para a pessoa</small></label></div><p class=\"erro\" id=\"e-forma\" hidden></p></fieldset>"
+      + campo("data", "Dia da conversa", data("data", soma(h, 1), h), "De hoje em diante.")
+      + campo("texto", "Observação (opcional)", area("texto", "Ex.: pedir para trazer o atestado", 2)),
+    ok: um ? "Marcar conversa" : "Marcar para " + ps.length,
+    validar: d => !d.forma ? { erro: "Escolha a forma: na base ou por ligação.", campo: "forma" } : !ehData(d.data) || d.data < h ? { erro: "Escolha um dia de hoje (" + dm(h) + ") em diante.", campo: "data" } : null,
+    enviar: async d => {
+      for (const x of ps) { const b = { chave: x.chave, tipo: "convocacao", forma: d.forma, data: d.data }; if (limpa(d.texto)) b.texto = limpa(d.texto); await salvar("pd_registro", b); }
+      S.lote.clear();
+      return um ? "Conversa com " + primeiro(p.nome) + " marcada " + FORMA[d.forma] + " para " + dm(d.data) + "." : ps.length + " conversas marcadas " + FORMA[d.forma] + " para " + dm(d.data) + ".";
+    }
+  });
+}
+function dlgRegistro(p, tipo) {
+  const h = HOJE(), pn = primeiro(p.nome);
+  if (tipo === "nao_compareceu") return abrirDlg({
+    titulo: pn + " não compareceu",
+    sub: p.convocacao ? "Conversa marcada " + FORMA[p.convocacao.forma] + " para " + br(p.convocacao.data) + "." : "Registra que a pessoa não veio à conversa marcada.",
+    corpo: campo("texto", "Observação (opcional)", area("texto", "Ex.: não atendeu as 3 ligações", 2), "Depois, decida o caso: remarcar, alerta ou demissão."),
+    ok: "Registrar que não veio",
+    enviar: async d => { const b = { chave: p.chave, tipo: "nao_compareceu", data: (p.convocacao && p.convocacao.data) || h }; if (limpa(d.texto)) b.texto = limpa(d.texto); await salvar("pd_registro", b); return { texto: "Registrado: " + pn + " não compareceu.", acao: { rot: "Decidir agora", fn: () => dlgMover([achar(p.chave)]) } }; }
+  });
+  const conv = tipo === "conversa";
+  abrirDlg({
+    titulo: conv ? "Registrar conversa com " + pn : "Registrar ocorrência de " + pn,
+    sub: conv ? "Fica no histórico do caso, com seu nome e a data." : "Algo que aconteceu e precisa ficar no histórico (atraso, atestado, reclamação do posto…).",
+    corpo: campo("data", conv ? "Dia da conversa" : "Dia da ocorrência", data("data", h, null, h)) + campo("texto", conv ? "O que foi conversado" : "O que aconteceu", area("texto", conv ? "Ex.: disse que faltou por problema com o ônibus; combinou avisar antes" : "Ex.: chegou 2 horas atrasado sem avisar", 4)),
+    ok: conv ? "Registrar conversa" : "Registrar ocorrência",
+    validar: d => !ehData(d.data) || d.data > h ? { erro: "Escolha um dia até hoje (" + dm(h) + ").", campo: "data" } : limpa(d.texto).length < 3 ? { erro: conv ? "Escreva o que foi conversado." : "Escreva o que aconteceu.", campo: "texto" } : null,
+    enviar: async d => {
+      await salvar("pd_registro", { chave: p.chave, tipo, texto: limpa(d.texto), data: d.data });
+      return conv ? { texto: "Conversa registrada no histórico de " + pn + ".", acao: { rot: "Decidir o próximo passo", fn: () => dlgMover([achar(p.chave)]) } } : "Ocorrência registrada no histórico de " + pn + ".";
+    }
+  });
+}
+function dlgMover(ps, para) {
+  ps = ps.filter(Boolean); if (!ps.length) return;
+  const h = HOJE(), um = ps.length === 1, p = ps[0];
+  const ops = um ? destinos(p) : Object.keys(DEST).map(k => { const r = ps.map(x => destinos(x).find(o => o.k === k)); const bad = r.find(o => !o || !o.ok); return bad ? { k, ok: false, porque: bad ? bad.porque || "Não vale para todos os selecionados." : "" } : { k, ok: true }; });
+  const ini = ops.find(o => o.k === para && o.ok) ? para : "";
+  const opHTML = o => '<label class="op"><input type="radio" name="para" value="' + o.k + '"' + (o.ok ? "" : " disabled") + (o.k === ini ? " checked" : "") + "><b>" + (o.k === "blacklist" ? ic("cadeado") + " " : "") + (o.k === "acordo" && etapaDe(p) === "acordo" && um ? "Renegociar acordo" : o.k === "alerta" && etapaDe(p) === "alerta" && um ? "Nova revisão do alerta" : DEST[o.k].rot) + "</b><small>" + esc(o.ok ? DEST[o.k].desc : o.porque) + "</small></label>";
+  abrirDlg({
+    titulo: um ? "Mover " + nome(p.nome) : "Mover " + ps.length + " pessoas",
+    sub: "Hoje em: " + ETAPAS[etapaDe(p)].nome + (um ? "" : "") + ". O motivo fica no histórico.",
+    corpo: (um ? "" : quem(ps)) + '<fieldset class="campo" data-campo="para"><legend>Para onde vai</legend><div class="opcoes">' + ops.map(opHTML).join("") + '</div><p class="erro" id="e-para" hidden></p></fieldset>'
+      + campo("motivo", "Motivo", area("motivo", "Ex.: faltou de novo depois da conversa e não justificou", 3), '<span id="contador">Pelo menos ' + MIN_MOTIVO + " letras.</span>")
+      + '<div data-se="acordo" hidden>' + campo("combinado", "O que foi combinado", area("combinado", "Ex.: avisar o supervisor antes de faltar e trazer atestado", 2)) + campo("prazo", "Prazo do acordo", data("prazo", soma(h, D.prazo_acordo_dias || 60), soma(h, 1)), "Sugestão: " + (D.prazo_acordo_dias || 60) + " dias. Pode mudar.") + "</div>"
+      + '<div data-se="alerta" hidden>' + campo("revisao", "Revisar em", data("revisao", soma(h, 15), soma(h, 1)), "Nesse dia o caso volta para Precisa de ação hoje.") + "</div>"
+      + '<div data-se="desligado" hidden><label class="marcar"><input type="checkbox" name="nao_recontratar" id="f-nao_recontratar"> <span><b>Não recontratar</b><br><small class="ajuda">Marque se a pessoa não deve voltar a trabalhar no grupo.</small></span></label></div>',
+    ok: ini ? OK_MOVER[ini] : "Mover",
+    depois: d => {
+      const atual = () => { const v = (d.querySelector("input[name=para]:checked") || {}).value; $$("[data-se]", d).forEach(x => x.hidden = x.dataset.se !== v); $("#dlg-ok").textContent = v ? OK_MOVER[v] + (um ? "" : " (" + ps.length + ")") : "Mover"; };
+      d.querySelectorAll("input[name=para]").forEach(r => r.addEventListener("change", atual)); atual();
+      const m = $("#f-motivo"), c = $("#contador");
+      m.addEventListener("input", () => { const n = limpa(m.value).length; c.textContent = n >= MIN_MOTIVO ? "Pronto." : "Faltam " + pl(MIN_MOTIVO - n, "letra", "letras") + "."; });
+      if (ini) setTimeout(() => m.focus(), 0);
+    },
+    validar: d => { for (const x of ps) { const r = validarMover(x, d); if (r) return um ? r : Object.assign({}, r, { erro: (r.campo === "para" ? nome(x.nome) + ": " : "") + r.erro }); } return null; },
+    enviar: async d => {
+      d.nao_recontratar = d.nao_recontratar === "on";
+      for (const x of ps) await salvar("pd_mover", corpoMover(x, d));
+      S.lote.clear();
+      if (d.para === "blacklist" && ps.some(x => x.chave === S.sel)) S.sel = null;
+      if (um && ehExp(p)) S.vista = "fila";
+      return (um ? nome(p.nome) + " foi" : ps.length + " pessoas foram") + " para " + DEST[d.para].rot + ".";
+    }
+  });
+}
+const TIPOS_MEDIDA = { verbal: "Advertência verbal", escrita: "Advertência escrita", suspensao: "Suspensão" };
+function dlgMedida(p) {
+  const h = HOJE(), f = faltasDe(p).filter(d => d <= h);
+  const sug = f.length ? "Faltas sem justificativa nos dias " + f.map(dm).join(", ").replace(/, ([^,]*)$/, " e $1") + "." : "";
+  abrirDlg({
+    titulo: "Gerar medida para " + nome(p.nome),
+    sub: "Abre a impressão. Para ter o PDF, escolha “Salvar como PDF” na janela de impressão.",
+    corpo: campo("tipo", "Tipo de medida", '<select id="f-tipo" name="tipo">' + Object.keys(TIPOS_MEDIDA).map(k => '<option value="' + k + '"' + (k === "escrita" ? " selected" : "") + ">" + TIPOS_MEDIDA[k] + "</option>").join("") + "</select>")
+      + '<div data-se="suspensao" hidden>' + campo("dias", "Dias de suspensão", '<input type="number" id="f-dias" name="dias" min="1" max="30" value="1" aria-describedby="e-dias">') + "</div>"
+      + campo("data", "Data da medida", data("data", h)) + campo("motivo", "Motivo", area("motivo", "Descreva o que aconteceu", 3), "Já vem preenchido com as faltas. Ajuste se precisar."),
+    ok: "Gerar PDF",
+    depois: d => { $("#f-motivo").value = sug; const t = $("#f-tipo"), u = () => { $("[data-se=suspensao]", d).hidden = t.value !== "suspensao"; }; t.addEventListener("change", u); },
+    validar: d => !ehData(d.data) ? { erro: "Escolha a data da medida.", campo: "data" } : d.tipo === "suspensao" && !(+d.dias >= 1 && +d.dias <= 30) ? { erro: "Escolha de 1 a 30 dias.", campo: "dias" } : limpa(d.motivo).length < MIN_MOTIVO ? { erro: "Escreva o motivo com pelo menos " + MIN_MOTIVO + " letras.", campo: "motivo" } : null,
+    enviar: async d => { imprimirMedida(p, d); return "Medida pronta. Na janela de impressão, escolha “Salvar como PDF”."; }
+  });
+}
+function imprimirMedida(p, d) {
+  const tipo = TIPOS_MEDIDA[d.tipo] + (d.tipo === "suspensao" ? " de " + pl(+d.dias, "dia", "dias") : ""), nm = nome(p.nome);
+  const lin = (r, v) => '<tr><td class="r">' + r + "</td><td>" + esc(v) + "</td></tr>";
+  $("#impressao").innerHTML = '<div class="topo-doc"><div><div class="emp">Grupo ServCamp</div><h1>' + esc(tipo) + '</h1></div><div style="text-align:right;font-size:10pt">Emitido em ' + br(d.data) + "</div></div>"
+    + "<table>" + lin("Funcionário(a)", nm) + lin("RE", p.re) + lin("Cargo", frase(p.cargo)) + lin("Posto", nome(p.posto)) + lin("Supervisor", nome(p.supervisor)) + lin("Admissão", br(p.admissao || (p.experiencia && p.experiencia.admissao))) + "</table>"
+    + "<p>Comunicamos a " + esc(nm) + " a aplicação de <b>" + esc(tipo.toLowerCase()) + "</b>" + (d.tipo === "suspensao" ? ", sem remuneração dos dias de suspensão," : "") + " pelo motivo abaixo:</p>"
+    + '<p style="padding:3mm 4mm;border-left:2pt solid #000;background:#f6f6f6">' + esc(limpa(d.motivo)) + "</p>"
+    + "<p>Pedimos que a situação não se repita. Novas ocorrências poderão levar a medidas mais graves, conforme a lei e as normas da empresa.</p>"
+    + '<div class="ass"><div>' + esc(nm) + "<br>Funcionário(a)</div><div>Coordenação</div><div>Testemunha 1</div><div>Testemunha 2</div></div>"
+    + '<p class="rod">Documento gerado pelo Jarvis · Ponto de Decisão · ' + br(HOJE()) + "</p>";
+  document.title = "Medida - " + nm + " - " + br(d.data);
+  setTimeout(() => { window.print(); document.title = "Ponto de Decisão · Mesa de trabalho"; }, 60);
+}
+
+/* ---------- planilha ---------- */
+function exportar() {
+  const cel = v => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  let L, arq;
+  if (S.vista === "exp") {
+    L = [["Nome", "RE", "Cargo", "Posto", "Supervisor", "Admissão", "Dia (de 90)", "Fim do período", "Faltam (dias)", "Faltas sem justificativa", "Faltas abonadas", "Medidas"]]
+      .concat(D.experiencia.filter(passa).map(e => [nome(e.nome), e.re, frase(e.cargo), nome(e.posto), nome(e.supervisor), br(e.experiencia.admissao), e.experiencia.dia, br(e.experiencia.proximo), e.experiencia.faltam, (e.injustificadas || []).length, (e.abonadas || []).length, (e.medidas || []).length]));
+    arq = "em-experiencia-" + HOJE() + ".csv";
+  } else {
+    const it = grupos().flatMap(g => g.it);
+    L = [["Nome", "RE", "Cargo", "Posto", "Supervisor", "Etapa", "Na etapa desde", "Como entrou", "Prioridade", "Precisa de decisão", "Faltas sem justificativa", "Medidas", "Prazo"]]
+      .concat(it.map(p => [nome(p.nome), p.re, frase(p.cargo), nome(p.posto), nome(p.supervisor), ETAPAS[etapaDe(p)].nome, br(p.desde || (p.experiencia && p.experiencia.admissao)), PORTA[ehExp(p) ? "experiencia" : p.entrada && p.entrada.porta] || "", TOM[tom(p)].rot, (p.pedidos || []).map(textoPedido).join(". "), faltasDe(p).length, (p.medidas || []).length,
+        p.acordo ? br(p.acordo.prazo) : p.alerta ? br(p.alerta.revisao) : p.experiencia ? br(p.experiencia.proximo) : ""]));
+    arq = "ponto-de-decisao-" + HOJE() + ".csv";
+  }
+  const csv = "﻿" + L.map(l => l.map(cel).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = arq; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  avisar("Planilha com " + pl(L.length - 1, "linha", "linhas") + " baixada (" + arq + "). Abre no Excel.");
+  return csv;
+}
+
+/* ---------- avisos ---------- */
+function avisar(texto, acao, erro) {
+  const el = document.createElement("div"); el.className = "aviso" + (erro ? " erro" : "");
+  el.innerHTML = ic(erro ? "alerta" : "ok") + "<span>" + esc(texto) + "</span>" + (acao ? '<button class="bt peq" type="button">' + esc(acao.rot) + "</button>" : "") + '<button class="x" type="button" aria-label="Fechar aviso">' + ic("x") + "</button>";
+  const tira = () => el.remove();
+  el.querySelector(".x").onclick = tira;
+  if (acao) el.querySelector(".bt").onclick = () => { tira(); acao.fn(); };
+  $("#avisos").appendChild(el);
+  setTimeout(tira, acao ? 9000 : 5000);
+}
+
+/* ---------- seleção e teclado ---------- */
+function selecionar(k, foco) {
+  if (S.sel !== k) S.aba = "resumo";
+  S.sel = k; render();
+  if (foco) focoSel();
+}
+function focoSel() {
+  if (!S.sel) return;
+  const el = $$("[data-chave]", S.vista === "exp" ? $("#exp") : $("#fila")).find(x => x.dataset.chave === S.sel && (x.matches(".item") || x.matches("tr")));
+  if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); }
+}
+function andar(delta) {
+  const els = S.vista === "exp" ? $$("#exp tbody tr") : $$("#fila .item");
+  if (!els.length) return;
+  let i = els.findIndex(x => x.dataset.chave === S.sel);
+  i = i < 0 ? 0 : Math.max(0, Math.min(els.length - 1, i + delta));
+  selecionar(els[i].dataset.chave, true);
+}
+function fechar() { S.sel = null; render(); const l = $("#lista"); if (l) l.focus(); }
+document.addEventListener("keydown", ev => {
+  if ($("#dlg").open) return;
+  const t = ev.target, digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+  if (ev.key === "Escape") {
+    if (t.id === "busca" && t.value) { t.value = ""; S.busca = ""; render(); return; }
+    if (S.sel) { ev.preventDefault(); fechar(); }
+    return;
+  }
+  if (digitando || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === "/") { ev.preventDefault(); $("#busca").focus(); return; }
+  if ((ev.key === "m" || ev.key === "M") && S.sel) { ev.preventDefault(); dlgMover([achar(S.sel)]); return; }
+  const naLista = t.closest && (t.closest("#lista") || t.closest("#exp tbody"));
+  if (naLista && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) { ev.preventDefault(); andar(ev.key === "ArrowDown" ? 1 : -1); return; }
+  if (naLista && ev.key === "Enter" && S.sel) { ev.preventDefault(); const b = $("#ficha [data-acao=pri]"); if (b) b.focus(); return; }
+  if (t.matches && t.matches("[role=tab]") && (ev.key === "ArrowRight" || ev.key === "ArrowLeft")) {
+    const abas = $$("#ficha [role=tab]"), i = abas.indexOf(t), n = abas[(i + (ev.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+    S.aba = n.dataset.aba; renderFicha(); $("#aba-" + S.aba).focus();
+  }
+});
+
+/* ---------- cliques ---------- */
+document.addEventListener("click", ev => {
+  const t = ev.target;
+  if (t.closest("#dlg") || t.closest(".aviso")) return;
+  const tr = t.closest(".tr");
+  if (tr) {
+    const k = tr.dataset.k;
+    if (k === "blacklist") return avisar("A Black List fica no arquivo restrito do Jarvis (" + pl(D.blacklist_total || 0, "pessoa", "pessoas") + "). Para mandar alguém, arraste o caso até ela ou use Mover para…");
+    if (k === "experiencia") { S.vista = S.vista === "exp" ? "fila" : "exp"; S.sel = null; }
+    else { S.vista = "fila"; S.filtro = S.filtro === k ? "" : k; S.lote.clear(); }
+    return render();
+  }
+  const chk = t.closest("[data-lote]");
+  if (chk) { chk.checked ? S.lote.add(chk.dataset.lote) : S.lote.delete(chk.dataset.lote); renderFila(); return; }
+  if (t.id === "loteTodos") { const it = grupos()[0].it; if (t.checked) it.forEach(p => S.lote.add(p.chave)); else S.lote.clear(); renderFila(); return; }
+  const ab = t.closest("[data-abrir]"); if (ab) return selecionar(ab.dataset.abrir, true);
+  const it = t.closest(".item, #exp tbody tr"); if (it && !t.closest(".chk")) return selecionar(it.dataset.chave, false);
+  const aba = t.closest("[data-aba]"); if (aba) { S.aba = aba.dataset.aba; renderFicha(); $("#aba-" + S.aba).focus(); return; }
+  const ou = t.closest("[data-outra]"); if (ou && ACOES) return ACOES.outras[+ou.dataset.outra].fn();
+  const od = t.closest("[data-ordem]"); if (od) { const k = od.dataset.ordem; S.ordem = { col: k, dir: S.ordem.col === k ? -S.ordem.dir : 1 }; renderExp(); $('[data-ordem="' + k + '"]').focus(); return; }
+  const ef = t.closest("[data-expf]"); if (ef) { S.expF = ef.dataset.expf; renderExp(); return; }
+  const a = t.closest("[data-acao]"); if (!a) return;
+  const p = S.sel && achar(S.sel);
+  switch (a.dataset.acao) {
+    case "pri": return ACOES && ACOES.pri.fn();
+    case "fechar": return fechar();
+    case "ocorr": return p && dlgRegistro(p, "ocorrencia");
+    case "medida": return p && dlgMedida(p);
+    case "tirar-filtro": S.filtro = ""; S.lote.clear(); return render();
+    case "limpar": return limparFiltros();
+    case "dica": localStorage.setItem("pd-dica-arrastar", "1"); return renderFila();
+    case "ver-exp": S.vista = "exp"; S.sel = null; return render();
+    case "lote-conversa": return dlgConversaMarcar([...S.lote].map(achar).filter(Boolean));
+    case "lote-mover": return dlgMover([...S.lote].map(achar).filter(Boolean));
+  }
+});
+function limparFiltros() { S.busca = S.sup = S.porta = S.tom = ""; S.expF = ""; $("#busca").value = ""; ["fSup", "fPorta", "fTom"].forEach(id => $("#" + id).value = ""); render(); }
+$("#busca").addEventListener("input", e => { S.busca = e.target.value; render(); });
+$("#fSup").addEventListener("change", e => { S.sup = e.target.value; render(); });
+$("#fPorta").addEventListener("change", e => { S.porta = e.target.value; render(); });
+$("#fTom").addEventListener("change", e => { S.tom = e.target.value; render(); });
+$("#limpar").addEventListener("click", limparFiltros);
+$("#exportar").addEventListener("click", exportar);
+
+/* ---------- arrastar e soltar até o trilho ---------- */
+let ARRASTO = null;
+document.addEventListener("dragstart", ev => {
+  const el = ev.target.closest && ev.target.closest("[draggable=true][data-chave]"); if (!el) return;
+  ARRASTO = el.dataset.chave; ev.dataTransfer.setData("text/plain", ARRASTO); ev.dataTransfer.effectAllowed = "move";
+  document.documentElement.classList.add("arrastando");
+});
+document.addEventListener("dragend", () => { ARRASTO = null; document.documentElement.classList.remove("arrastando"); $$(".tr.sobre").forEach(x => x.classList.remove("sobre")); });
+$("#trilho").addEventListener("dragover", ev => { const tr = ev.target.closest(".tr[data-alvo]"); if (!tr || !ARRASTO) return; ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; $$(".tr.sobre").forEach(x => x !== tr && x.classList.remove("sobre")); tr.classList.add("sobre"); });
+$("#trilho").addEventListener("dragleave", ev => { const tr = ev.target.closest(".tr"); if (tr && !tr.contains(ev.relatedTarget)) tr.classList.remove("sobre"); });
+$("#trilho").addEventListener("drop", ev => {
+  const tr = ev.target.closest(".tr[data-alvo]"); if (!tr) return; ev.preventDefault();
+  const k = ev.dataTransfer.getData("text/plain") || ARRASTO, p = achar(k), para = tr.dataset.k;
+  document.documentElement.classList.remove("arrastando"); tr.classList.remove("sobre"); ARRASTO = null;
+  if (!p) return;
+  soltar(p, para);
+});
+function soltar(p, para) {
+  if (para === "convocacao") {
+    if (ehExp(p)) return avisar("Quem está em experiência só vai para Em alerta ou Demitidos.", null, true);
+    if (p.etapa === "desligado") return avisar("Quem tem demissão decidida não volta para conversa. Use Mover para… se precisar.", null, true);
+    return dlgConversaMarcar([p]);
+  }
+  const o = destinos(p).find(x => x.k === para);
+  if (!o) return avisar(ehExp(p) ? "Quem está em experiência só vai para Em alerta ou Demitidos." : "Essa etapa não recebe casos arrastados.", null, true);
+  if (!o.ok) return avisar(o.porque, null, true);
+  dlgMover([p], para);
+}
+
+/* ---------- auto-teste das regras (aparece no console só se falhar) ---------- */
+function autoteste() {
+  const a = (c, m) => console.assert(c, "autoteste: " + m);
+  a(nome("IRIS GONCALVES LOPES") === "Iris Gonçalves Lopes", "nome com acento");
+  a(nome("ELISEU DE JESUS DA HORA") === "Eliseu de Jesus da Hora", "preposições minúsculas");
+  const h = HOJE(), fake = { chave: "t", etapa: "novos", nome: "X" };
+  a(validarMover(fake, { para: "alerta", motivo: "curto" }).campo === "motivo", "motivo curto");
+  a(validarMover(fake, { para: "alerta", motivo: "motivo bem longo", revisao: h }).campo === "revisao", "revisão precisa ser futura");
+  a(validarMover(fake, { para: "acordo", motivo: "motivo bem longo", combinado: "avisar antes", prazo: soma(h, 3) }) === null, "acordo válido");
+  a(validarMover(fake, { para: "concluido", motivo: "motivo bem longo" }).campo === "para", "novo não conclui");
+  a(validarMover({ etapa: "acordo", acordo: { numero: 2 } }, { para: "acordo", motivo: "motivo bem longo", combinado: "xxxxx", prazo: soma(h, 3) }).campo === "para", "só uma renegociação");
+  a(destinos({ experiencia: {} }).map(o => o.k).join() === "alerta,desligado", "experiência só sai para alerta ou demitidos");
+  a(tom({ pedidos: ["Experiência vence em 9 dias"] }) === "decidir" && tom({ pedidos: ["Não compareceu à conversa marcada"] }) === "urgente", "prioridade");
+}
+
+/* ---------- início ---------- */
+(async function iniciar() {
+  try { D = await carregar(); }
+  catch (e) {
+    $("#fila").innerHTML = vazioHTML("Não conseguimos carregar os casos", "Confira a conexão e tente de novo. Se continuar, avise o suporte do Jarvis.", '<button class="bt pri" type="button" onclick="location.reload()">Tentar de novo</button>');
+    $("#ficha").innerHTML = ""; return;
+  }
+  $("#hoje").textContent = br(D.hoje);
+  const sups = [...new Set(D.pessoas.concat(D.experiencia).map(p => p.supervisor).filter(Boolean))].sort();
+  $("#fSup").insertAdjacentHTML("beforeend", sups.map(s => '<option value="' + esc(s) + '">' + esc(nome(s)) + "</option>").join(""));
+  $("#dlg .d-cab .x").innerHTML = ic("x");
+  autoteste();
+  if (matchMedia("(min-width: 761px)").matches) { const prox = casos().concat(D.experiencia).filter(precisaHoje).sort(porTom)[0]; if (prox) S.sel = prox.chave; }
+  render();
+})();
+</script>
+</body>
+</html>

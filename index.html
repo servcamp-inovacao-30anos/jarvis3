@@ -834,6 +834,13 @@ aside.sb#sidebar #sbPerfilCargo{overflow:hidden;text-overflow:ellipsis}
 aside.sb#sidebar #sbPerfilCargo:not(:empty)::after{content:" ·"}
 aside.sb#sidebar .sb-perfil-on{display:flex;align-items:center;gap:5px;flex:none;font-size:inherit;font-weight:400;color:inherit}
 aside.sb#sidebar .sb-perfil-on::before{width:6px;height:6px;background:#34d399;animation:none}
+aside.sb#sidebar .sb-of{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;row-gap:2px;margin-top:10px;padding:0;border:0;background:none;font-size:.72rem;color:#c9d6ec;white-space:nowrap}
+aside.sb#sidebar .sb-of[hidden]{display:none}
+aside.sb#sidebar .sb-of-n{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#c9d6ec}
+aside.sb#sidebar .sb-of-n b{font-size:.8rem;font-weight:700;color:#fff}
+aside.sb#sidebar .sb-of-s{margin-left:auto;font-size:.64rem;color:#6f84a8}
+aside.sb#sidebar .sb-of.ok .sb-of-s{color:#34d399;font-weight:600}
+aside.sb#sidebar .sb-of:not(.on) .fogo{filter:grayscale(1);opacity:.55}
 /* foguinho da sequência: --int (0 a 1) sobe por igual até o 7º dia; o corpo pulsa só para cima, línguas de fogo se soltam e o miolo cintila */
 .fogo{--int:.5;position:relative;flex:none;display:inline-grid;place-items:center;width:16px;height:16px}
 aside.sb#sidebar .fogo svg{width:16px;height:16px;overflow:visible;stroke:none;transform-origin:50% 92%;transform:scale(calc(.85 + var(--int)*.4));filter:drop-shadow(0 0 calc(.5px + var(--int)*5px) rgba(251,146,60,calc(.15 + var(--int)*.65)))}
@@ -868,6 +875,7 @@ aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
   /* aviso de medidas com a barra recolhida: ponto âmbar no ícone de Gestão */
   .sb-mini:has(#md-lembra) .sb-dk[data-cat="gestao"]::after{content:"";position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 2px #060c1d}
   aside.sb#sidebar.sb-mini .md-lembra span{display:block}
+  aside.sb#sidebar.sb-mini .sb-of:not([hidden]){display:flex}
 }
 @media(max-width:768px){
   aside.sb#sidebar{position:fixed;left:-260px;top:0;width:236px;min-width:236px;height:100vh;height:100dvh;z-index:1001;transition:left .25s ease}
@@ -993,6 +1001,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="ni" data-pg="fts" onclick="navTo('fts',this)"><span class="ni-ic">🔄</span><span>FTS</span></div>
       <div class="ni" data-pg="hrextra" onclick="navTo('hrextra',this)"><span class="ni-ic">⏰</span><span>Horas Extras</span></div>
       <div class="ni" data-pg="checklist" onclick="navTo('checklist',this)"><span class="ni-ic">📝</span><span>Check List</span></div>
+      <div class="ni" data-pg="ronda" onclick="navTo('ronda',this)"><span class="ni-ic">🚓</span><span>Ronda</span><span hidden>rondas vigilante ponto estouro perdida</span><span class="nib nib-novo">NOVO</span></div>
     </div>
   </div>
   <div class="nav-cat" data-cat="gestao">
@@ -1062,6 +1071,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
       <div class="sb-perfil" id="sbPerfil" style="display:none">
         <div class="sb-perfil-n" id="sbPerfilNome">—</div>
         <div class="sb-perfil-c"><span id="sbPerfilCargo"></span><span class="sb-perfil-on">online</span></div>
+        <div id="sbOfensiva" class="sb-of" hidden></div>
       </div>
       <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit" title="Desenvolvido por Convert Vision"><b>Convert Vision</b></span></div>
     </div>
@@ -2055,6 +2065,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   </div>
   <div class="page" id="pg-sede">
     <div class="sec-hdr"><span class="sec-hdr-ic">🏢</span><div><div class="sec-hdr-t">Base Virtual — Grupo ServCamp</div><div class="sec-hdr-sub">Cada sala é um módulo do Painel ServCamp: seu personagem anda até onde você está trabalhando</div></div></div>
+    <div id="of-ranking" hidden></div>
     <div id="hq-content"><div style="padding:40px;text-align:center;color:#94a3b8;font-size:.85rem">Abrindo a base…</div></div>
     <style>
     #chk-panel{position:fixed;top:60px;right:0;bottom:0;width:340px;max-width:88vw;background:#fff;border-left:1px solid #e5e9f0;box-shadow:-10px 0 30px rgba(13,31,53,.12);z-index:60;transform:translateX(102%);transition:transform .25s ease;overflow-y:auto;padding:14px 16px 30px}
@@ -2122,6 +2133,11 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
   <div class="page" id="pg-celulares">
     <div class="sec-hdr"><span class="sec-hdr-ic">📱</span><div><div class="sec-hdr-t">Celulares</div><div class="sec-hdr-sub">Os aparelhos dos postos: o que está faltando, o que conferir, e o número e o login Zello de cada um.</div></div></div>
     <div id="cel-content"><div style="padding:40px;text-align:center;color:#94a3b8;font-size:.85rem">Carregando…</div></div>
+  </div>
+  <div class="page" id="pg-ronda">
+    <!-- Guia Ronda: relatórios Rondas Cadastradas e Rondas Analíticas (assets/ronda, api/_ronda.js, docs/ronda-banco.sql) -->
+    <div class="sec-hdr"><span class="sec-hdr-ic">🚓</span><div><div class="sec-hdr-t">Ronda</div><div class="sec-hdr-sub">Pontos cadastrados por cliente e as rondas feitas, não feitas, com estouro de tempo e as justificativas.</div></div></div>
+    <div id="ronda-content"><div class="nd">Carregando…</div></div>
   </div>
   <div class="page" id="pg-rhaniv">
     <!-- A tela de RH da plataforma de férias (cartão modelo, aniversariantes, colaboradores), aberta sozinha no menu RH -->
@@ -4283,9 +4299,11 @@ function showWelcome(){
     '<div style="color:#9ec5f5;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Bem-vindo(a) ao Dashboard ServCamp</div>'+
     '<div style="color:#fff;font-size:1.5rem;font-weight:900;margin-bottom:8px">'+nome+'</div>'+
     '<div style="display:inline-block;background:rgba(255,255,255,.15);color:#fff;font-size:.85rem;font-weight:700;padding:6px 18px;border-radius:20px;letter-spacing:.5px">'+cargo+'</div>'+
+    '<div id="welOfensiva"></div>'+
     '</div>'+
     '<style>@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}</style>';
   document.body.appendChild(div);
+  if(typeof ofBoasVindas==="function")ofBoasVindas(); // ofensiva: dias seguidos na tela de boas-vindas
   setTimeout(function(){
     div.style.transition="opacity .4s ease";
     div.style.opacity="0";
@@ -4834,7 +4852,7 @@ function setTurno(t,btn){document.querySelectorAll("#trnoPg .pi").forEach(b=>b.c
 function setArea(){ST.area=document.getElementById("areaS").value;rpg();refresh();}
 function rpg(){Object.keys(ST.tpg).forEach(k=>ST.tpg[k]=1);}
 
-const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhaniv:"RH — Aniversariantes",finferias:"Diretoria — Financeiro",asoferias:"Gestão — ASO",feriasafast:"Programação de Férias — Afastados",feriashist:"Programação de Férias — Histórico",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
+const PTITLES={ferias:"Programação de Férias",saude:"Saúde do Cliente",cartao:"Cartão de Visita",fmrel:"Relatório de Faltas x Medidas",metas:"Metas da Diretoria",visao:"Visão Geral",ativos:"Funcionários Ativos",clientes:"Clientes",celulares:"Celulares — Controle dos Aparelhos",ronda:"Ronda",agenda:"Agenda Comercial",votacao:"Votação — novo nome e nova logo",faltas:"Faltas & Top 10",coberturas:"Coberturas",postos:"Justificativa de Postos Descobertos",os:"OS Avulsos",fts:"FTS",dispo:"Sem Alocação",restec:"Reservas Técnicas",hrextra:"Horas Extras",checklist:"Check List",rhvagas:"RH — Controle de Vagas",rhentrev:"RH — Entrevistas & Funil",rhdesl:"RH — Desligamentos",rhres:"RH — Reservas → Efetivação",rhtrein:"RH — Treinamentos",rhaniv:"RH — Aniversariantes",finferias:"Diretoria — Financeiro",asoferias:"Gestão — ASO",feriasafast:"Programação de Férias — Afastados",feriashist:"Programação de Férias — Histórico",rhdash:"Painel RH — Diretoria",compro:"Comercial — Propostas e Serviços Extras",comdash:"Painel Comercial",config:"Configurações",sede:"Base Virtual — Equipe",prj:"Projetos — Evolução & Inovação",audqual:"Auditoria de Qualidade",ligacoes:"Feedback de Faltas",faltasmed:"Faltas x Medidas",bdvrel:"Relatório de Coberturas do Supervisor",faltassup:"Acompanhamento de Medidas (Supervisão)",apres:"Apresentação"};
 
 /* ── Sidebar 2.0: accordion com estado salvo + busca de módulos ── */
 function navCatToggle(k){
@@ -4880,6 +4898,7 @@ function sbPerfilRender(){
   document.getElementById("sbPerfilNome").textContent=sauda+", "+nome.split(" ")[0];
   document.getElementById("sbPerfilCargo").textContent=sessionStorage.getItem("userCargo")||"";
   box.style.display="";
+  if(typeof ofIniciar==="function")ofIniciar(); // ofensiva: contador do cartão e ranking da primeira tela
   if(typeof votIniciar==="function"&&!pgInativa("votacao"))votIniciar(); // votação do nome e da logo: janela de aviso para quem ainda não votou
 }
 /* favoritos ⭐ com persistência */
@@ -4947,7 +4966,7 @@ function navMiniRestaura(){
    mostrada e acende o módulo aberto com o feixe. Anima com o GSAP (cdnjs); sem ele, troca sem animação. */
 /* rhgente = pessoas com a mão por baixo (ícone do RH); aso = prancheta com batimento (o ícone do ASO que estava na Programação de Férias) */
 var SB_P={afast:'M12 21a9 9 0 100-18 9 9 0 000 18zM10 9v6M14 9v6',hist:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5.2l3.4 2',rhgente:'M2.6 12.6V10.9a2.9 2.9 0 015.8 0v1.7M5.5 8a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM15.6 12.6V10.9a2.9 2.9 0 015.8 0v1.7M18.5 8a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM8.6 13.4v-2.3a3.4 3.4 0 016.8 0v2.3M12 8.4a2.1 2.1 0 100-4.2 2.1 2.1 0 000 4.2zM2 16.8h3.1l3.9-1.8a2 2 0 012 .2l1.7 1.2h3.3a1.3 1.3 0 010 2.6h-5.2M5.1 16.8v4.4l9.3-.1c.9 0 1.7-.4 2.3-1l4.7-3.8',aso:'M6.2 4.3h11.6a2.6 2.6 0 012.6 2.6v12a2.6 2.6 0 01-2.6 2.6H6.2a2.6 2.6 0 01-2.6-2.6V6.9a2.6 2.6 0 012.6-2.6zM10 2.2h4a1.2 1.2 0 011.2 1.2v1a1.2 1.2 0 01-1.2 1.2h-4a1.2 1.2 0 01-1.2-1.2v-1A1.2 1.2 0 0110 2.2zM6.5 14h2.3l1.5-3.6 2.3 7 1.5-3.4h3.4',home:'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',grid:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',bld:'M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M8 8h3M8 12h3M8 16h3M3 21h18',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.8c2 .6 3.3 2.3 3.6 5',brief:'M3 7h18v13H3zM9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18',ban:'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',shield:'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',truck:'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM17 19.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z',chk:'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',ref:'M21 12a9 9 0 01-15.5 6.2M3 12a9 9 0 0115.5-6.2M21 4v5h-5M3 20v-5h5',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',list:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',heart:'M20.8 5.6a5.5 5.5 0 00-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 000-7.8z',mob:'M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',badge:'M12 3l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2zM9 12l2 2 4-4',phone:'M22 16.9v3a2 2 0 01-2.2 2A19.8 19.8 0 013 5.2 2 2 0 015.1 3h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L9.1 10.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z',scale:'M12 3v18M7 21h10M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z',uchk:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-3.9 3.1-7 7-7 1.7 0 3.2.6 4.4 1.5M16 19l2 2 4-4',clip:'M9 3h6v3H9zM9 4.5H6a1 1 0 00-1 1V20a1 1 0 001 1h12a1 1 0 001-1V5.5a1 1 0 00-1-1h-3M9 12h6M9 16h4',funnel:'M3 4h18l-7 8.5V19l-4 2v-8.5z',door:'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h8M10 12h11M18 9l3 3-3 3',up:'M7 17L17 7M8 7h9v9',grad:'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',bars:'M3 21h18M6 17V10M12 17V5M18 17v-4',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',folder:'M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',slides:'M3 4h18v12H3zM8 20h8M12 16v4'};
-var SB_PG={visao:"grid",clientes:"bld",ativos:"users",restec:"brief",dispo:"ban",faltas:"ban",coberturas:"shield",bdvrel:"truck",postos:"chk",os:"doc",fts:"ref",hrextra:"clock",checklist:"list",saude:"heart",celulares:"mob",ferias:"cal",audqual:"badge",ligacoes:"phone",faltasmed:"scale",faltassup:"uchk",rhvagas:"clip",rhentrev:"funnel",rhdesl:"door",rhres:"up",rhtrein:"grad",rhaniv:"users",finferias:"trend",asoferias:"aso",feriasafast:"afast",feriashist:"hist",compro:"doc",agenda:"cal",rhdash:"bars",comdash:"trend",config:"gear",apres:"slides"};
+var SB_PG={visao:"grid",clientes:"bld",ativos:"users",restec:"brief",dispo:"ban",faltas:"ban",coberturas:"shield",bdvrel:"truck",postos:"chk",os:"doc",fts:"ref",hrextra:"clock",checklist:"list",ronda:"shield",saude:"heart",celulares:"mob",ferias:"cal",audqual:"badge",ligacoes:"phone",faltasmed:"scale",faltassup:"uchk",rhvagas:"clip",rhentrev:"funnel",rhdesl:"door",rhres:"up",rhtrein:"grad",rhaniv:"users",finferias:"trend",asoferias:"aso",feriasafast:"afast",feriashist:"hist",compro:"doc",agenda:"cal",rhdash:"bars",comdash:"trend",config:"gear",apres:"slides"};
 var SB_CAT={fav:"star",dash:"home",pessoal:"users",oper:"layers",gestao:"bars",rh:"rhgente",com:"brief",dir:"trend",sys:"gear"};
 var SB={montado:false,cat:null,vis:null,fecha:0,intencao:0,anima:!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)};
 function sbIc(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(SB_P[k]||SB_P.grid)+'"/></svg>';}
@@ -5096,10 +5115,7 @@ function fsPermitido(){return sessionStorage.getItem("userAdmin")==="1"||session
    • votacao, cartao — o cartão público /cartao/gabi continua no ar para o QR Code.
    • sede (Base Virtual) e prj (Projetos) — ficavam na categoria "🚀 Inovação" do menu (data-cat inov),
      logo antes de "⚙️ Sistema"; o git guarda os dois itens. Dentro da Base Virtual também ficam o
-     Checklist Diário (chkLoad, api/checklist.js).
-   • Ofensiva (dias seguidos de uso) — retirada em 07/12/2026: saíram o contador do cartão do usuário, a
-     linha da tela de boas-vindas e o ranking. O módulo (assets/ofensiva, api/_ofensiva.js) e as tabelas
-     continuam; para voltar, devolva o <script> de assets/ofensiva e os ganchos ofIniciar/ofRegistrar/ofBoasVindas.
+     Checklist Diário (chkLoad, api/checklist.js) e o ranking da Ofensiva (#of-ranking): voltam com ela.
    • saude (Saúde do Cliente) — 27/11; ficava no menu "📊 Gestão", só para admin, logo antes de Celulares
      (data-perm admin). A nota de cada cliente continua vindo no batimento (/api/hq) e no mapa do modo TV. */
 var PG_INATIVAS=["votacao","cartao","sede","prj","saude"];
@@ -5128,6 +5144,7 @@ function navTo(p,btn){
   if(p==="fmrel"&&!fmPermitido()){p="visao";btn=null;}
   {const _g=_guiasDoUsuario();if(p!=="visao"&&p!=="config"&&_g[p]===false){p="visao";btn=null;}}
   ST.pg=p;
+  if(typeof ofRegistrar==="function")ofRegistrar(p); // ofensiva: só conta clique/tecla de verdade, nunca temporizador (TV)
   document.querySelectorAll(".ni").forEach(n=>n.classList.remove("active"));
   document.querySelectorAll('.ni[data-pg="'+(p==="fmrel"?"faltasmed":p)+'"]').forEach(function(n){
     n.classList.add("active");
@@ -5149,6 +5166,7 @@ function navTo(p,btn){
   else if(p==="ativos"){renderAtivos();}
   else if(p==="clientes"){renderClientes();}
   else if(p==="celulares"){if(typeof celLoad==="function")celLoad();}
+  else if(p==="ronda"){if(typeof rondaLoad==="function")rondaLoad();} // assets/ronda: usa o filtro do painel (Período, Turno e Área)
   else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");} // só carrega na primeira vez que abre
   else if(p==="feriasafast"){const f=document.getElementById("fe-afast-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=afast");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Afastados, só ele; carrega na primeira vez que abre
   else if(p==="feriashist"){const f=document.getElementById("fe-hist-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=hist");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Histórico, só ele; carrega na primeira vez que abre
@@ -5179,6 +5197,7 @@ function navTo(p,btn){
   else if(p==="bdvrel"){brLoad();}
   else if(p==="fmrel"){frLoad();}
   else{updVGCharts();}
+  if(p==="sede"&&typeof ofRankingCarregar==="function")ofRankingCarregar(); // ranking da ofensiva só aparece na Base Virtual
   if(p!=="sede"&&typeof HQ_TIMER!=="undefined"&&HQ_TIMER){clearInterval(HQ_TIMER);HQ_TIMER=null;}
   if(typeof hqBeat==="function")hqBeat(); // presença: avisa em qual sala estou
 }
@@ -5198,7 +5217,8 @@ function refresh(){
     rhtrein:()=>{rhTreRender();rhTreRenderTbl();},
     rhdash:()=>{if(RDASH.loaded)rhDashRender();},
     compro:()=>{comRenderAll();cpxRender();}, comdash:()=>comDashRender(),
-    celulares:()=>{if(typeof celRender==="function")celRender();}
+    celulares:()=>{if(typeof celRender==="function")celRender();},
+    ronda:()=>{if(typeof rondaRender==="function")rondaRender();}
   };
   if(_rer[ST.pg]){try{_rer[ST.pg]();}catch(e){console.error("refiltrar "+ST.pg+":",e);}return;}
   if(ST.pg==="visao")updVGCharts();
@@ -11253,7 +11273,8 @@ const CFG_EDITAR=[
   {k:"editafast",nome:"Afastados",dica:"registrar e corrigir afastamentos"},
   {k:"editdemissoes",nome:"Demissões",dica:"concluir a demissão, reativar e apagar afastamento"},
   {k:"editmeses",nome:"Fechar e abrir mês",dica:"fechar um mês da Programação e reabrir um mês fechado"},
-  {k:"editaso",nome:"ASO",dica:"editar a data do último periódico"}
+  {k:"editaso",nome:"ASO",dica:"editar a data do último periódico"},
+  {k:"editronda",nome:"Ronda",dica:"importar os relatórios de rondas (padrão: administrador)"}
 ];
 function podeEditarFerias(k){
   const g=_guiasDoUsuario();
@@ -11286,7 +11307,7 @@ function cfgGuias(k){
         return '<label style="display:flex;gap:6px;align-items:center;font-size:.74rem;color:#0d1f35;cursor:pointer"><input type="checkbox" class="cfg-guia" data-pg="'+_esc(i.pg)+'" data-pad="'+(pad?1:0)+'"'+(ver?" checked":"")+'>'+_esc(i.nome)+(ver!==pad?' <span style="color:#b45309">●</span>':'')+'</label>';
       }).join("")+'</div></div>').join("")+
     '<div style="margin:6px 0 14px;padding-top:12px;border-top:1px solid #e2e8f0"><div style="font-size:.66rem;font-weight:800;color:#1e4d8c;text-transform:uppercase;margin-bottom:4px">✏️ Pode editar</div>'+
-      '<div style="font-size:.68rem;color:#64748b;margin-bottom:8px">Os administradores da Servix já editam. Marque quem mais pode <b>editar</b> cada tela da Programação de Férias (ver continua pelas guias acima). Vale em até 15 segundos depois de a pessoa abrir a Programação; ao desmarcar, ela volta a só consultar.</div>'+
+      '<div style="font-size:.68rem;color:#64748b;margin-bottom:8px">Os administradores da Servix já editam. Marque quem mais pode <b>editar</b> cada tela da Programação de Férias e quem importa os relatórios da Ronda (ver continua pelas guias acima). Vale em até 15 segundos depois de a pessoa abrir a Programação; ao desmarcar, ela volta a só consultar.</div>'+
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px">'+CFG_EDITAR.map(i=>{
         const pad=!!u.admin,tem=Object.prototype.hasOwnProperty.call(g,i.k),ver=tem?!!g[i.k]:pad;
         return '<label style="display:flex;gap:6px;align-items:flex-start;font-size:.74rem;color:#0d1f35;cursor:pointer"><input type="checkbox" class="cfg-guia" data-pg="'+i.k+'" data-pad="'+(pad?1:0)+'" style="margin-top:2px"'+(ver?" checked":"")+'><span><b>'+_esc(i.nome)+'</b>'+(ver!==pad?' <span style="color:#b45309">●</span>':'')+'<br><span style="font-size:.64rem;color:#94a3b8">'+_esc(i.dica)+'</span></span></label>';
@@ -16131,7 +16152,8 @@ function frConectadoAbrir(){
 function frConectadoTecla(e){if(e.key==="Escape")frConectadoFechar();}
 function frConectadoFechar(){const o=document.getElementById("frCon");if(o)o.remove();document.removeEventListener("keydown",frConectadoTecla);}
 
-/* Injeta no .xlsx gerado as conexões "Da Web" (uma por tabela), as consultas e os nomes dos intervalos. */
+/* Injeta no .xlsx gerado as conexões "Da Web" (uma por tabela), as consultas e os nomes dos intervalos.
+   d.param {nome,celula}: o endereço leva ["nome"] e o Excel troca pelo valor da célula (e atualiza quando ela muda). */
 async function frInjetaConexoes(buf,defs,prefixo){
   const JSZip=await frCarregaJSZip();
   const zip=await JSZip.loadAsync(buf);
@@ -16145,7 +16167,7 @@ async function frInjetaConexoes(buf,defs,prefixo){
   for(let i=0;i<defs.length;i++){
     const d=defs[i],n=i+1,idx=sheets.findIndex(s=>s.nome===d.aba);
     if(idx<0)throw new Error("aba não encontrada: "+d.aba);
-    con+=`<connection id="${n}" name="${xe((prefixo||"Faltas x Medidas")+" - "+d.titulo)}" type="4" refreshedVersion="6" refreshOnLoad="1" saveData="1"><webPr xl2000="1" url="${xe(d.url)}"/></connection>`;
+    con+=`<connection id="${n}" name="${xe((prefixo||"Faltas x Medidas")+" - "+d.titulo)}" type="4" refreshedVersion="6" refreshOnLoad="1" saveData="1"><webPr xl2000="1" url="${xe(d.url)}"/>${d.param?`<parameters count="1"><parameter name="${xe(d.param.nome)}" parameterType="cell" refreshOnChange="1" cell="${xe(d.param.celula)}"/></parameters>`:""}</connection>`;
     zip.file(`xl/queryTables/queryTable${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<queryTable xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${d.nome}" growShrinkType="overwriteClear" backgroundRefresh="0" refreshOnLoad="1" adjustColumnWidth="0" connectionId="${n}" autoFormatId="16" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="0"/>`);
     ctX=ctX.replace("</Types>",`<Override PartName="/xl/queryTables/queryTable${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.queryTable+xml"/></Types>`);
     const arq=alvoDe(sheets[idx].rid),relArq=arq.replace(/worksheets\/([^/]+)$/,"worksheets/_rels/$1.rels"),rel=`<Relationship Id="rIdFMqt${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/queryTable" Target="../queryTables/queryTable${n}.xml"/>`;
@@ -19410,11 +19432,13 @@ document.addEventListener("DOMContentLoaded",init);
 <link rel="stylesheet" href="/assets/comunicado/comunicado.css"><script src="/assets/comunicado/comunicado.js"></script>
 <link rel="stylesheet" href="/assets/celulares/celulares.css"><script src="/assets/celulares/celulares.js"></script>
 <link rel="stylesheet" href="/assets/ligacoes/ligacoes.css"><script src="/assets/ligacoes/ligacoes.js"></script><link rel="stylesheet" href="/assets/ligacoes/pd.css"><script src="/assets/ligacoes/pd.js"></script>
+<link rel="stylesheet" href="/assets/ofensiva/ofensiva.css"><script src="/assets/ofensiva/ofensiva.js"></script>
 <link rel="stylesheet" href="/assets/agenda/agenda.css"><script src="/assets/agenda/agenda.js"></script><script src="/assets/sessao/guias.js"></script>
 <link rel="stylesheet" href="/assets/votacao/votacao.css"><script src="/assets/votacao/votacao.js"></script>
 <link rel="stylesheet" href="/assets/medida/assinatura.css"><script src="/assets/vendor/qrcode-generator.js"></script><script src="/assets/medida/assinatura.js"></script>
 <link rel="stylesheet" href="/assets/cartao/painel.css"><script src="/assets/cartao/cartoes.js"></script><script src="/assets/cartao/painel.js"></script>
 <!-- Turnover e desligamentos pelo Relatório de Demissão do SAR2G (27/11/2026) -->
 <link rel="stylesheet" href="/assets/turnover/turnover.css"><script src="/assets/turnover/turnover.js"></script>
+<link rel="stylesheet" href="/assets/ronda/ronda.css"><script src="/assets/ronda/ronda-regras.js"></script><script src="/assets/ronda/ronda.js"></script>
 </body>
 </html>

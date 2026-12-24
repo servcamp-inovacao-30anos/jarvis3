@@ -11,3 +11,5 @@ node_modules/
 graphify-out/
 .DS_Store
 Thumbs.db
+dados-privados/
+tmp-arquivos.json

@@ -376,33 +376,58 @@ begin
 end
 $function$;
 
-create or replace view public.vw_escala as
-select
-    p.id as periodo_id,
-    p.funcionario_id,
+-- vw_escala: MESMAS 43 colunas, na MESMA ordem da view de producao, e COM o filtro dos demitidos
+-- (esconde o periodo de quem foi desligado quando o mes ja fechou e a 'foto' dele ja esta no
+-- Historico - vw_historica). Assim a ferias que ja aconteceu aparece UMA vez so, na linha
+-- congelada (Demitido), e nao duas (a linha viva + a congelada).
+create or replace view public.vw_escala AS
+ SELECT p.id AS periodo_id,
+    f.id AS funcionario_id,
     f.codigo,
     f.nome,
-    f.cliente,
-    f.supervisor,
+    f.admissao,
     f.funcao,
+    f.cliente,
     f.turno,
     f.escala,
     f.situacao,
-    f.admissao,
+    f.supervisor,
     p.inicio_aquisitivo,
     p.fim_aquisitivo,
+    p.fim_aquisitivo + 180 AS data_limite,
+    (p.fim_aquisitivo + '1 year'::interval)::date AS prazo_legal,
     p.dias_direito,
     p.abono_dias,
+    p.dias_direito - COALESCE(p.abono_dias, 0) AS dias_gozo,
     p.data_saida,
-    p.cobertura,
-    p.observacao,
-    p.criado_em,
-    p.alterado_em,
-    p.excecao_data,
-    p.excecao_por,
-    p.excecao_em,
     EXTRACT(year FROM p.data_saida)::integer AS ano_saida,
     EXTRACT(month FROM p.data_saida)::integer AS mes_saida,
+    p.cobertura,
+    p.observacao,
+        CASE
+            WHEN f.turno = 'PD'::text THEN 'Portaria dia'::text
+            WHEN f.turno = 'PN'::text THEN 'Portaria noite'::text
+            WHEN f.turno = ANY (ARRAY['LF'::text, 'LM'::text]) THEN 'Limpeza'::text
+            WHEN f.turno = ANY (ARRAY['SD'::text, 'SN'::text]) THEN 'Supervisão'::text
+            WHEN f.turno = 'Z'::text THEN 'Zeladoria'::text
+            WHEN f.turno = 'JA'::text THEN 'Jardinagem'::text
+            WHEN f.turno IS NULL THEN 'Sem turno'::text
+            ELSE 'Demais'::text
+        END AS grupo,
+        CASE
+            WHEN f.situacao <> 'ativo'::text THEN NULL::text
+            WHEN p.data_saida IS NOT NULL AND p.data_saida > (p.fim_aquisitivo + '1 year'::interval)::date OR p.data_saida_2 IS NOT NULL AND p.data_saida_2 > (p.fim_aquisitivo + '1 year'::interval)::date OR p.data_saida >= '2027-01-01'::date AND p.data_saida > ((p.fim_aquisitivo + '1 year'::interval)::date - 60) OR p.data_saida_2 >= '2027-01-01'::date AND p.data_saida_2 > ((p.fim_aquisitivo + '1 year'::interval)::date - 60) THEN 'prazo'::text
+            WHEN p.data_saida IS NULL AND (p.fim_aquisitivo + '1 year'::interval)::date <= (CURRENT_DATE + 60) THEN 'prazo'::text
+            WHEN f.escala = '12x36'::text THEN NULL::text
+            WHEN (EXTRACT(dow FROM p.data_saida) = ANY (ARRAY[0::numeric, 5::numeric, 6::numeric])) OR (EXTRACT(dow FROM p.data_saida_2) = ANY (ARRAY[0::numeric, 5::numeric, 6::numeric])) THEN 'fimdesemana'::text
+            WHEN (EXISTS ( SELECT 1
+               FROM feriados h
+              WHERE h.conta_para_ferias AND (h.data >= p.data_saida AND h.data <= (p.data_saida + 2) OR h.data >= p.data_saida_2 AND h.data <= (p.data_saida_2 + 2)))) THEN 'feriado'::text
+            ELSE NULL::text
+        END AS alerta,
+    p.excecao_data IS NOT NULL AND p.excecao_data = p.data_saida AS excecao_ok,
+    p.excecao_data,
+    (p.fim_aquisitivo + '1 year'::interval)::date - CURRENT_DATE AS dias_ate_prazo,
     ( SELECT h.nome
            FROM feriados h
           WHERE h.conta_para_ferias AND (h.data >= p.data_saida AND h.data <= (p.data_saida + 2) OR h.data >= p.data_saida_2 AND h.data <= (p.data_saida_2 + 2))
@@ -438,7 +463,10 @@ select
     p.ferias_combinadas,
     p.cobertura_2
    FROM periodos p
-     JOIN funcionarios f ON f.id = p.funcionario_id;
+     JOIN funcionarios f ON f.id = p.funcionario_id
+  WHERE NOT ((EXISTS ( SELECT 1
+           FROM programacao_historica ph
+          WHERE ph.codigo = f.codigo AND ph.inicio_aquisitivo = p.inicio_aquisitivo AND ph.motivo = 'Demitido'::text)) AND NOT (p.data_saida IS NOT NULL AND NOT mes_travado(p.data_saida) OR p.data_saida_2 IS NOT NULL AND NOT mes_travado(p.data_saida_2)));
 
 notify pgrst, 'reload schema';
 
