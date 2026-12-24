@@ -989,14 +989,15 @@ html body .ytab, html body input, html body select{
 .rot-filtros svg{width:18px;height:18px;color:var(--ink-3)}
 .fchip{position:relative;display:flex;align-items:center;flex:1 1 0;min-width:0;
   border-radius:999px;border:1px solid var(--line);background:var(--surface-2)}
-.fchip:has(> select[hidden]){display:none}
+.fchip:has(> select[hidden]),.fchip:has(> input[hidden]){display:none}
 .fchip > svg.ico{position:absolute;left:14px;width:17px;height:17px;color:var(--ink-3);
   pointer-events:none}
 .fchip > svg.seta{position:absolute;right:12px;width:15px;height:15px;color:var(--ink-3);
   pointer-events:none}
-.fchip select{appearance:none;-webkit-appearance:none;width:100%;flex:none;
+.fchip select,.fchip input{appearance:none;-webkit-appearance:none;width:100%;flex:none;
   background:transparent;border:0;border-radius:999px;color:var(--ink-2);
   font-size:13.5px;padding:10px 32px 10px 40px}
+.fchip input::placeholder{color:inherit;opacity:.85;font:inherit}
 .fchip:hover{border-color:var(--line-2)}
 .fchip:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 :root[data-theme="dark"] .tools .btn{border-radius:999px;background:var(--surface-2);
@@ -1105,7 +1106,7 @@ td.c-cod-cel::before{content:"";position:absolute;left:8px;top:7px;bottom:7px;wi
 /* ---------- ajustes da 2ª rodada ---------- */
 /* a barra de filtros cabe numa linha só: PDF e Excel foram para a linha da busca */
 .tools{flex-wrap:nowrap}
-.fchip select{font-size:13px;padding:10px 28px 10px 38px}
+.fchip select,.fchip input{font-size:13px;padding:10px 28px 10px 38px}
 .fchip > svg.ico{left:13px;width:16px;height:16px}
 .tools .btn{flex:none}
 .busca{display:flex;align-items:center;gap:10px;margin-top:12px}
@@ -1190,7 +1191,7 @@ td.acoes-cel{padding-right:54px}
 .tools-esq{gap:9px}
 .tools-dir{display:flex;gap:9px;flex:none;margin-left:0}
 .busca .tools-dir{display:none}
-.fchip select{font-size:12.8px;padding:10px 26px 10px 35px}
+.fchip select,.fchip input{font-size:12.8px;padding:10px 26px 10px 35px}
 .fchip > svg.ico{left:12px;width:15px;height:15px}
 .fchip > svg.seta{right:10px;width:14px;height:14px}
 :root[data-theme="dark"] .tools .btn{padding:11.5px 14px;font-size:12.8px;gap:7px}
@@ -1241,7 +1242,7 @@ td.acoes-cel{padding-right:54px}
 @media (max-width:1540px){
   .tools{gap:8px;padding:11px 12px}
   .tools-esq{gap:8px}
-  .fchip select{font-size:12.5px;padding:10px 22px 10px 31px}
+  .fchip select,.fchip input{font-size:12.5px;padding:10px 22px 10px 31px}
   .fchip > svg.ico{left:11px;width:14px;height:14px}
   .fchip > svg.seta{right:8px;width:13px;height:13px}
   :root[data-theme="dark"] .tools-dir .btn{padding:11.5px;gap:0;width:42px;justify-content:center}
@@ -1249,7 +1250,7 @@ td.acoes-cel{padding-right:54px}
   :root[data-theme="dark"] #btn-limpar{padding:11.5px 12px;font-size:12.5px}
 }
 @media (max-width:1420px){
-  .fchip select{font-size:12.2px;padding:10px 20px 10px 29px}
+  .fchip select,.fchip input{font-size:12.2px;padding:10px 20px 10px 29px}
   .fchip > svg.ico{left:10px;width:13.5px;height:13.5px}
   .fchip > svg.seta{right:7px;width:12.5px;height:12.5px}
 }
@@ -1591,7 +1592,7 @@ html[data-lat="min"] .lat-lema,html[data-lat="min"] .lat-curva{display:none}
 /* ============ 11ª rodada ============ */
 /* no modelo o texto dos filtros e o cabeçalho da tabela são quase brancos
    (#ebf8ff e #eff7fe, medidos na foto). O meu estava bem mais apagado. */
-:root[data-theme="dark"] .fchip select{color:#eaf6ff;font-weight:500}
+:root[data-theme="dark"] .fchip select,:root[data-theme="dark"] .fchip input{color:#eaf6ff;font-weight:500}
 :root[data-theme="dark"] .tools .btn{color:#eaf6ff;font-weight:500}
 :root[data-theme="dark"] .fchip > svg.ico{color:#a9d8f2}
 :root[data-theme="dark"] .fchip > svg.seta{color:#9ac8e8}
@@ -4426,7 +4427,7 @@ html[data-lat="min"]:root[data-theme="dark"] #nav-afast::after{display:none!impo
   box-shadow:0 0 18px -8px rgba(27,131,245,.8), 0 1px 0 rgba(255,255,255,.95) inset}
 :root[data-theme="light"] .fchip:focus-within{
   border-color:#1b83f5; box-shadow:0 0 0 3px rgba(27,131,245,.16)}
-:root[data-theme="light"] .fchip select{color:#3d6493; font-weight:500}
+:root[data-theme="light"] .fchip select,:root[data-theme="light"] .fchip input{color:#3d6493; font-weight:500}
 :root[data-theme="light"] .fchip > svg.ico{color:#4b8fd0}
 :root[data-theme="light"] .fchip > svg.seta{color:#7fa8cf}
 :root[data-theme="light"] .tools .btn{
@@ -4742,7 +4743,7 @@ html[data-lat="min"]:root[data-theme="dark"] #nav-afast::after{display:none!impo
 :root[data-theme="light"] .busca-pill{
   -webkit-backdrop-filter:blur(16px) saturate(1.5);
   backdrop-filter:blur(16px) saturate(1.5)}
-:root[data-theme="light"] .fchip select{padding:10px 26px 10px 31px}
+:root[data-theme="light"] .fchip select,:root[data-theme="light"] .fchip input{padding:10px 26px 10px 31px}
 :root[data-theme="light"] .tools .btn{
   border-radius:999px; padding:11.5px 12px; font-size:12.5px;
   /* o vão entre o ícone e a palavra também era só do escuro: sem ele o
@@ -6026,14 +6027,20 @@ function ajustaChips(){
   /* medida pelo canvas: não força o navegador a refazer o estilo da página a cada texto */
   const ctx = document.createElement('canvas').getContext('2d');
   chips.forEach(c => {
-    const s = c.querySelector('select'); if(!s) return;
+    const s = c.querySelector('select, input'); if(!s) return;
     const cs = getComputedStyle(s);
     const ls = parseFloat(cs.letterSpacing) || 0;
     const medir = t => { ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return ctx.measureText(t).width + ls * t.length; };
-    const texto = medir(s.options[s.selectedIndex]?.textContent.trim() || '');
+    /* o campo de posto virou <input> (digita pra achar); mede o texto digitado
+       ou, vazio, o placeholder — senão ele ficava do tamanho de um "1" e
+       quase sumia ao lado dos <select> (Joyce, 24/12). */
+    const texto = medir(s.tagName === 'SELECT'
+      ? (s.options[s.selectedIndex]?.textContent.trim() || '')
+      : (s.value || s.placeholder || ''));
     const folga = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
     if(c.closest('#tela-hist')){
       /* no Histórico o filtro não cresce: tem a largura do texto mais comprido da lista */
+      if(s.tagName !== 'SELECT'){ c.style.flex = `${(texto + folga).toFixed(0)} 1 0`; return; }
       let maior = texto;
       [...s.options].forEach(o => { maior = Math.max(maior, medir(o.textContent.trim())); });
       c.style.flex = '0 0 auto'; c.style.width = (maior + folga).toFixed(0) + 'px';
@@ -6044,6 +6051,7 @@ function ajustaChips(){
 }
 addEventListener('resize', ajustaChips);
 document.querySelectorAll('.tools select').forEach(s => s.addEventListener('change', () => setTimeout(ajustaChips, 60)));
+document.querySelectorAll('.tools input').forEach(s => ['input','change'].forEach(ev => s.addEventListener(ev, () => setTimeout(ajustaChips, 60))));
 /* as mudanças de filtro vêm em rajada: uma medida por quadro, não uma por mudança */
 let AJUSTA_AGENDADO = 0;
 new MutationObserver(() => { cancelAnimationFrame(AJUSTA_AGENDADO); AJUSTA_AGENDADO = requestAnimationFrame(ajustaChips); })
@@ -6469,6 +6477,59 @@ function ligaNomes(input){
   input.addEventListener('focus', () => { if(input.value) abreListaDeNomes(input); });
 }
 
+/* ---- o campo de posto (pedido da Joyce, 24/12: digitar pra achar, sem
+   rolar a lista inteira) — casa por pedaço em qualquer parte do nome do
+   posto, igual à busca de nome. O valor só "vale" pro filtro quando bate
+   exatamente com um posto real; senão o campo é só texto sendo digitado. */
+function postosConhecidos(){
+  const porPosto = filtrar('posto');
+  return CLIENTES.filter(c => porPosto.some(r => r.cliente === c));
+}
+/* este roteiro vive fechado num IIFE próprio (DOMContentLoaded); montarFiltros()
+   mora no script principal, por fora — por isso precisa ser pendurada no global. */
+window.postosConhecidos = postosConhecidos;
+function filtraPostos(txt){
+  const base = postosConhecidos();
+  const alvo = txt.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+  if(!alvo) return base;
+  return base.filter(c => c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(alvo));
+}
+function abreListaDePostos(input){
+  const achados = filtraPostos(input.value).slice(0, 60);
+  if(!achados.length){ fechaLista(); return; }
+  const porPosto = filtrar('posto');
+  const c = caixaDaLista();
+  c.innerHTML = ''; c.classList.remove('lista-nomes');
+  achados.forEach(nome => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lista-item'; b.dataset.valor = nome;
+    b.textContent = nome + ' (' + contaRows(porPosto.filter(r => r.cliente === nome)) + ')';
+    if(nome === input.value) b.classList.add('escolhido');
+    c.appendChild(b);
+  });
+  LISTA_ALVO = input; c.hidden = false;
+  const casa = casaDe(input);
+  if(c.parentNode !== casa) casa.appendChild(c);
+  posicionaLista(input.closest('.fchip') || input);
+  LISTA_IDX = -1;
+}
+function ligaPostos(input){
+  if(!input || input.dataset.listaPronta) return;
+  input.dataset.listaPronta = '1';
+  input.setAttribute('autocomplete','off');
+  input.addEventListener('input', () => abreListaDePostos(input));
+  input.addEventListener('focus', () => abreListaDePostos(input));
+  input.addEventListener('blur', () => {
+    // dá tempo do clique na lista registrar antes de validar o que ficou digitado
+    setTimeout(() => {
+      if(input.value && !postosConhecidos().includes(input.value)){
+        input.value = '';
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+    }, 150);
+  });
+}
+
 document.addEventListener('keydown', e => {
   if(!LISTA || LISTA.hidden) return;
   if(e.key === 'Escape'){ fechaLista(); return; }
@@ -6540,6 +6601,7 @@ function ligaListas(){
   pilulaDaBusca('h-q', 'Buscar nome, RE, campo ou autor...');
   pilulaDaBusca('af-q', 'Buscar nome ou RE...');
   ligaNomes(document.getElementById('q'));
+  ligaPostos(document.getElementById('fposto'));
   /* o preenchimento automático do navegador abria por cima das nossas
      sugestões (chegou a mostrar o e-mail dela). Fica desligado nos campos
      de busca e nos que têm lista nossa. */
@@ -7314,9 +7376,7 @@ html[data-theme="dark"] .pill.dem b{color:#b26bff}
     <select id="fgrupo" aria-label="Filtrar por grupo">
       <option value="">Todos os grupos</option>
     </select>
-    <select id="fposto" aria-label="Filtrar por posto" hidden>
-      <option value="">Postos</option>
-    </select>
+    <input type="text" id="fposto" aria-label="Filtrar por posto" placeholder="Postos" autocomplete="off" hidden>
     <select id="fsit" aria-label="Filtrar por situação ou mudar a ordem">
       <option value="">Todas as situações</option>
     </select>
@@ -7672,6 +7732,12 @@ const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
 const COR = {'Portaria dia':'var(--dia)','Portaria noite':'var(--noite)','Sem turno':'var(--indef)',
              'Limpeza':'var(--limpeza)','Limpeza Feminina':'var(--limpeza)','Limpeza Masculina':'var(--lm)','Supervisão':'var(--super)','Zeladoria':'var(--demais)',
              'Jardinagem':'var(--demais)','Demais':'var(--demais)'};
+/* "grupo" no banco continua "Portaria dia/noite" (é o valor usado pra filtrar e comparar);
+   só o texto mostrado pra Joyce virou "diurna/noturna" (pedido dela, 24/12). */
+const ROTULO_GRUPO = {'Portaria dia':'Portaria diurna','Portaria noite':'Portaria noturna'};
+function rotuloGrupo(g){ return ROTULO_GRUPO[g] || g; }
+/* ordem oficial dos grupos: filtro, legenda e indicadores "Férias por mês" seguem todos ela. */
+const ORDEM_GRUPO = ['Portaria dia','Portaria noite','Sem turno','Limpeza Feminina','Limpeza Masculina','Supervisão','Zeladoria','Jardinagem','Demais'];
 const PAPEL_ROTULO = {master:'Master', administrador:'Administrador', consulta:'Consulta'};
 
 let EU = null;            // {nome, papel}
@@ -8316,21 +8382,20 @@ function montarFiltros(){
   const porGrupo = filtrar('grupo');
   const g = $('#fgrupo');
   opcoes(g, 'Todos os grupos',
-    ['Portaria dia','Portaria noite','Sem turno','Limpeza Feminina','Limpeza Masculina','Supervisão','Zeladoria','Jardinagem','Demais']
+    ORDEM_GRUPO
       .filter(x => porGrupo.some(r => r.grupo === x))
-      .map(x => [x, (x === 'Sem turno' ? 'Sem turno definido' : x) + ' (' + contaRows(porGrupo.filter(r => r.grupo === x)) + ')']),
+      .map(x => [x, (x === 'Sem turno' ? 'Sem turno definido' : rotuloGrupo(x)) + ' (' + contaRows(porGrupo.filter(r => r.grupo === x)) + ')']),
     g.value);
 
   // ---- posto: só existe enquanto nenhum mês está marcado ----
   const fp = $('#fposto');
   fp.hidden = !!MES;
   if(MES){ fp.value = ''; }
-  else {
-    const porPosto = filtrar('posto');
-    opcoes(fp, 'Postos',
-      CLIENTES.filter(c => porPosto.some(r => r.cliente === c)).map(c => [c, c + ' (' + contaRows(porPosto.filter(r => r.cliente === c)) + ')']),
-      fp.value);
-  }
+  /* o campo agora é texto livre (digita pra achar); só invalida o que está
+     escrito se não bater mais com nenhum posto de verdade — nunca enquanto
+     a pessoa ainda está digitando (o próprio campo não redesenha a cada
+     letra, só quando escolhe da lista ou sai do campo). */
+  else if(fp.value && !postosConhecidos().includes(fp.value)){ fp.value = ''; }
 
   // ---- situação + ordem, na mesma lista ----
   const porSit = filtrar('sit');
@@ -8367,8 +8432,8 @@ function desenharLegenda(){
   const doAno = LINHAS.filter(r => anoDaAba(r) === ANO)
                       .filter(r => !MES || r.mes_saida === MES);
   const box = $('#legenda'); box.innerHTML = '';
-  [['Portaria dia','--dia','Portaria dia'],
-   ['Portaria noite','--noite','Portaria noite'],
+  [['Portaria dia','--dia','Portaria diurna'],
+   ['Portaria noite','--noite','Portaria noturna'],
    ['Sem turno','--indef','Sem turno definido'],
    ['Limpeza Feminina','--limpeza','Limpeza feminina'],
    ['Limpeza Masculina','--lm','Limpeza masculina'],
@@ -8563,15 +8628,18 @@ function desenharMeses(){
     b.setAttribute('aria-pressed', String(MES === m));
     const grupos = {};
     lista.forEach(r => { grupos[r.grupo] = (grupos[r.grupo]||0) + 1; });
-    const barras = Object.entries(grupos)
-      .map(([g,n]) => `<i style="background:${COR[g]||'var(--indef)'};flex:${n}"></i>`).join('');
+    /* mesma ordem em todos os meses: a do filtro de grupo (ORDEM_GRUPO), não por quantidade. */
+    const chavesGrupo = [...ORDEM_GRUPO.filter(g => grupos[g]), ...Object.keys(grupos).filter(g => !ORDEM_GRUPO.includes(g))];
+    const barras = chavesGrupo
+      .map(g => `<i style="background:${COR[g]||'var(--indef)'};flex:${grupos[g]}"></i>`).join('');
     b.innerHTML = `<span class="m">${MESES[m-1]}</span>
                    <span class="t">${lista.length}</span>
                    <span class="bars">${barras || '<i class="vazia" style="flex:1"></i>'}</span>`;
     if(lista.length){
       /* o grupo Demais mostra a função de cada pessoa, não só "demais" */
       const linhasDet = [];
-      Object.entries(grupos).sort((a,b) => b[1]-a[1]).forEach(([g,n]) => {
+      chavesGrupo.forEach(g => {
+        const n = grupos[g];
         if(g === 'Demais'){
           const porFuncao = {};
           lista.filter(r => r.grupo === 'Demais').forEach(r => {
@@ -8581,7 +8649,7 @@ function desenharMeses(){
           Object.entries(porFuncao).sort((a,b) => b[1]-a[1]).forEach(([f,k]) =>
             linhasDet.push(`<span class="li"><i style="background:${COR[g]}"></i>${k} ${f}</span>`));
         }else{
-          linhasDet.push(`<span class="li"><i style="background:${COR[g]||'var(--indef)'}"></i>${n} ${g.toLowerCase()}</span>`);
+          linhasDet.push(`<span class="li"><i style="background:${COR[g]||'var(--indef)'}"></i>${n} ${rotuloGrupo(g).toLowerCase()}</span>`);
         }
       });
       const detalhe = linhasDet.join('');
@@ -11818,10 +11886,14 @@ async function carregarSolicitacoes(){
 }
 
 /* -------------------- eventos de filtro -------------------- */
-['#q','#fgrupo','#fposto','#fsit','#faq','#fsup'].forEach(s => {
+['#q','#fgrupo','#fsit','#faq','#fsup'].forEach(s => {
   $(s).addEventListener('input', desenharTudo);
   $(s).addEventListener('change', desenharTudo);
 });
+/* #fposto só redesenha no "change" (escolheu da lista, ou saiu do campo) —
+   no "input" (cada letra digitada) só a lista de sugestões se mexe; senão
+   o redesenho invalidava o texto no meio da digitação. */
+$('#fposto').addEventListener('change', desenharTudo);
 
 /* Procurar um colaborador leva ao mês em que ele está.
    Só pula quando tudo o que a busca encontrou cai num mês só — se a busca
@@ -14051,18 +14123,22 @@ dialog .info-af-edita input::-webkit-calendar-picker-indicator{opacity:.95}
 #tela-escala .tblbox colgroup col:nth-child(1){width:5.5% !important}
 #tela-escala .tblbox colgroup col:nth-child(2){width:20% !important}
 #tela-escala .tblbox colgroup col:nth-child(3){width:7.1% !important}
-#tela-escala .tblbox colgroup col:nth-child(4){width:9% !important}
+#tela-escala .tblbox colgroup col:nth-child(4){width:11.5% !important}
 #tela-escala .tblbox colgroup col:nth-child(5){width:7.5% !important}
 #tela-escala .tblbox colgroup col:nth-child(6){width:8.2% !important}
 #tela-escala .tblbox colgroup col:nth-child(7){width:4% !important}
 #tela-escala .tblbox colgroup col:nth-child(8){width:5% !important}
 #tela-escala .tblbox colgroup col:nth-child(9){width:9.7% !important}
 #tela-escala .tblbox colgroup col:nth-child(10){width:11% !important}
-#tela-escala .tblbox colgroup col:nth-child(11){width:13% !important}
+#tela-escala .tblbox colgroup col:nth-child(11){width:10.5% !important}
+/* Período aquisitivo tinha caído pra 9% nessa mesma rodada e "PERÍODO
+   AQUISITIVO" cortava no cabeçalho (o fundo da coluna de baixo cobria o
+   resto da letra) — medido, faltavam uns 12px mesmo com 10,5%.
+   Foi pra 11,5%; tirei 1 pt da Situação, que tinha folga de sobra. */
 /* RE e lápis alinhados em cima, junto da 1ª linha do nome — centralizado,
    ele caía bem no meio do bloco nome+função/posto/turno, parecendo
    espremido em cima deles. E um respiro entre o nome e a linha de baixo. */
-#tela-escala td.c-cod-cel{vertical-align:top;padding-top:9px}
+#tela-escala td.c-cod-cel{vertical-align:top;padding-top:12px}
 #tela-escala .c-nome{overflow-wrap:break-word}
 #tela-escala .c-nome small{margin-top:3px}
 
