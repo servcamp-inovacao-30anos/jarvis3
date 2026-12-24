@@ -19402,6 +19402,46 @@ function rtPing(){
   }).catch(function(){});
 }
 setInterval(rtPing,RT_INTERVALO);
+/* ═══════════════ Tela de descanso (Joyce, 24/12) ═══════════════
+   30 min sem mexer o mouse/teclado dentro da Servix: toca o vídeo da logo
+   em tela cheia, em loop. Qualquer mexida (mouse, clique, tecla, toque,
+   rolagem) fecha na hora e volta pra tela de onde parou. Usa o mesmo
+   relógio de inatividade do batimento (RT.ativo) — não reinventa o conde. */
+var DESCANSO_OCIOSO=30*60*1000; // 30 min
+var descansoEl=null,descansoVideo=null,descansoAtivo=false;
+function descansoMontar(){
+  if(descansoEl)return;
+  var st=document.createElement("style");
+  st.textContent="#descanso{position:fixed;inset:0;z-index:999999;background:#000;display:flex;align-items:center;justify-content:center;cursor:pointer}"
+    +"#descanso[hidden]{display:none}#descanso video{width:100%;height:100%;object-fit:contain}";
+  document.head.appendChild(st);
+  descansoEl=document.createElement("div");descansoEl.id="descanso";descansoEl.hidden=true;
+  descansoEl.title="Clique ou mexa para voltar";
+  descansoVideo=document.createElement("video");
+  descansoVideo.src="/assets/screensaver/servix-logo.mp4";
+  descansoVideo.muted=true;descansoVideo.loop=true;descansoVideo.playsInline=true;descansoVideo.preload="auto";
+  descansoEl.appendChild(descansoVideo);
+  document.body.appendChild(descansoEl);
+}
+function descansoMostrar(){
+  if(descansoAtivo||document.hidden)return;
+  if(sessionStorage.getItem("logged")!=="1")return;
+  descansoMontar();
+  descansoAtivo=true;descansoEl.hidden=false;
+  try{descansoVideo.currentTime=0;descansoVideo.play().catch(function(){});}catch(e){}
+}
+function descansoEsconder(){
+  if(!descansoAtivo)return;
+  descansoAtivo=false;descansoEl.hidden=true;
+  try{descansoVideo.pause();}catch(e){}
+}
+["mousedown","mousemove","keydown","touchstart","scroll"].forEach(function(ev){
+  window.addEventListener(ev,function(){if(descansoAtivo)descansoEsconder();},{passive:true,capture:true});
+});
+setInterval(function(){
+  if(document.hidden){if(descansoAtivo)descansoEsconder();return;}
+  if(!descansoAtivo&&(Date.now()-RT.ativo)>=DESCANSO_OCIOSO)descansoMostrar();
+},5000);
 function init(){
   applyTheme(localStorage.getItem(LS_THEME)||"light");
   loadFromSupabase().then(function(got){
