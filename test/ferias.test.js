@@ -785,3 +785,87 @@ test("RH: quem foi desligado não aparece em Aniversariantes nem em Colaboradore
   assert.ok(html.slice(i, i + 500).includes("if(r.situacao === 'desligado') return;"), "pula os desligados");
 });
 
+
+// ── áudio da solicitação: o servidor tem que deixar o microfone ligar ────────
+test("áudio da solicitação: o cabeçalho do servidor libera o microfone só para o próprio sistema", () => {
+  const vc = JSON.parse(fs.readFileSync(path.join(RAIZ, "vercel.json"), "utf8"));
+  const todos = [].concat(...(vc.headers || []).map(h => h.headers || []));
+  const pol = todos.find(h => h.key === "Permissions-Policy");
+  assert.ok(pol, "tem Permissions-Policy");
+  assert.match(pol.value, /microphone=\(self\)/, "microfone liberado para o próprio sistema (o iframe da Programação herda)");
+  assert.match(pol.value, /camera=\(\)/, "câmera continua bloqueada");
+  assert.match(pol.value, /geolocation=\(\)/, "localização continua bloqueada");
+});
+
+test("áudio da solicitação: se o navegador negar o microfone, a tela explica em vez de ficar muda", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("'not-allowed': 'O navegador bloqueou o microfone."), "avisa quando o microfone é negado");
+  assert.ok(f.includes("'audio-capture'"), "avisa quando não há microfone");
+});
+
+test("áudio da solicitação: botão Apagar limpa o texto e cancela a gravação sem aproveitar o que foi falado", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes('id="solicm-apagar"'), "o botão existe no modal");
+  assert.ok(f.includes("$('#solicm-apagar')"), "o botão é ligado ao formulário");
+  assert.ok(/r\.onresult = null;[^\n]*r\.abort\(\)|r\.onresult = null;[\s\S]{0,120}r\.abort\(\)/.test(f), "cancela (abort) e ignora o que ainda chegar");
+  assert.ok(/txt\.value = '';\s*\n\s*msgEl\.textContent = ''/.test(f), "limpa o texto e o aviso");
+});
+
+test("solicitações: 'Em pauta' deixa o pedido pendente para a reunião e depois ainda pode ser aceito ou recusado", async () => {
+  ferias.limparMarcas();
+  const t = comFuncionario({ app_users: [{ user_key: "jussilenealmeida", perms: { guias: { editferias: true } }, ativo: true }] });
+  t.usuarios.push({ id: "u-jus", nome: "Jussilene Almeida", papel: "consulta", ativo: true, dono: false, financeiro: false, permissoes: {}, jarvis_user: "jussilenealmeida" });
+  const a = ambiente(t);
+
+  await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-criar" }, body: { descricao: "Férias para o Alan da RE 30 em 06/2027" } });
+  const lista = await pede("jussilenealmeida", { query: { t: "solicitacoes-listar" } });
+  const id = lista.body.linhas[0].id;
+
+  const negado = await pede("adrianomacedo", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(negado.statusCode, 403, "quem manda não coloca o próprio pedido em pauta");
+
+  const pauta = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(pauta.statusCode, 200);
+  let linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "em_pauta");
+  assert.strictEqual(linha.respondido_nome, "Jussilene Almeida", "guarda quem colocou em pauta");
+
+  const visto = await pede("adrianomacedo", { query: { t: "solicitacoes-listar" } });
+  assert.strictEqual(visto.body.linhas[0].status, "em_pauta", "o supervisor enxerga o pedido em pauta");
+
+  // em pauta de novo não muda nada (só sai de pendente), mas Aceitar/Recusar valem para o que está em pauta
+  await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "em_pauta" } });
+  assert.strictEqual(a.tabelas.solicitacoes_ferias.find(l => l.id === id).status, "em_pauta");
+  const aceita = await pede("jussilenealmeida", { method: "POST", query: { t: "solicitacao-responder" }, body: { id, status: "atendida" } });
+  assert.strictEqual(aceita.statusCode, 200);
+  linha = a.tabelas.solicitacoes_ferias.find(l => l.id === id);
+  assert.strictEqual(linha.status, "atendida", "a reunião decidiu: aceita");
+
+  // e a tela tem o botão, o rótulo para o supervisor e não pisca o selo por pedido já em pauta
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("pauta.textContent = 'Em pauta'"), "botão Em pauta para quem recebe");
+  assert.ok(f.includes("em_pauta: 'Em pauta na reunião'"), "o supervisor vê Em pauta na reunião");
+  assert.ok(f.includes("atualizarContadorSolicitacoes(pendentes.length)"), "o selo conta só os pendentes novos");
+  const sql = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-10-solicitacao-em-pauta.sql"), "utf8");
+  assert.ok(sql.includes("'em_pauta'::text"), "o banco aceita o novo status");
+});
+
+test("solicitações: erro ao marcar aparece dentro do modal e, sem o SQL 10, o servidor diz o que falta", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes('id="solicm-revisar-msg"'), "linha de aviso dentro do modal de quem revisa");
+  assert.ok(f.includes("msg.textContent = txt; msg.className = 'solic-msg erro'"), "o erro vai para essa linha (o aviso geral fica atrás do modal)");
+  const api = fs.readFileSync(path.join(RAIZ, "api", "_ferias.js"), "utf8");
+  assert.ok(api.includes("ferias-banco-10-solicitacao-em-pauta.sql"), "mensagem diz qual SQL rodar");
+});
+
+test("Demitido: a linha congelada mostra o Sar2G marcado (só leitura) e o banco guarda o quadradinho na foto", () => {
+  const f = fs.readFileSync(path.join(RAIZ, "ferias.html"), "utf8");
+  assert.ok(f.includes("function flegueSar2gFoto(r)"), "quadradinho só de leitura para a foto");
+  assert.ok(/else if\(r\.congelado && r\.data_saida && podeSar2g\(\)\)/.test(f), "aparece na linha congelada");
+  assert.ok(f.includes("bx on sem travado"), "sem clique (classe sem = pointer-events none)");
+  const sql = fs.readFileSync(path.join(RAIZ, "docs", "ferias-banco-11-demitido-mostra-sar2g.sql"), "utf8");
+  assert.ok(sql.includes("add column if not exists sar2g_1 boolean"), "colunas novas na foto");
+  assert.ok(sql.includes("coalesce(p.sar2g_1,false), coalesce(p.sar2g_2,false)"), "demitir() grava o Sar2G na foto");
+  assert.ok(sql.includes("COALESCE(sar2g_1, false) AS sar2g_1"), "vw_historica expõe o Sar2G");
+  assert.ok(sql.indexOf("motivo AS motivo_congelado,") < sql.indexOf("AS sar2g_1"), "colunas novas no fim da view (CREATE OR REPLACE)");
+});
