@@ -14042,17 +14042,29 @@ dialog .info-af-edita input::-webkit-calendar-picker-indicator{opacity:.95}
 /* ============ 15/10 — pedidos da Joyce ============ */
 /* A Situação ganha largura para as etiquetas ficarem numa linha só (soma 100%) */
 /* Cobertura: 15% (nomes em até 2 linhas). Saída 10,2%, Período 10,5%, Colaborador 10,2%, Situação 16%, Data limite 7,5%. Soma 100%. */
-#tela-escala .tblbox colgroup col:nth-child(1){width:5.8% !important}
-#tela-escala .tblbox colgroup col:nth-child(2){width:10.2% !important}
+
+/* ============ 24/12 — barra desalinhada, pedido da Joyce ============
+   Colaborador tinha só 10,2% e nome + função/posto/turno (até 86 letras
+   juntos) quebravam em cacos de 2-3 letras; Cobertura e Situação sobravam
+   (15% e 16%) pra um "— a definir —" ou uma etiqueta só, abrindo um vão
+   enorme antes delas. Tirei das duas e dei pro Colaborador. Soma 100%. */
+#tela-escala .tblbox colgroup col:nth-child(1){width:5.5% !important}
+#tela-escala .tblbox colgroup col:nth-child(2){width:20% !important}
 #tela-escala .tblbox colgroup col:nth-child(3){width:7.1% !important}
-#tela-escala .tblbox colgroup col:nth-child(4){width:10.5% !important}
+#tela-escala .tblbox colgroup col:nth-child(4){width:9% !important}
 #tela-escala .tblbox colgroup col:nth-child(5){width:7.5% !important}
 #tela-escala .tblbox colgroup col:nth-child(6){width:8.2% !important}
-#tela-escala .tblbox colgroup col:nth-child(7){width:4.3% !important}
-#tela-escala .tblbox colgroup col:nth-child(8){width:5.2% !important}
-#tela-escala .tblbox colgroup col:nth-child(9){width:10.2% !important}
-#tela-escala .tblbox colgroup col:nth-child(10){width:15% !important}
-#tela-escala .tblbox colgroup col:nth-child(11){width:16% !important}
+#tela-escala .tblbox colgroup col:nth-child(7){width:4% !important}
+#tela-escala .tblbox colgroup col:nth-child(8){width:5% !important}
+#tela-escala .tblbox colgroup col:nth-child(9){width:9.7% !important}
+#tela-escala .tblbox colgroup col:nth-child(10){width:11% !important}
+#tela-escala .tblbox colgroup col:nth-child(11){width:13% !important}
+/* RE e lápis alinhados em cima, junto da 1ª linha do nome — centralizado,
+   ele caía bem no meio do bloco nome+função/posto/turno, parecendo
+   espremido em cima deles. E um respiro entre o nome e a linha de baixo. */
+#tela-escala td.c-cod-cel{vertical-align:top;padding-top:9px}
+#tela-escala .c-nome{overflow-wrap:break-word}
+#tela-escala .c-nome small{margin-top:3px}
 
 /* No escuro, o fundo da linha inteira acendia no mouse e esmaecia o vermelho do alerta.
    Agora a linha em alerta continua vermelha — e fica um pouco mais forte, para o mouse dar retorno. */
