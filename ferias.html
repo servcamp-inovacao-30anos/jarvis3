@@ -8919,7 +8919,7 @@ function dadosSegundaSaida(r){
   const f2 = c => ('cliente_2' in r) ? r[c + '_2'] : r[c];
   return Object.assign({}, r, {
     data_saida: r.data_saida_2, mes_saida: r.mes_saida_2, ano_saida: r.ano_saida_2,
-    periodo_id: r.periodo_id + '#2', alerta: null, excecao_ok: null, __orig: r,
+    periodo_id: r.periodo_id + '#2', alerta: null, excecao_ok: null, __orig: r, __seg: true,
     cobertura: r.cobertura_2 || null,
     cliente: f2('cliente'), supervisor: f2('supervisor'), funcao: f2('funcao'), turno: f2('turno'), escala: f2('escala')
   });
@@ -9765,16 +9765,21 @@ function abrirFicha(funcionarioId, manterLivre, periodoRef){
   const hist = LINHAS.concat(AFASTADOS)
                      .filter(x => x.funcionario_id === funcionarioId)
                      .sort((a,b) => (b.inicio_aquisitivo || '').localeCompare(a.inicio_aquisitivo || ''));
-  /* abre pela linha em que a pessoa clicou (1ª ou 2ª saída); sem linha, usa a mais recente */
-  let f = hist[0];
+  /* abre pela linha em que a pessoa clicou (1ª ou 2ª saída); sem linha, usa a mais recente.
+     f é sempre o período de origem (nunca o "...#2" trocado): os campos da ficha gravam
+     nele direto. Só o aviso de mês fechado olha pro lado certo (a saída em que clicou);
+     quem precisa mesmo da 2ª saída (data, trava do mês/Sar2G) resolve isso sozinho dentro
+     de campoSegundaSaida(). */
+  let f = hist[0], cliqueNaSegunda = false;
   if(periodoRef){
     const base = String(periodoRef).replace('#2','');
-    const seg = String(periodoRef).endsWith('#2');
+    cliqueNaSegunda = String(periodoRef).endsWith('#2');
     const alvo = hist.find(x => String(x.periodo_id) === base);
-    if(alvo) f = seg ? dadosSegundaSaida(alvo) : alvo;
+    if(alvo) f = alvo;
   }
   if(!f) return;
-  FICHA_SAIDA_TRAVADA = !!f.data_saida && mesFechado(+f.data_saida.slice(0,4), +f.data_saida.slice(5,7));
+  const dataDaTrava = cliqueNaSegunda ? f.data_saida_2 : f.data_saida;
+  FICHA_SAIDA_TRAVADA = !!dataDaTrava && mesFechado(+dataDaTrava.slice(0,4), +dataDaTrava.slice(5,7));
 
   $('#dlg-cod').textContent = 'RE ' + f.codigo;
   $('#dlg-nome').textContent = f.nome;
@@ -9825,19 +9830,24 @@ function abrirFicha(funcionarioId, manterLivre, periodoRef){
   dlg.showModal();
 }
 
-/* 2ª saída das férias — só aparece em quem está dividido em duas saídas */
+/* 2ª saída das férias — só aparece em quem está dividido em duas saídas.
+   f.__orig || f: sempre o período de origem (nunca o "...#2" trocado), pra
+   gravar nele e pra checar o mês/Sar2G da 2ª saída, nunca os da 1ª — cada
+   saída tranca pelo seu próprio mês e pelo seu próprio quadradinho de Sar2G. */
 function campoSegundaSaida(f){
+  const base = f.__orig || f;
+  const seg = dadosSegundaSaida(base);
   const d = el('div');
-  const k = el('div','k'); k.textContent = `2ª saída · ${f.dias_bloco_2} dias`;
+  const k = el('div','k'); k.textContent = `2ª saída · ${base.dias_bloco_2} dias`;
   d.appendChild(k);
-  if(pode('campos','datas') && !linhaTravada(f)){
-    const i = el('input'); i.type = 'date'; i.value = f.data_saida_2 || '';
-    i.onchange = () => salvar(f, 'data_saida_2', i.value || null, i);
+  if(pode('campos','datas') && !linhaTravada(seg)){
+    const i = el('input'); i.type = 'date'; i.value = base.data_saida_2 || '';
+    i.onchange = () => salvar(base, 'data_saida_2', i.value || null, i);
     enterSalva(i);
     d.appendChild(i);
   }else{
     const v = el('div','v caixa');
-    v.innerHTML = f.data_saida_2 ? dbr(f.data_saida_2)
+    v.innerHTML = base.data_saida_2 ? dbr(base.data_saida_2)
                                  : '<span style="color:var(--aten)">a definir</span>';
     d.appendChild(v);
   }
