@@ -218,6 +218,12 @@ html[data-theme="dark"] #sau-mapa{background:#1a2332;}
 body.pg-semtopo .topbar{height:36px;background:transparent;border-bottom:0;}
 body.pg-semtopo .topbar>div:first-child,body.pg-semtopo #dataStatus{display:none;}
 body.pg-semtopo .topbar>div:last-child{margin-left:auto;}
+/* Programação de Férias e Afastados (Joyce, 24/12): some o título/data e o Período/Turno/Área;
+   a "Última planilha", o Claro/Escuro e o Atualizar continuam. */
+body.pg-ferias-topo .topbar>div:first-child{display:none;}
+body.pg-ferias-topo .topbar>div:last-child{margin-left:auto;}
+body.pg-ferias-topo .fb .fg{display:none;}
+body.pg-ferias-topo .fb{justify-content:flex-end;}
 body.pg-cheio .cnt{padding:0;} /* a tela ocupa a área toda, sem a moldura de 20px */
 .tb-t{font-size:.95rem;font-weight:700;color:var(--g800);}
 .tb-s{font-size:.67rem;color:var(--g400);margin-top:1px;}
@@ -787,7 +793,7 @@ aside.sb#sidebar .nav-cat-h .tt-ic{grid-row:1/3}
 aside.sb#sidebar .tt-ic{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:#0c1a36;background:radial-gradient(circle at 34% 24%,#fff 0%,#e9eef6 20%,#a9b4c6 52%,#eef2f8 74%,#8a96a9 100%);box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 -1px 2px rgba(0,0,0,.25)}
 aside.sb#sidebar .tt-ic svg{width:15px;height:15px}
 aside.sb#sidebar .nav-cat-t,aside.sb#sidebar #navFavCat .nav-cat-t{flex:1;min-width:0;font-size:1.05rem;line-height:1.15;font-weight:650;letter-spacing:-.015em;text-transform:none;color:#fff;overflow-wrap:break-word} /* nome longo (Quadro de Pessoal) quebra em duas linhas em vez de cortar */
-aside.sb#sidebar .nav-cat-ct{grid-column:2;font-size:.66rem;line-height:1.3;color:#5f7397;font-variant-numeric:tabular-nums;white-space:nowrap}
+aside.sb#sidebar .nav-cat-ct{display:none} /* Joyce (24/12): tirou a contagem "0X módulos" de baixo do nome da categoria */
 aside.sb#sidebar .nav-cat-b{position:relative;max-height:none;overflow:visible}
 aside.sb#sidebar #navRoot .ni{position:relative;z-index:1;display:flex;align-items:center;gap:8px;height:38px;margin:0;padding:0 4px 0 6px;border:0;border-radius:10px;background:none;box-shadow:none;color:#93a5c6;font-size:.76rem;font-weight:500;white-space:nowrap;transform:none;transition:color .2s}
 aside.sb#sidebar #navRoot .ni:hover{color:#e3ecfc;background:none}
@@ -860,8 +866,6 @@ aside.sb#sidebar .fogo svg{width:16px;height:16px;overflow:visible;stroke:none;t
 @keyframes sbFaisca{0%{opacity:0;transform:translate(0,0)}25%{opacity:calc((var(--int) - .5)*2)}100%{opacity:0;transform:translate(-3px,-13px)}}
 .sb-sair-l{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sb-sair{height:30px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:9px;color:#7d90b2;font-size:.8rem;text-decoration:none}
-aside.sb#sidebar .sb-credit{padding:0 2px 0 0;border:0;font-size:.54rem;color:rgba(255,255,255,.22);white-space:nowrap}
-aside.sb#sidebar .sb-credit b{color:rgba(124,196,255,.45);font-weight:600}
 /* recolhida (computador): fica o trilho; passar o mouse num ícone abre a lista por cima da página, sem empurrar nada */
 @media(min-width:769px){
   aside.sb#sidebar.sb-mini{width:76px;min-width:76px}
@@ -1073,7 +1077,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
         <div class="sb-perfil-c"><span id="sbPerfilCargo"></span><span class="sb-perfil-on">online</span></div>
         <div id="sbOfensiva" class="sb-of" hidden></div>
       </div>
-      <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a><span class="sb-credit" title="Desenvolvido por Convert Vision"><b>Convert Vision</b></span></div>
+      <div class="sb-sair-l"><a class="sb-sair" href="#" onclick="sessaoSair();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sair</a></div>
     </div>
   </div>
 </aside>
@@ -4886,18 +4890,14 @@ function navBuscar(q){
 }
 /* perfil no topo do menu: saudação + avatar de iniciais + cargo */
 function sbPerfilRender(){
-  const box=document.getElementById("sbPerfil");if(!box)return;
+  // Joyce (24/12): tirou o quadro de saudação (nome/cargo/online/sequência) da barra lateral;
+  // o avatar de iniciais continua (ele fica no trilho estreito, não dentro desse quadro).
+  const box=document.getElementById("sbPerfil");if(box)box.style.display="none";
   const nome=sessionStorage.getItem("userNome");
-  if(!nome||sessionStorage.getItem("logged")!=="1"){box.style.display="none";return;}
-  const h=new Date().getHours();
-  const sauda=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+  if(!nome||sessionStorage.getItem("logged")!=="1")return;
   const c=hqCor(sessionStorage.getItem("userKey")||nome);
   const av=document.getElementById("sbPerfilAv");
-  av.textContent=nome.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
-  av.style.background=c[0];av.style.color=c[1];
-  document.getElementById("sbPerfilNome").textContent=sauda+", "+nome.split(" ")[0];
-  document.getElementById("sbPerfilCargo").textContent=sessionStorage.getItem("userCargo")||"";
-  box.style.display="";
+  if(av){av.textContent=nome.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();av.style.background=c[0];av.style.color=c[1];}
   if(typeof ofIniciar==="function")ofIniciar(); // ofensiva: contador do cartão e ranking da primeira tela
   if(typeof votIniciar==="function"&&!pgInativa("votacao"))votIniciar(); // votação do nome e da logo: janela de aviso para quem ainda não votou
 }
@@ -5159,8 +5159,11 @@ function navTo(p,btn){
   document.getElementById("pgSub").textContent=perLabel();
   document.body.classList.toggle("pg-cheio",["ferias","feriasafast","feriashist","asoferias","finferias"].includes(p)); // as telas da Programação de Férias ocupam a área toda
   document.body.classList.toggle("pg-semtopo",p==="asoferias"||p==="finferias"||p==="feriashist"); // ASO, Financeiro e Histórico: sem a barra do topo (título, data e "Última planilha"); fica só o botão Claro/Escuro
+  // Programação de Férias e Afastados (Joyce, 24/12): some o título/data e o Período/Turno/Área,
+  // mas a "Última planilha", o Claro/Escuro e o Atualizar continuam (diferente do pg-semtopo acima).
+  document.body.classList.toggle("pg-ferias-topo",p==="ferias"||p==="feriasafast");
   // o Relatório de Coberturas tem período próprio: o filtro geral (Hoje/Semana/Turno/Área) não vale lá e só confundiria
-  {const lig=p==="ligacoes",rel=p==="bdvrel"||p==="fmrel",fb=document.querySelector(".fb"),tt=document.getElementById("pgTitle");if(fb)fb.style.display=rel||lig||p==="ferias"?"none":""; // Feedback de Faltas tem cabeçalho e filtros próprios (referência do Raphael, 10/11/2026)
+  {const lig=p==="ligacoes",rel=p==="bdvrel"||p==="fmrel",fb=document.querySelector(".fb"),tt=document.getElementById("pgTitle");if(fb)fb.style.display=rel||lig?"none":""; // Feedback de Faltas tem cabeçalho e filtros próprios (referência do Raphael, 10/11/2026)
     if(tt&&tt.parentElement)tt.parentElement.style.visibility=lig?"hidden":"";document.body.classList.toggle("pg-lig",lig);/* tela cheia: o módulo ocupa a área toda (assets/ligacoes/ligacoes.css) */if(rel)document.getElementById("pgSub").textContent=p==="fmrel"?"Visão da coordenação":"Visão da diretoria";}
   if(["faltas","coberturas","postos","os","fts","dispo","restec","hrextra","checklist"].includes(p)){rTbl(p);updSecCharts(p);}
   else if(p==="ativos"){renderAtivos();}
@@ -5168,7 +5171,7 @@ function navTo(p,btn){
   else if(p==="celulares"){if(typeof celLoad==="function")celLoad();}
   else if(p==="ronda"){if(typeof rondaLoad==="function")rondaLoad();} // assets/ronda: usa o filtro do painel (Período, Turno e Área)
   else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");} // só carrega na primeira vez que abre
-  else if(p==="feriasafast"){const f=document.getElementById("fe-afast-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=afast");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Afastados, só ele; carrega na primeira vez que abre
+  else if(p==="feriasafast"){const f=document.getElementById("fe-afast-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=afast");} // Afastados, só ele; carrega na primeira vez que abre
   else if(p==="feriashist"){const f=document.getElementById("fe-hist-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=hist");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // Histórico, só ele; carrega na primeira vez que abre
   else if(p==="asoferias"){const f=document.getElementById("fe-aso-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=aso");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // o ASO das férias, só ele; carrega na primeira vez que abre
   else if(p==="finferias"){const f=document.getElementById("fe-fin-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html?so=fin");const fb=document.querySelector(".fb");if(fb)fb.style.display="none";} // o Financeiro das férias, só ele; carrega na primeira vez que abre

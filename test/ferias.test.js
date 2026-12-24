@@ -227,7 +227,7 @@ test("index.html: guia em Gestão para todos, página com a plataforma, carrega 
   assert.ok(HTML.includes('<iframe id="fe-frame" title="Programação de Férias" allow="fullscreen; microphone"></iframe>'));
   assert.ok(HTML.includes('else if(p==="ferias"){const f=document.getElementById("fe-frame");if(f&&!f.getAttribute("src"))f.setAttribute("src","/ferias.html");}'));
   assert.ok(HTML.includes('ferias:"Programação de Férias"'));
-  assert.ok(HTML.includes('fb.style.display=rel||lig||p==="ferias"?"none":""'));
+  assert.ok(HTML.includes('fb.style.display=rel||lig?"none":""'), "Programação de Férias e Afastados mantêm o botão Atualizar (pg-ferias-topo)");
   assert.ok(HTML.indexOf('data-pg="ferias"') > HTML.indexOf('data-cat="gestao"') && HTML.indexOf('data-pg="ferias"') < HTML.indexOf('data-cat="rh"'), "dentro de Gestão");
 });
 
