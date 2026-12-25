@@ -1,6 +1,7 @@
 /* Neve de Natal no painel (21/12/2026).
    Aparece de 1º/12 a 6/1. Fica por cima de tudo, mas não pega cliques.
-   Um botão ❄ no canto esquerdo de baixo liga e desliga (guardado no navegador).
+   Um botão ❄ na borda esquerda, acima do trilho da barra lateral (Joyce, 24/12:
+   estava bem em cima da seta de recolher o menu), liga e desliga (guardado no navegador).
    Quem pediu menos animação no sistema começa com a neve desligada. */
 (function () {
   "use strict";
@@ -112,7 +113,7 @@
     b.id = "neve-botao";
     b.type = "button";
     b.textContent = "\u2744\uFE0F";
-    b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483001;width:34px;height:34px;" +
+    b.style.cssText = "position:fixed;left:12px;bottom:130px;z-index:2147483001;width:34px;height:34px;" +
       "border-radius:50%;border:1px solid rgba(127,177,223,.6);background:rgba(255,255,255,.85);" +
       "font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15);padding:0";
     function rotulo() {
