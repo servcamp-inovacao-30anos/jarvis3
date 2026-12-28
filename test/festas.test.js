@@ -79,6 +79,11 @@ test("?tema=anonovo força a prévia e a função de soltar fogos só existe nel
   assert.strictEqual(typeof c.ctx._anoNovoFogo, "undefined");
 });
 
+test("só fogos: o confete foi retirado (28/12/2026)", () => {
+  assert.ok(!/novoConfete|confetes\b/.test(ANONOVO));
+  assert.match(ANONOVO, /function lancaFoguete\(/);
+});
+
 test("faixa fechada não volta no mesmo ano", () => {
   const { ids } = rodar("2027-01-02T10:00:00", "", { jarvis_anonovo_faixa_2027: "fechada" });
   assert.ok(ids.includes("anonovo-botao") && !ids.includes("anonovo-faixa"));

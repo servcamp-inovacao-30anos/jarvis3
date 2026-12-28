@@ -1,8 +1,8 @@
 /* Tema de Ano Novo no painel (28/12/2026).
    Aparece de 28/12 a 6/1 (antecipado a pedido em 28/12/2026; antes era a partir de 31/12).
    A neve de Natal (neve.js) foi retirada no mesmo dia, também a pedido.
-   - Confete dourado e prateado caindo devagar.
    - Fogos de artifício leves, de vez em quando, na parte de cima da tela.
+     (Tinha confete caindo também; saiu em 28/12/2026 a pedido: só os fogos.)
    - Uma faixa "Feliz <ano>" embaixo, no meio, que a pessoa pode fechar.
    A animação fica por cima de tudo, mas não pega cliques.
    Um botão 🎆 na borda esquerda, acima da seta de recolher o menu (onde a Joyce pôs o
@@ -24,8 +24,7 @@
   var ligado = salvo ? salvo === "1" : !poucoMovimento;
 
   var tela, ctx, rodando = false, larg = 0, alt = 0, ultimo = 0, relogio = 0, proximoFogo = 1.2;
-  var confetes = [], foguetes = [], faiscas = [], clarao = [];
-  var QTD_MAX = 60;
+  var foguetes = [], faiscas = [], clarao = [];
 
   function escuro() { return document.documentElement.getAttribute("data-theme") === "dark"; }
   /* No tema claro as cores são um pouco mais fortes, para não sumir no fundo branco. */
@@ -36,21 +35,6 @@
   }
   function sorteia(a) { return a[Math.floor(Math.random() * a.length)]; }
   function entre(a, b) { return a + Math.random() * (b - a); }
-
-  function novoConfete(noTopo) {
-    var pal = cores();
-    /* Dourado e prateado são a maioria; azul e rosa aparecem pouco. */
-    var cor = Math.random() < 0.8 ? pal[Math.floor(Math.random() * 3)] : sorteia(pal.slice(3));
-    return {
-      x: Math.random() * larg,
-      y: noTopo ? -15 - Math.random() * alt * 0.3 : Math.random() * alt,
-      w: entre(7, 12), h: entre(4, 6), redondo: Math.random() < 0.25,
-      vy: entre(28, 55), vx: entre(-12, 12),
-      giro: entre(-2.5, 2.5), ang: Math.random() * Math.PI * 2,
-      vira: entre(2, 5), fase: Math.random() * Math.PI * 2,
-      cor: cor, alfa: entre(0.55, 0.9)
-    };
-  }
 
   function lancaFoguete() {
     var pal = cores();
@@ -79,9 +63,6 @@
     tela.width = larg * dpr; tela.height = alt * dpr;
     tela.style.width = larg + "px"; tela.style.height = alt + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var qtd = Math.min(QTD_MAX, Math.round(larg * alt / 26000));
-    while (confetes.length < qtd) confetes.push(novoConfete(false));
-    confetes.length = qtd;
   }
 
   function quadro(t) {
@@ -89,21 +70,6 @@
     var dt = ultimo ? Math.min((t - ultimo) / 1000, 0.05) : 0.016;
     ultimo = t; relogio += dt;
     ctx.clearRect(0, 0, larg, alt);
-
-    /* Confete */
-    for (var i = 0; i < confetes.length; i++) {
-      var c = confetes[i];
-      c.y += c.vy * dt; c.x += c.vx * dt + Math.sin(c.fase) * 0.3;
-      c.ang += c.giro * dt; c.fase += c.vira * dt;
-      if (c.y > alt + 20 || c.x < -30 || c.x > larg + 30) { confetes[i] = novoConfete(true); continue; }
-      ctx.globalAlpha = c.alfa;
-      ctx.fillStyle = c.cor;
-      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ang);
-      ctx.scale(1, Math.max(0.15, Math.abs(Math.cos(c.fase))));   /* papel virando no ar */
-      if (c.redondo) { ctx.beginPath(); ctx.arc(0, 0, c.h * 0.8, 0, Math.PI * 2); ctx.fill(); }
-      else ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-      ctx.restore();
-    }
 
     /* Fogos: um a cada 5 a 10 segundos, às vezes dois juntos (é painel de trabalho, não pode cansar) */
     if (relogio >= proximoFogo) {
