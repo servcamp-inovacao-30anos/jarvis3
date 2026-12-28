@@ -1,18 +1,18 @@
 /* Tema de Ano Novo no painel (28/12/2026).
-   Aparece de 31/12 a 6/1, no lugar da neve de Natal (neve.js).
+   Aparece de 31/12 a 6/1. (A neve de Natal, neve.js, foi retirada em 28/12/2026 a pedido.)
    - Confete dourado e prateado caindo devagar.
    - Fogos de artifício leves, de vez em quando, na parte de cima da tela.
    - Uma faixa "Feliz <ano>" embaixo, no meio, que a pessoa pode fechar.
    A animação fica por cima de tudo, mas não pega cliques.
-   Um botão 🎆 na borda esquerda, no mesmo lugar do ❄ (acima da seta de recolher o menu),
-   liga e desliga (guardado no navegador).
+   Um botão 🎆 na borda esquerda, acima da seta de recolher o menu (onde a Joyce pôs o
+   botão da neve em 24/12), liga e desliga (guardado no navegador).
    Quem pediu menos animação no sistema começa com o tema desligado.
    Prévia fora da data: ?tema=anonovo no endereço. */
 (function () {
   "use strict";
   var hoje = new Date(), mes = hoje.getMonth(), dia = hoje.getDate();
-  var forcado = (String(location.search).match(/[?&]tema=(natal|anonovo)\b/) || [])[1];
-  if (forcado ? forcado !== "anonovo" : !((mes === 11 && dia === 31) || (mes === 0 && dia <= 6))) return;
+  var previa = /[?&]tema=anonovo\b/.test(String(location.search));
+  if (!previa && !((mes === 11 && dia === 31) || (mes === 0 && dia <= 6))) return;
 
   /* Em dezembro o ano que chega é o seguinte. */
   var ANO = hoje.getFullYear() + (mes === 11 ? 1 : 0);
@@ -230,7 +230,7 @@
   }
 
   /* Só na prévia (?tema=anonovo): permite soltar um fogo na hora para ver como fica. */
-  if (forcado) window._anoNovoFogo = function () { if (rodando) lancaFoguete(); return faiscas.length + foguetes.length; };
+  if (previa) window._anoNovoFogo = function () { if (rodando) lancaFoguete(); return faiscas.length + foguetes.length; };
 
   function iniciar() { botao(); faixa(); if (ligado) ligar(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
