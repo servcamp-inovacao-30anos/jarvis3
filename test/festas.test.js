@@ -1,4 +1,4 @@
-// Tema de Ano Novo (assets/natal/anonovo.js): só aparece de 31/12 a 6/1 e ?tema=anonovo força a prévia.
+// Tema de Ano Novo (assets/natal/anonovo.js): só aparece de 28/12 a 6/1 e ?tema=anonovo força a prévia.
 // A neve de Natal (neve.js) foi retirada em 28/12/2026: o painel não pode voltar a carregá-la.
 const test = require("node:test");
 const assert = require("node:assert");
@@ -44,13 +44,18 @@ test("a neve foi retirada: o arquivo não existe e o painel não o carrega", () 
   assert.ok(html.includes('<script src="/assets/natal/anonovo.js" defer></script>'));
 });
 
-test("dezembro até o dia 30: nada aparece", () => {
-  for (const d of ["2026-12-01T10:00:00", "2026-12-28T10:00:00", "2026-12-30T23:00:00"]) {
+test("dezembro até o dia 27: nada aparece", () => {
+  for (const d of ["2026-12-01T10:00:00", "2026-12-24T10:00:00", "2026-12-27T23:00:00"]) {
     assert.deepStrictEqual(rodar(d).ids, [], d);
   }
 });
 
-test("31/12 a 6/1: o Ano Novo, com a faixa do ano que chega", () => {
+test("28/12 a 6/1: o Ano Novo, com a faixa do ano que chega", () => {
+  for (const d of ["2026-12-28T00:30:00", "2026-12-29T10:00:00", "2026-12-31T08:00:00"]) {
+    const x = rodar(d);
+    assert.ok(x.ids.includes("anonovo-botao") && x.ids.includes("anonovo-faixa"), d);
+    assert.match(x.faixa.filhos[0].innerHTML, /Feliz 2027/, d);
+  }
   const a = rodar("2026-12-31T08:00:00");
   assert.ok(a.ids.includes("anonovo-botao") && a.ids.includes("anonovo-faixa"));
   assert.match(a.faixa.filhos[0].innerHTML, /Feliz 2027/);
@@ -66,10 +71,10 @@ test("fora da época: nada aparece", () => {
 });
 
 test("?tema=anonovo força a prévia e a função de soltar fogos só existe nela", () => {
-  const a = rodar("2026-12-28T10:00:00", "?tema=anonovo");
+  const a = rodar("2026-07-15T10:00:00", "?tema=anonovo");
   assert.ok(a.ids.includes("anonovo-botao"));
   assert.strictEqual(typeof a.ctx._anoNovoFogo, "function");
-  assert.deepStrictEqual(rodar("2026-12-28T10:00:00", "?tema=natal").ids, []);
+  assert.deepStrictEqual(rodar("2026-07-15T10:00:00", "?tema=natal").ids, []);
   const c = rodar("2027-01-02T10:00:00");
   assert.strictEqual(typeof c.ctx._anoNovoFogo, "undefined");
 });

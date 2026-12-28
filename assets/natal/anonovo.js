@@ -1,5 +1,6 @@
 /* Tema de Ano Novo no painel (28/12/2026).
-   Aparece de 31/12 a 6/1. (A neve de Natal, neve.js, foi retirada em 28/12/2026 a pedido.)
+   Aparece de 28/12 a 6/1 (antecipado a pedido em 28/12/2026; antes era a partir de 31/12).
+   A neve de Natal (neve.js) foi retirada no mesmo dia, também a pedido.
    - Confete dourado e prateado caindo devagar.
    - Fogos de artifício leves, de vez em quando, na parte de cima da tela.
    - Uma faixa "Feliz <ano>" embaixo, no meio, que a pessoa pode fechar.
@@ -12,7 +13,7 @@
   "use strict";
   var hoje = new Date(), mes = hoje.getMonth(), dia = hoje.getDate();
   var previa = /[?&]tema=anonovo\b/.test(String(location.search));
-  if (!previa && !((mes === 11 && dia === 31) || (mes === 0 && dia <= 6))) return;
+  if (!previa && !((mes === 11 && dia >= 28) || (mes === 0 && dia <= 6))) return;
 
   /* Em dezembro o ano que chega é o seguinte. */
   var ANO = hoje.getFullYear() + (mes === 11 ? 1 : 0);
