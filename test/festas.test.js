@@ -1,0 +1,78 @@
+// Neve de Natal (assets/natal/neve.js) e tema de Ano Novo (assets/natal/anonovo.js):
+// cada um só aparece na sua época, nunca os dois juntos, e ?tema= força a prévia.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const NEVE = fs.readFileSync(path.join(__dirname, "../assets/natal/neve.js"), "utf8");
+const ANONOVO = fs.readFileSync(path.join(__dirname, "../assets/natal/anonovo.js"), "utf8");
+
+function rodar(iso, busca, salvo) {
+  const corpo = [];
+  const el = () => ({ style: {}, setAttribute() {}, addEventListener() {}, appendChild(c) { (this.filhos = this.filhos || []).push(c); },
+    getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }), remove() {} });
+  const RealDate = Date;
+  class FakeDate extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } static now() { return new RealDate(iso).getTime(); } }
+  const store = Object.assign({}, salvo || {});
+  const ctx = {
+    Date: FakeDate, Math, String,
+    location: { search: busca || "" },
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: () => 0,
+    document: {
+      readyState: "complete",
+      documentElement: { getAttribute: () => "light" },
+      createElement: el,
+      body: { appendChild: c => corpo.push(c) },
+      addEventListener() {}
+    },
+    addEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(NEVE, ctx);
+  vm.runInContext(ANONOVO, ctx);
+  const ids = corpo.map(c => c.id);
+  return { ids, ctx, faixa: corpo.find(c => c.id === "anonovo-faixa") };
+}
+
+test("dezembro até o dia 30: só a neve", () => {
+  for (const d of ["2026-12-01T10:00:00", "2026-12-24T10:00:00", "2026-12-30T23:00:00"]) {
+    const { ids } = rodar(d);
+    assert.ok(ids.includes("neve-botao"), d);
+    assert.ok(!ids.includes("anonovo-botao"), d);
+  }
+});
+
+test("31/12 a 6/1: só o Ano Novo, com a faixa do ano que chega", () => {
+  const a = rodar("2026-12-31T08:00:00");
+  assert.ok(a.ids.includes("anonovo-botao") && a.ids.includes("anonovo-faixa") && !a.ids.includes("neve-botao"));
+  assert.match(a.faixa.filhos[0].innerHTML, /Feliz 2027/);
+  const b = rodar("2027-01-06T20:00:00");
+  assert.ok(b.ids.includes("anonovo-botao") && !b.ids.includes("neve-botao"));
+  assert.match(b.faixa.filhos[0].innerHTML, /Feliz 2027/);
+});
+
+test("fora da época: nada aparece", () => {
+  for (const d of ["2027-01-07T10:00:00", "2026-11-30T10:00:00", "2026-07-15T10:00:00"]) {
+    assert.deepStrictEqual(rodar(d).ids, [], d);
+  }
+});
+
+test("?tema= força a prévia e a função de soltar fogos só existe nela", () => {
+  const a = rodar("2026-12-28T10:00:00", "?tema=anonovo");
+  assert.ok(a.ids.includes("anonovo-botao") && !a.ids.includes("neve-botao"));
+  assert.strictEqual(typeof a.ctx._anoNovoFogo, "function");
+  const b = rodar("2026-07-15T10:00:00", "?tema=natal");
+  assert.ok(b.ids.includes("neve-botao") && !b.ids.includes("anonovo-botao"));
+  const c = rodar("2027-01-02T10:00:00");
+  assert.strictEqual(typeof c.ctx._anoNovoFogo, "undefined");
+});
+
+test("faixa fechada não volta no mesmo ano", () => {
+  const { ids } = rodar("2027-01-02T10:00:00", "", { jarvis_anonovo_faixa_2027: "fechada" });
+  assert.ok(ids.includes("anonovo-botao") && !ids.includes("anonovo-faixa"));
+});

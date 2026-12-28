@@ -1,12 +1,15 @@
 /* Neve de Natal no painel (21/12/2026).
-   Aparece de 1º/12 a 6/1. Fica por cima de tudo, mas não pega cliques.
+   Aparece de 1º/12 a 30/12; de 31/12 a 6/1 entra o tema de Ano Novo (anonovo.js).
+   Fica por cima de tudo, mas não pega cliques.
    Um botão ❄ na borda esquerda, acima do trilho da barra lateral (Joyce, 24/12:
    estava bem em cima da seta de recolher o menu), liga e desliga (guardado no navegador).
-   Quem pediu menos animação no sistema começa com a neve desligada. */
+   Quem pediu menos animação no sistema começa com a neve desligada.
+   Prévia fora da data: ?tema=natal no endereço. */
 (function () {
   "use strict";
   var hoje = new Date(), mes = hoje.getMonth(), dia = hoje.getDate();
-  if (!((mes === 11) || (mes === 0 && dia <= 6))) return;
+  var forcado = (String(location.search).match(/[?&]tema=(natal|anonovo)\b/) || [])[1];
+  if (forcado ? forcado !== "natal" : !(mes === 11 && dia <= 30)) return;
 
   var CHAVE = "jarvis_neve";
   var poucoMovimento = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
