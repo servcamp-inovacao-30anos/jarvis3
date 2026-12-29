@@ -13460,6 +13460,12 @@ document.addEventListener('DOMContentLoaded', function() {
 #tela-aso .aso-bar .seta{width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);
   transform:rotate(-45deg);margin:0 6px 0 2px}
 #tela-aso .aso-bar.sel{margin-bottom:12px}
+/* celular: nome na linha de cima e as etiquetas embaixo, para o nome não sair cortado */
+@media (max-width:760px){
+  #tela-aso .aso-bar{flex-wrap:wrap}
+  #tela-aso .aso-bar .nm-box{flex:1 1 100%}
+  #tela-aso .aso-bar .dir{flex:1 1 100%;justify-content:flex-start;gap:8px}
+}
 #tela-aso .aso-todos{font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-2);background:var(--surface-2);
   border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
 #tela-aso .aso-todos:hover{color:var(--ink);border-color:var(--line-2)}
@@ -13705,6 +13711,7 @@ function asoBarra(g, sel){
   var c = asoContar(g.gente), n = g.gente.length;
   var etiquetas = (c.vencido ? '<span class="aso-tag vencido">' + c.vencido + (c.vencido === 1 ? ' vencido' : ' vencidos') + '</span>' : '') +
     (c.vence ? '<span class="aso-tag vence">' + c.vence + ' em 30 dias</span>' : '') +
+    (c.sem ? '<span class="aso-tag sem">' + c.sem + ' sem registro</span>' : '') +
     '<span class="tot">' + n + (n === 1 ? ' colaborador' : ' colaboradores') + '</span>';
   // a setinha serve para abrir e fechar a linha de quem vê TODOS os supervisores (master e administrador);
   // quem é supervisor só vê a própria equipe, então para ele ela não tem função
