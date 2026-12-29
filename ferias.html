@@ -841,8 +841,6 @@ footer{margin-top:28px;color:var(--ink-3);font-size:12.5px;line-height:1.6}
 :root[data-theme="light"] .cal-fer-linha{color:#0f9d6e;text-shadow:none}
 
 /* aprovar/recusar na própria linha de alerta da Programação */
-.acoes-linha{display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}
-.acoes-linha .btn{padding:3px 9px;font-size:11px;line-height:1.2}
 </style>
 <!-- O acabamento novo (pele2) foi desenhado para a tela escura; na tela clara
      ele é desligado logo abaixo e a plataforma volta ao visual verde.
@@ -6496,7 +6494,7 @@ function filtraPostos(txt){
   return base.filter(c => c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(alvo));
 }
 function abreListaDePostos(input){
-  const achados = filtraPostos(input.value).slice(0, 60);
+  const achados = filtraPostos(input.value);   // todos: com limite, os postos do fim do alfabeto sumiam
   if(!achados.length){ fechaLista(); return; }
   const porPosto = filtrar('posto');
   const c = caixaDaLista();
@@ -9063,13 +9061,22 @@ function desenharTudo(){
       tb.appendChild(trA);
     }
     if(mostra2) tb.appendChild(linhaSegundaSaida(r));
-    if(r.periodo_id === ALERTA_INLINE && temAlertaAberto(r) && podeEditarTudo()){
-      tb.appendChild(faixaResolver(r));
+    const recente = r.periodo_id === ALERTA_INLINE && temAlertaAberto(r);
+    if(podeEditarTudo() && (recente || temDecisao(r))){
+      const faixa = faixaResolver(r);
+      if(recente) faixa.classList.add('recente');
+      tb.appendChild(faixa);
     }
   });
 }
 
 let ALERTA_INLINE = null;
+
+/* há o que aceitar ou recusar? (fora do prazo legal não se aprova: só corrigindo a data) */
+function temDecisao(r){
+  const a = motivosAbertos(r);
+  return a.some(x => x === 'antes' || x === 'fimdesemana' || x === 'feriado') || (a.includes('prazo') && prazoAprovavel(r));
+}
 
 function faixaResolver(r){
   const abertos = motivosAbertos(r);
@@ -9085,9 +9092,9 @@ function faixaResolver(r){
   /* o prazo legal não se aprova, mas o fim de semana e o feriado sim — e eles
      continuam aprováveis mesmo quando a data também está fora do prazo */
   const ciencia = abertos.includes('prazo') && prazoAprovavel(r);
-  if(ciencia || abertos.some(x => x === 'fimdesemana' || x === 'feriado')){
+  if(ciencia || abertos.some(x => x === 'antes' || x === 'fimdesemana' || x === 'feriado')){
     const ok = el('button','btn ok'); ok.type='button';
-    ok.textContent = ciencia ? 'Tenho ciência'
+    ok.textContent = ciencia ? 'Tenho ciência' : abertos.includes('antes') ? 'Aceitar'
       : (abertos.includes('prazo') ? 'Aprovar o dia da semana' : 'Aprovar assim mesmo');
     ok.onclick = () => aprovarExcecao(r, ok);
     cx.appendChild(ok);
@@ -9537,19 +9544,6 @@ function linha(r){
   // a 2ª saída mora na ficha do colaborador, não aqui
   if(temAlertaAberto(r)){
     tdS.appendChild(marcaMotivo(r));
-    /* aprovar ou recusar direto na linha, sem abrir a faixa de baixo */
-    const abertosL = motivosAbertos(r);
-    if(podeEditarTudo() && (abertosL.includes('fimdesemana') || abertosL.includes('feriado') || (abertosL.includes('prazo') && prazoAprovavel(r)))){
-      const acL = el('div','acoes-linha');
-      const okL = el('button','btn ok'); okL.type='button';
-      okL.textContent = (abertosL.includes('prazo') && prazoAprovavel(r)) ? 'Tenho ciência'
-        : (abertosL.includes('prazo') ? 'Aprovar o dia da semana' : 'Aprovar');
-      okL.onclick = () => aprovarExcecao(r, okL);
-      const naoL = el('button','btn nao'); naoL.type='button'; naoL.textContent='Recusar';
-      naoL.onclick = () => recusarAlteracao(r, naoL);
-      acL.appendChild(okL); acL.appendChild(naoL);
-      tdS.appendChild(acL);
-    }
   }
   tr.appendChild(tdS);
 
@@ -9880,7 +9874,7 @@ function abrirFicha(funcionarioId, manterLivre, periodoRef){
   ficha.appendChild(campoLista('Cliente / posto', f, 'cliente', CLIENTES));
   ficha.appendChild(campoLista('Supervisor', f, 'supervisor', SUPERVISORES));
   ficha.appendChild(campoTurno(f));
-  ficha.appendChild(campoLista('Escala de trabalho', f, 'escala', ['12x36','6x1','5x2','4x2'], true));
+  ficha.appendChild(campoLista('Escala de trabalho', f, 'escala', ['12x36','5x2','4x2'], true));
   if(f.modo === 'fracionado'){
     // as duas datas juntas: a 1ª é a da tela principal, a 2ª se edita aqui
     const um = el('div');
@@ -10764,6 +10758,8 @@ function motivoCurto(r, qual){
     if(!r.data_saida) return 'Prazo legal vencendo';
     return passouDoPrazo(r) ? 'Fora do prazo legal' : 'Dentro dos 60 dias';
   }
+  if(qual === 'antes')
+    return 'Antes de vencer';
   if(qual === 'fimdesemana')
     return 'Início em ' + diaDaSemana(dataDoFimDeSemana(r));
   if(qual === 'feriado')
@@ -10809,6 +10805,13 @@ function textoAlerta(r, qual){
     return {
       oque: `Saída marcada para <b>${dbr(r.data_saida)}</b>, depois do prazo legal, que vence em <b>${dbr(r.prazo_legal)}</b>.`,
       regra:'Art. 137 da CLT — férias concedidas fora do prazo são pagas em dobro.'
+    };
+  }
+  if(qual === 'antes'){
+    const d = datasDaSaida(r).find(x => antesDeVencer(r, x)) || r.data_saida;
+    return {
+      oque: `Saída marcada para <b>${dbr(d)}</b>, antes de as férias vencerem: o período aquisitivo só termina em <b>${dbr(r.fim_aquisitivo)}</b>.`,
+      regra:'Art. 134 da CLT — as férias são concedidas depois de completado o período aquisitivo.'
     };
   }
   if(qual === 'fimdesemana'){
@@ -10878,9 +10881,9 @@ function cartaoAlerta(r, grave){
     /* mesmo no cartão grave: se além do prazo a data caiu num fim de semana
        ou feriado, essa parte continua podendo ser aprovada */
     const ciencia = abertos.includes('prazo') && prazoAprovavel(r);
-    if(ciencia || abertos.some(x => x === 'fimdesemana' || x === 'feriado')){
+    if(ciencia || abertos.some(x => x === 'antes' || x === 'fimdesemana' || x === 'feriado')){
       const ok = el('button','btn ok'); ok.type='button';
-      ok.textContent = ciencia ? 'Tenho ciência' : (grave ? 'Aprovar o dia da semana' : 'Aprovar');
+      ok.textContent = ciencia ? 'Tenho ciência' : abertos.includes('antes') ? 'Aceitar' : (grave ? 'Aprovar o dia da semana' : 'Aprovar');
       ok.onclick = () => aprovarExcecao(r, ok);
       acoes.appendChild(ok);
 
@@ -10913,7 +10916,8 @@ function cartaoRegra(r){
 
   const corpo = el('div','corpo');
   const txt = el('div','txt');
-  const etq = abertos.includes('feriado') ? 'Feriado' : 'Fim de semana';
+  const etq = abertos.includes('antes') ? 'Antes de vencer' : abertos.includes('feriado') ? 'Feriado'
+    : abertos.includes('fimdesemana') ? 'Fim de semana' : 'Prazo legal';
   txt.innerHTML =
     `<span class="etq">${etq}</span>` +
     `<div class="quem">${escapar(r.nome)}<small>RE ${r.codigo}</small></div>` +
@@ -10923,7 +10927,7 @@ function cartaoRegra(r){
 
   const acoes = el('div','acoes');
   if(podeEditarTudo()){
-    const ok = el('button','btn ok'); ok.type='button'; ok.textContent='Aprovar';
+    const ok = el('button','btn ok'); ok.type='button'; ok.textContent = abertos.includes('antes') ? 'Aceitar' : 'Aprovar';
     ok.onclick = () => aprovarExcecao(r, ok);
     acoes.appendChild(ok);
     const nao = el('button','btn nao'); nao.type='button'; nao.textContent='Recusar';
@@ -11045,6 +11049,9 @@ const CORTE_60_DIAS = '2027-01-01';
 function datasDaSaida(r){ return [r.data_saida, r.data_saida_2].filter(Boolean); }
 function dentroDos60(r, d){ return !!d && d >= CORTE_60_DIAS && d <= r.prazo_legal && d > somarDias(r.prazo_legal, -60); }
 function passouDoPrazo(r){ return datasDaSaida(r).some(d => d > r.prazo_legal); }
+/* Saída marcada antes de as férias vencerem, ou seja, com o período aquisitivo ainda correndo: pede para
+   aceitar ou recusar (Joyce, 29/12). Como na regra dos 60 dias, as de 2026 ficam como estão. */
+function antesDeVencer(r, d){ return !!d && !!r.fim_aquisitivo && d >= CORTE_60_DIAS && d <= r.fim_aquisitivo; }
 function motivosDoAlerta(r){
   const m = [];
   if(r.situacao && r.situacao !== 'ativo') return m;
@@ -11054,6 +11061,7 @@ function motivosDoAlerta(r){
   }
   const datas = [r.data_saida, r.data_saida_2].filter(Boolean);
   if(datas.some(d => d > r.prazo_legal || dentroDos60(r, d))) m.push('prazo');
+  if(datas.some(d => antesDeVencer(r, d))) m.push('antes');
   if(r.escala !== '12x36'){            // 12x36 pode começar em qualquer dia
     if(datas.some(d => [0,5,6].includes(new Date(d + 'T12:00:00').getDay())))
       m.push('fimdesemana');
@@ -11828,6 +11836,15 @@ function solicLigarForm(txt, gravarBtn, gravandoEl, enviarBtn, msgEl, aoEnviar, 
   }
   if(apagarBtn) apagarBtn.onclick = apagar;
   txt.addEventListener('input', atualizaApagar);
+  // Corrigir uma palavra com o dedo/teclado enquanto ainda grava: para a gravação, senão a próxima fala
+  // reescreveria o campo e a correção sumiria. O que já estava no campo (com a correção) é mantido.
+  txt.addEventListener('input', () => {
+    if(!reconhece) return;
+    const r = reconhece;
+    r.onresult = null; r.onerror = null; r.onend = null;
+    try{ r.abort(); }catch(e){}
+    if(pararUI) pararUI();
+  });
   atualizaApagar();
 
   async function enviar(){
@@ -14470,6 +14487,55 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
 <style id="data-alerta-nitida">
 :root:not([data-theme="dark"]) #tela-alertas .al input[type=date],:root:not([data-theme="dark"]) #tela-alertas .acoes input[type=date],:root:not([data-theme="dark"]) #bloqueio input[type=date]{background:#e0465e !important;border-color:rgba(255,255,255,.7) !important;color:#ffffff !important;font-weight:700 !important;color-scheme:light}
 </style>
+<style id="alerta-linha-vermelha">
+/* Linha com alerta (Joyce, 29/12): toda vermelha e com letra branca, igual à faixa que abre embaixo dela.
+   Vale para todos os motivos e para os dois temas. Os :root repetidos só servem para vencer as peles de cima. */
+:root:root:root:root tbody tr.linha-alerta.linha-alerta,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta:hover{background:var(--alerta-2) !important;animation:none !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta > td,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta:hover > td{background:var(--alerta-2) !important;border-color:var(--alerta-2) !important;box-shadow:none !important;animation:none !important;filter:none !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td :not(button):not(input):not(select):not(option){color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important;filter:none !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td :not(button):not(input):not(select):not(option):not(.dot):not(i){background:none !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td.c-cod-cel::before{background:transparent !important;box-shadow:none !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td input,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td select{background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.55) !important;color:#fff !important;-webkit-text-fill-color:#fff !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td option{color:#111 !important;-webkit-text-fill-color:#111 !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td input::placeholder{color:rgba(255,255,255,.75) !important;-webkit-text-fill-color:rgba(255,255,255,.75) !important}
+/* a faixa que abre embaixo: no tema claro as letras saíam azuis em cima do vermelho */
+:root:root:root:root tbody tr.linha-inline.linha-inline > td{background:var(--alerta-2) !important;border-color:var(--alerta-2) !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in,
+:root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in *,
+:root:root:root:root tbody tr.linha-inline.linha-inline td label{color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline td input{background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.55) !important;color:#fff !important;-webkit-text-fill-color:#fff !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline td .cal-abre{color:#fff !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline td .btn.ok{background:#fff !important;border-color:#fff !important;color:var(--alerta-2) !important;-webkit-text-fill-color:var(--alerta-2) !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline td .btn.nao{background:transparent !important;border-color:rgba(255,255,255,.55) !important;color:#fff !important;-webkit-text-fill-color:#fff !important}
+/* campo "Corrigir data" no tema claro: fundo cheio, senão a data some (mesma cor da tela de Alertas) */
+:root:root:root:root:not([data-theme="dark"]) tbody tr.linha-inline.linha-inline td input{background:#e0465e !important;color-scheme:light}
+:root:root:root:root:not([data-theme="dark"]) tbody tr.linha-inline.linha-inline td input::-webkit-datetime-edit,
+:root:root:root:root:not([data-theme="dark"]) tbody tr.linha-inline.linha-inline td input::-webkit-datetime-edit *{background:none !important;color:#fff !important;-webkit-text-fill-color:#fff !important}
+/* sem borda no campo "Corrigir data" (Joyce, 29/12: ficava feio) */
+:root:root:root:root tbody tr.linha-inline.linha-inline td input,
+:root:root:root:root tbody tr.linha-inline.linha-inline td input:hover{border:0 !important;box-shadow:none !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline:hover{background:var(--alerta-2) !important}
+/* a caixa atrás do campo tinha fundo branco no tema claro: aparecia nos cantos como borda */
+:root:root:root:root tbody tr.linha-inline.linha-inline td .campo-data{background:transparent !important;border:0 !important;box-shadow:none !important}
+/* celular: a tabela rola para o lado; a faixa fica na largura da tela, com os botões à vista */
+@media (max-width:760px){
+  :root:root:root:root tbody tr.linha-inline.linha-inline td .inline-in{position:sticky;left:14px;width:calc(var(--largura-visivel,100%) - 28px);box-sizing:border-box;flex-wrap:wrap;white-space:normal}
+  :root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in{flex:1 1 100%;min-width:0;white-space:normal}
+}
+</style>
+<script id="largura-visivel-da-tabela">
+/* guarda a largura que aparece na tela, para a faixa do alerta caber nela no celular */
+(function(){
+  const corpo = document.getElementById('tbody');
+  const rolagem = corpo && corpo.closest('.scroller');
+  if(!rolagem || typeof ResizeObserver !== 'function') return;
+  new ResizeObserver(() => rolagem.style.setProperty('--largura-visivel', rolagem.clientWidth + 'px')).observe(rolagem);
+})();
+</script>
 <script id="aba-rh-js">
 /* ---------- aba RH · aniversariantes (spec aprovada na prévia v7) ----------
    Datas de nascimento: lidas do campo nascimento da base
@@ -14975,7 +15041,7 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
   function naProgramacao(){ return typeof TELA_ATUAL !== 'undefined' && TELA_ATUAL === 'escala'; }
   function editando(){
     if(document.querySelector('dialog[open]')) return true;
-    if(document.querySelector('.linha-inline')) return true;
+    if(document.querySelector('.linha-inline.recente')) return true;
     var a = document.activeElement;
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable);
   }

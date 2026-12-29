@@ -237,6 +237,15 @@ body.pg-cheio .cnt{padding:0;} /* a tela ocupa a área toda, sem a moldura de 20
 .status.stale{background:#fef2f2;border-color:#fecaca;color:#dc2626;font-weight:800;animation:statusPulseR 1.1s ease-in-out infinite;}
 .status.stale .sdot{background:#dc2626;animation:pulse .9s infinite;}
 html[data-theme="dark"] .status.stale{background:#3a1414!important;border-color:#7f1d1d!important;color:#fca5a5!important;}
+.st-curto{display:none;}
+@media(max-width:768px){
+  /* aviso da planilha no celular: uma linha curta, sem piscar e sem passar por cima do título */
+  .st-longo{display:none;}
+  .st-curto{display:inline;}
+  .status{padding:3px 9px;font-size:.62rem;white-space:nowrap;gap:5px;min-width:0;max-width:44vw;}
+  .status.fresh,.status.stale{animation:none;}
+  #dataStatusTxt{overflow:hidden;text-overflow:ellipsis;}
+}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .fb{background:var(--wh);border-bottom:1px solid var(--g200);padding:8px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0;flex-wrap:wrap;}
 .fg{display:flex;align-items:center;gap:6px;}
@@ -1649,7 +1658,7 @@ html.wco .topbar{padding-right:calc(20px + 100vw - env(titlebar-area-x,0px) - en
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px">
           <div><label class="rhf-l">Nº da Vaga *</label><input class="rhf-i" id="rhf-numero" type="text" placeholder="Ex: 1682" required></div>
           <div><label class="rhf-l">Cargo *</label><input class="rhf-i" id="rhf-cargo" type="text" list="dl-rh-cargo" placeholder="Ex: ASG" required><datalist id="dl-rh-cargo"><option>ASG</option><option>PORTEIRO</option><option>ZELADOR</option><option>JARDINEIRO</option><option>MENSAGEIRO</option><option>PINTOR</option></datalist></div>
-          <div><label class="rhf-l">Escala</label><select class="rhf-i" id="rhf-escala"><option value="">—</option><option>12X36</option><option>6X1</option><option>5X2</option><option>4X2</option><option>OUTRA</option></select></div>
+          <div><label class="rhf-l">Escala</label><select class="rhf-i" id="rhf-escala"><option value="">—</option><option>12X36</option><option>5X2</option><option>4X2</option><option>OUTRA</option></select></div>
           <div><label class="rhf-l">Área / Supervisor</label><input class="rhf-i" id="rhf-area" type="text" list="dl-rh-area" placeholder="Ex: FRANK"><datalist id="dl-rh-area"></datalist></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px">
@@ -8534,9 +8543,12 @@ function updateStatusLabel(){
   const dt=d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   const desde=Date.now()-meta.ts;
   const stale=desde>STALE_MS; // +10h desde o upload
-  el.innerHTML=`📄 Última planilha: <b>${dt}</b>`+(meta.fname?` • ${meta.fname}`:"")+
+  // no celular o texto longo ocupava 4 linhas e passava por cima do cabeçalho: lá aparece só a versão curta
+  const curto=d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  el.innerHTML=`<span class="st-longo">📄 Última planilha: <b>${dt}</b>`+(meta.fname?` • ${meta.fname}`:"")+
     ` <span style="opacity:.85">(${_fmtDesde(desde)})</span>`+
-    (stale?` <span style="background:#dc2626;color:#fff;font-weight:800;padding:1px 8px;border-radius:8px;margin-left:4px">⚠️ NÃO ATUALIZADA (+10h)</span>`:"");
+    (stale?` <span style="background:#dc2626;color:#fff;font-weight:800;padding:1px 8px;border-radius:8px;margin-left:4px">⚠️ NÃO ATUALIZADA (+10h)</span>`:"")+`</span>`+
+    `<span class="st-curto">${stale?"⚠️ Planilha antiga":"📄 "+curto}</span>`;
   const cont=document.getElementById("dataStatus");
   if(cont){cont.classList.toggle("stale",stale);cont.classList.toggle("fresh",!stale);}
 }
@@ -8941,18 +8953,26 @@ function rhSalvar(e){
 }
 function rhLimpar(keepMsg){
   document.getElementById("rhForm").reset();
+  rhEscalaSet("");
   rhPostosSyncTodos();
   document.getElementById("rhf-id").value="";
   document.getElementById("rhf-dtabertura").value=ymd(new Date());
   document.getElementById("rh-form-title").textContent="➕ Nova Vaga";
   if(keepMsg!==true)document.getElementById("rh-form-msg").textContent="";
 }
+// Escala que saiu da lista (ex.: 6X1 antiga) só aparece na vaga que já a tem, para salvar não apagar
+function rhEscalaSet(v){
+  const s=document.getElementById("rhf-escala");
+  s.querySelectorAll("option[data-antiga]").forEach(o=>o.remove());
+  if(v&&![...s.options].some(o=>o.value===v)){const o=new Option(v);o.dataset.antiga="1";s.add(o);}
+  s.value=v||"";
+}
 function rhEditar(id){
   const x=RH_VAGAS.find(v=>String(v.id)===String(id));if(!x)return;
   document.getElementById("rhf-id").value=x.id;
   document.getElementById("rhf-numero").value=x.numero_vaga||"";
   document.getElementById("rhf-cargo").value=x.cargo||"";
-  document.getElementById("rhf-escala").value=x.escala||"";
+  rhEscalaSet(x.escala);
   document.getElementById("rhf-area").value=x.area||"";
   rhPostoSet("rhf-posto",x.posto||"");
   document.getElementById("rhf-motivo").value=x.motivo_abertura||"";
@@ -15405,7 +15425,7 @@ function frPintaFiltros(){
   el.innerHTML=brMulti("fsup","Supervisores",frOpcoes("sup"),()=>FR.sups,frMudouFiltro)+
     brMulti("fposto","Postos",frOpcoes("posto"),()=>FR.postos,frMudouFiltro)+
     frSel("Turno","turno",[["","Todos"],["DIURNO","Diurno"],["NOTURNO","Noturno"]])+
-    frSel("Escala","escala",[["","Todas"],["5X2","5x2"],["6X1","6x1"],["12X36","12x36"]]);
+    frSel("Escala","escala",[["","Todas"],["5X2","5x2"],["12X36","12x36"]]);
   frPintaChips();
 }
 function frPintaChips(){
@@ -15620,7 +15640,7 @@ function frPreviaLado(){
     `<p class="bp-nota bp-fo">Se passar de uma folha, continua nas seguintes: nenhuma linha é cortada e o cabeçalho das tabelas se repete. As linhas cinzas tracejadas mostram onde cada folha termina.</p>`+
     `<h5>O que imprimir</h5>${parte("kpi","Indicadores")}${parte("res","Resumo")}${parte("sup","Tabela por supervisor")}${parte("posto","Tabela por posto")}${parte("sit","Tabela por situação")}${parte("casos","Cada caso, um a um")}`+
     `<h5>Filtros da impressão</h5><div class="bp-f">${brMulti("fpsup","Supervisores",frOpcoes("sup",FRP),()=>FRP.sups,brPreviaDesenha)+brMulti("fpposto","Postos",frOpcoes("posto",FRP),()=>FRP.postos,brPreviaDesenha)}`+
-    `${sel("Turno","turno",[["","Todos"],["DIURNO","Diurno"],["NOTURNO","Noturno"]])}${sel("Escala","escala",[["","Todas"],["5X2","5x2"],["6X1","6x1"],["12X36","12x36"]])}</div>`;
+    `${sel("Turno","turno",[["","Todos"],["DIURNO","Diurno"],["NOTURNO","Noturno"]])}${sel("Escala","escala",[["","Todas"],["5X2","5x2"],["12X36","12x36"]])}</div>`;
 }
 function frPreviaAtalho(k){const [de,ate]=frPeriodo(k);Object.assign(FRP,{de,ate,atalho:k});frPreviaLado();brPreviaDesenha();}
 function frPreviaDatas(){
@@ -17283,7 +17303,7 @@ function fmFMais(){
 function fmFMaisLinha(){
   if(!FM.mais)return"";
   const posto=FM.aba!=="PAINEL";
-  return `<div class="fm-mais">${fmFSel("Escala","FM.escala=this.value;fmRender()",FM.escala,[["","Todas"],["5X2","5x2"],["6X1","6x1"],["12X36","12x36"]])}`+
+  return `<div class="fm-mais">${fmFSel("Escala","FM.escala=this.value;fmRender()",FM.escala,[["","Todas"],["5X2","5x2"],["12X36","12x36"]])}`+
     `${posto?fmFPosto():""}${FM.escala||(posto&&FM.posto)?`<button class="fm-btn sm" onclick="FM.escala='';${posto?"FM.posto='';":""}fmRender()">Limpar</button>`:""}</div>`;
 }
 /* A planilha só traz a folha de hoje: dia de antes dela nunca mais é atualizado pelo SAR2G. */
