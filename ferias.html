@@ -5180,8 +5180,6 @@ html[data-lat="min"]:root[data-theme="dark"] #nav-afast::after{display:none!impo
 :root[data-theme="light"] #tela-escala td:nth-child(2),
 :root[data-theme="light"] #tela-escala th:nth-child(3),
 :root[data-theme="light"] #tela-escala td:nth-child(3),
-:root[data-theme="light"] #tela-escala th:nth-child(10),
-:root[data-theme="light"] #tela-escala td:nth-child(10),
 :root[data-theme="light"] #afast-box th:nth-child(2),
 :root[data-theme="light"] #afast-box td:nth-child(2),
 :root[data-theme="light"] #afast-box th:nth-child(3),
@@ -14151,8 +14149,13 @@ if(typeof TITULO_TELA === 'object' && !TITULO_TELA.aso)
 :root[data-theme="light"]{--vd:#059669;--sk:#0b6aa8}
 /* baixa no Sar2G: quadradinho pequeno ao lado da Situação */
 #tela-escala tbody td.c-sit{position:relative;padding-right:30px !important}
+/* RE e lápis: lado a lado quando cabem; em tela estreita o número desce, em vez de passar por cima do nome */
+#tela-escala tbody td.c-cod-cel{white-space:normal}
+#tela-escala tbody td.c-cod-cel .c-cod{display:inline-block;white-space:nowrap;vertical-align:middle}
+#tela-escala tbody td.c-cod-cel .lapis{vertical-align:middle}
 td.c-sit .tags{max-width:100%}
-td.c-sit .tags .tag{white-space:nowrap}
+/* texto comprido ("Férias Trabalhadas 30 dias") quebra em duas linhas em vez de passar por baixo do quadradinho */
+#tela-escala tbody td.c-sit .tags .tag{white-space:normal;text-align:center;max-width:100%}
 .bx{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
   width:15px;height:15px;border-radius:4px;border:1.8px solid currentColor;opacity:.55;cursor:pointer;box-sizing:border-box;color:var(--ink-2)}
 .bx:hover{opacity:.95}
@@ -14533,6 +14536,24 @@ html[data-lat="min"] .marca-logo .marca-s-login{height:32px}
   :root:root:root:root tbody tr.linha-inline.linha-inline td .inline-in{position:sticky;left:14px;width:calc(var(--largura-visivel,100%) - 28px);box-sizing:border-box;flex-wrap:wrap;white-space:normal}
   :root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in{flex:1 1 100%;min-width:0;white-space:normal}
 }
+/* o texto do alerta encosta à esquerda (no tema claro saía centralizado) */
+:root:root:root:root tbody tr.linha-inline.linha-inline > td{padding-left:16px !important}
+:root:root:root:root tbody tr.linha-inline.linha-inline > td,
+:root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in,
+:root:root:root:root tbody tr.linha-inline.linha-inline td .msg-in *{text-align:left !important}
+/* o lápis (e o cadeado das férias combinadas): bolinha branca com o desenho vermelho; branco no branco sumia */
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td button.lapis,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td button.lapis:hover{background:#fff !important;border-color:#fff !important;color:var(--alerta-2) !important;-webkit-text-fill-color:var(--alerta-2) !important;box-shadow:none !important;filter:none !important;opacity:1 !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td button.lapis svg{color:var(--alerta-2) !important;stroke:var(--alerta-2) !important;opacity:1 !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td button.lapis.on{box-shadow:0 0 0 3px rgba(255,255,255,.45) !important}
+/* risco vermelho claro separando a linha da pessoa da faixa do alerta */
+:root:root:root:root tbody tr.linha-inline.linha-inline > td{background-image:linear-gradient(#ff8d9b,#ff8d9b) !important;background-size:calc(100% - 24px) 2px !important;background-position:12px 0 !important;background-repeat:no-repeat !important}
+/* flegue do Sar2G marcado continua verde (a regra de cima tirava o fundo) */
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td span.bx.bx.on:not(.sem){background:var(--vd) !important;border-color:#fff !important;opacity:1 !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td span.bx.bx.on.sem{background:var(--vd) !important;border-color:#fff !important}
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td span.bx.bx.on,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td span.bx.bx.on svg,
+:root:root:root:root tbody tr.linha-alerta.linha-alerta td span.bx.bx.on svg *{color:#06281d !important;-webkit-text-fill-color:#06281d !important}
 </style>
 <script id="largura-visivel-da-tabela">
 /* guarda a largura que aparece na tela, para a faixa do alerta caber nela no celular */
